@@ -125,7 +125,8 @@ window.SITE = {
     { name: "CPT Markets",       logo: "cpt-markets.png",       url: "https://portal.cptmarkets.com/user/register?inviteid=jTc85GWUB-MT4&inviteType=1", note: "Official broker" },
     { name: "MH Markets",        logo: "mh-markets.png",        url: "https://client.mhmarkets-asia.com/signup?partnerCode=A4CFMDIG", note: "Official broker" },
     { name: "GIFX Prime",        logo: "gifx-prime.png",        url: "https://secure.gifxprime.com/register?refcode=G8033308", note: "Official broker" },
-    { name: "Sthirix",           logo: "sthirix.png",           url: "https://crm.sthirix.com/signup?type=client&referral=SXSEK7HZ3S4J", note: "Official broker" }
+    { name: "Sthirix",           logo: "sthirix.png",           url: "https://crm.sthirix.com/signup?type=client&referral=SXSEK7HZ3S4J", note: "Official broker" },
+    { name: "TMGM",              logo: "tmgm.png",              url: "https://portal.tmgm.com/register?r_code=IB1750392878A", note: "Official broker" }
   ],
 
   /* START HERE route (optional): change the five steps. Each step: id, title, desc, cta, and ONE of

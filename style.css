@@ -240,7 +240,8 @@ html.iu-pdfopen #wallpaper,html.iu-pdfopen main,html.iu-pdfopen .nav,html.iu-pdf
 .pdl:hover{background:rgba(255,255,255,.22);transform:translateY(2px)}
 
 /* ===== floating broker icon ===== */
-.iu-dock{position:fixed;left:0;top:0;z-index:10000;width:56px;height:56px;opacity:0;transition:opacity .4s;will-change:transform;touch-action:none}
+.iu-dock{position:fixed;left:0;top:0;z-index:10000;width:56px;height:56px;opacity:0;transition:opacity .4s;will-change:transform}
+.iu-bubble{touch-action:none}
 .iu-dock.ready{opacity:1}
 .iu-dock.snap{transition:transform .38s cubic-bezier(.2,.9,.25,1.15),opacity .4s}
 .iu-bubble{position:relative;width:56px;height:56px;padding:0;border:0;border-radius:50%;background:transparent;cursor:grab;touch-action:none;-webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none;perspective:260px}
@@ -265,6 +266,13 @@ html.iu-pdfopen #wallpaper,html.iu-pdfopen main,html.iu-pdfopen .nav,html.iu-pdf
 .iu-dock[data-dir="right"] .iu-pill{left:64px;transform-origin:left center}
 .iu-dock[data-dir="left"] .iu-pill{right:64px;flex-direction:row-reverse;transform-origin:right center}
 .iu-dock.open .iu-pill{opacity:1;pointer-events:auto;transform:none}
+.iu-pill{max-width:calc(100vw - 88px);box-sizing:border-box}
+.iu-row{display:flex;align-items:center;gap:8px;min-width:0;overflow-x:auto;overflow-y:hidden;scroll-snap-type:x proximity;-webkit-overflow-scrolling:touch;overscroll-behavior-x:contain;touch-action:pan-x;scrollbar-width:none;padding:2px 2px}
+.iu-row::-webkit-scrollbar{display:none}
+.iu-row .iu-b{scroll-snap-align:start}
+.iu-row.more-r{-webkit-mask-image:linear-gradient(90deg,#000 82%,transparent);mask-image:linear-gradient(90deg,#000 82%,transparent)}
+.iu-row.more-l{-webkit-mask-image:linear-gradient(90deg,transparent,#000 18%);mask-image:linear-gradient(90deg,transparent,#000 18%)}
+.iu-row.more-l.more-r{-webkit-mask-image:linear-gradient(90deg,transparent,#000 18%,#000 82%,transparent);mask-image:linear-gradient(90deg,transparent,#000 18%,#000 82%,transparent)}
 .iu-b{flex:none;display:grid;place-items:center;width:44px;height:44px;border-radius:12px;background:#fff;overflow:hidden;transform:scale(.3);opacity:0;transition:transform .38s cubic-bezier(.3,1.5,.4,1) calc(var(--i) * 55ms + 90ms),opacity .2s calc(var(--i) * 55ms + 90ms)}
 .iu-dock.open .iu-b{transform:none;opacity:1}
 .iu-dock.open .iu-b:hover{transform:translateY(-3px) scale(1.08);transition-delay:0s}

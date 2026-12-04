@@ -22,9 +22,11 @@
   dock.id = "iu-dock"; dock.className = "iu-dock"; dock.setAttribute("data-dir", "right");
   dock.innerHTML =
     '<div class="iu-pill" role="menu" aria-label="Broker shortcuts">' +
+      '<div class="iu-row">' +                         // swipe left and right when the logos don't all fit
       brokers.map(function (b, i) {
         return '<a class="iu-b" role="menuitem" style="--i:' + i + '" href="' + esc(b.url) + '" target="_blank" rel="noopener sponsored" title="' + esc(b.name) + '" aria-label="Open ' + esc(b.name) + '" data-track="dock-' + esc(b.name) + '">' + logo(b) + "</a>";
       }).join("") +
+      "</div>" +
       '<button type="button" class="iu-x" aria-label="Close broker shortcuts">&#10005;</button>' +
     "</div>" +
     '<button type="button" class="iu-bubble" aria-label="Open broker shortcuts" aria-expanded="false" aria-haspopup="true">' +
@@ -102,6 +104,16 @@
   bubble.addEventListener("contextmenu", function (e) { e.preventDefault(); });
 
   dock.querySelector(".iu-x").addEventListener("click", close);
+  var row = dock.querySelector(".iu-row");
+  function edges() {                                     // fade the edge that has more logos behind it
+    var m = row.scrollWidth - row.clientWidth;
+    row.classList.toggle("more-l", row.scrollLeft > 2); row.classList.toggle("more-r", row.scrollLeft < m - 2);
+  }
+  row.addEventListener("scroll", edges, { passive: true });
+  row.addEventListener("wheel", function (e) {          // a mouse wheel scrolls it sideways too
+    if (Math.abs(e.deltaY) > Math.abs(e.deltaX) && row.scrollWidth > row.clientWidth) { row.scrollLeft += e.deltaY; e.preventDefault(); }
+  }, { passive: false });
+  bubble.addEventListener("click", function () { setTimeout(edges, 400); });
   document.addEventListener("pointerdown", function (e) { if (isOpen && !dock.contains(e.target)) close(); });
   document.addEventListener("keydown", function (e) { if (e.key === "Escape" && isOpen) { close(); bubble.focus(); } });
   window.addEventListener("resize", function () {

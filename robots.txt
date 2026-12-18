@@ -6,3 +6,4 @@ Disallow: /worker/
 Disallow: /functions/
 
 Sitemap: https://iceupdate.com/sitemap.xml
+Disallow: /preview/

@@ -53,7 +53,14 @@ function track(name) {
     if (window.goatcounter && window.goatcounter.count) window.goatcounter.count({ path: "event/" + name, title: name, event: true });
   } catch (e) {}
 }
-document.addEventListener("click", e => { const t = e.target.closest("[data-track]"); if (t) track(t.dataset.track); });
+document.addEventListener("click", e => {
+  const t = e.target.closest("[data-track]"); if (t) return track(t.dataset.track);
+  // 18 Dec 2026 (Ice: "let me know the time they tap on it"): every other link or button too, by its words
+  const el = e.target.closest("a,button,[role=button],summary"); if (!el) return;
+  let w = (el.getAttribute("aria-label") || el.textContent || el.getAttribute("title") || "").replace(/\s+/g, " ").trim();
+  if (!w && el.href) try { w = new URL(el.href).hostname.replace(/^www\./, ""); } catch (x) {}
+  if (w) track("tap:" + w.replace(/[^\w\- .:/]/g, "").slice(0, 50));
+});
 
 /* ---------- text ---------- */
 $("#brandName").textContent = S.brand || "Ice Update";

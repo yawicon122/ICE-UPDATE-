@@ -11,15 +11,6 @@ menu.onclick=()=>showMenu(!header.classList.contains('open'));
 document.addEventListener('click',e=>{if(!menu.contains(e.target))showMenu(false)});
 document.addEventListener('keydown',e=>{if(e.key==='Escape' && header.classList.contains('open')){showMenu(false);menu.focus()}});
 const sections=all('main>section');
-function updateNav(){
-  const active=sections.filter(s=>s.getBoundingClientRect().top<innerHeight*.36).at(-1);
-  all('#links a').forEach(a=>a.classList.toggle('active',a.hash==='#'+active?.id));
-  header.classList.toggle('solid',scrollY>topScene.offsetHeight-innerHeight+110);
-  document.body.classList.toggle('past',scrollY>topScene.offsetHeight-100);
-}
-addEventListener('scroll',updateNav,{passive:true});
-updateNav();
-
 // Quiet, filtered ocean sound rendered on the device.
 let sound, audible=false;
 const audioBtn=one('#audio');
@@ -129,5 +120,5 @@ next.onclick=()=>{if(!picked)return;if(current===4)newGame();else{current++;begi
 guide.onclick=()=>{guided=!guided;guide.setAttribute('aria-pressed',String(guided));guide.textContent=guided?'Hide guides':'Show guides';drawChart()};
 chart.addEventListener('pointermove',e=>details(Math.max(0,Math.min(picked?30:29,Math.floor((e.clientX-chart.getBoundingClientRect().left)*31/chart.clientWidth)))));
 chart.onpointerleave=()=>details(picked?30:29);
-newGame();addEventListener('resize',()=>{counter();drawChart();updateNav()});
+newGame();addEventListener('resize',()=>{counter();drawChart()});
 one('.ask').onclick=()=>{showMenu(false);one('.pa-launch')?.click()};

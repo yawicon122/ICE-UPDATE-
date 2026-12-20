@@ -4,9 +4,9 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#04101f">
-<title>Ice Update · Read the market</title>
+<title>Ice Update · Join Ice on Telegram</title>
 <meta name="robots" content="noindex,nofollow">
-<meta name="description" content="Learn candlesticks with Ice Update. Build a candle, explore 20 patterns and take a five-round challenge on real historical charts.">
+<meta name="description" content="Join Ice on Telegram for free trading lessons. Build a candle, explore 20 patterns and take a five-round challenge on real historical charts.">
 <link rel="icon" href="mark.svg">
 <link rel="preload" as="image" href="skyline.webp">
 <link rel="preload" as="font" href="type/geist.woff2" type="font/woff2" crossorigin>
@@ -27,7 +27,7 @@
 <nav class="bound">
 <a class="brand" href="#top"><img width="38" height="38" src="mark.svg" alt="">ICE UPDATE</a>
 <div id="links"><a href="#top" class="active">Home</a><a href="#patterns">Patterns</a><a href="#levels-tour">Levels</a><a href="#lab">Candle lab</a><a href="#challenge">Challenge</a><a href="#tools">Tools</a></div>
-<a class="join-btn" href="#join">Join free</a>
+<a class="join-btn" href="#join">Socials</a>
 <button class="ask" aria-label="Ask Ice about trading" title="Ask Ice"><svg viewBox="0 0 24 24"><path d="M21 11a9 9 0 0 1-9 9q-2 0-4-1L3 21l1-5Q3 14 3 11a9 9 0 0 1 18 0Z"/><path d="M8 11h.1m3.9 0h.1m3.9 0h.1"/></svg></button><button class="menu ring" aria-controls="links" aria-expanded="false" aria-label="Toggle navigation"><svg viewBox="0 0 24 24"><path d="M4 8h16M4 16h16"/></svg></button>
 </nav>
 </header>
@@ -38,18 +38,19 @@
 <div id="stage">
 <canvas id="dust" aria-hidden="true"></canvas>
 <div class="bound intro" id="arrival">
-<div class="eyebrow">Trading with Ice</div>
-<h1>Read the<br><i>market.</i></h1>
-<p>Learn to read price action, one candle at a time. Then test your instincts on real charts.</p>
-<div class="actions"><a class="btn" href="#patterns"><svg viewBox="0 0 24 24"><use href="#bars"/></svg>Explore patterns</a><a href="#challenge" class="ghost"><span class="ring"><svg viewBox="0 0 24 24"><use href="#play"/></svg></span>Play challenge</a></div>
+<div class="eyebrow">Trade with Ice</div>
+<h1>Join me on<br><i>Telegram.</i></h1>
+<p>Get my free trading lessons and market updates. Scroll down to try reading a chart yourself.</p>
+<div class="actions"><a class="btn tg-primary" href="https://t.me/iceupdate100" target="_blank" rel="noopener noreferrer"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" stroke="none" d="M2 10.2 21 2.9c1.3-.5 1.9.2 1.6 1.6l-3.2 15.1c-.3 1.2-1 1.5-2 .9L12 16.4l-2.7 2.5c-.4.4-.6.6-1.1.6l.4-5.6L19 4.8 6.7 12.7 2 11.3c-1.1-.4-1.1-.7 0-1.1Z"/></svg>Join Telegram</a>
+<button type="button" class="ghost" id="reel-open" aria-haspopup="dialog"><span class="ring"><svg viewBox="0 0 24 24"><use href="#play"/></svg></span>Watch Dubai</button></div>
 </div>
 <div class="bound intro script" id="cube" inert><div class="eyebrow">Five minutes of gold</div><h2>Candles<br><i>talk.</i></h2><p>Every candle holds four prices. Where the market opened, how high and low it went, and where it closed.</p></div>
 <div class="bound intro script" id="tape" inert>
-<div class="eyebrow">Gold · 7 January 2025</div><h2>Learn their<br><i>language.</i></h2><p>Slide across the chart to inspect a candle. Cyan closed higher, pink closed lower.</p></div>
+<div class="eyebrow">Gold · 7 January 2025</div><h2>Learn their<br><i>language.</i></h2><p>Slide across the chart to inspect a candle. Cyan closed higher, pink closed lower.</p><a class="ghost quick-play" href="#challenge"><span class="ring"><svg viewBox="0 0 24 24"><use href="#play"/></svg></span>Play challenge</a></div>
 <div id="inspect" inert><input type="range" id="probe" min="0" max="14" value="10" aria-label="Inspect historical gold candles"><output for="probe" id="ohlc"></output></div>
 <div class="bound rail">
 <button id="audio" aria-label="Ambient sound" aria-pressed="false"><span class="wave"><b></b><b></b><b></b><b></b><b></b></span><span>Sound off</span></button>
-<button class="scroll" id="continue" type="button"><span></span><b>Scroll to explore</b></button>
+<button class="scroll" id="continue" type="button"><b>Scroll down</b><span aria-hidden="true"></span></button>
 <div class="scenes"><button id="view" aria-label="Change scene" title="Change scene"><svg viewBox="0 0 24 24"><path d="M3 6h18v13H3zM3 15l5-5 5 6 4-4 4 4"/><circle cx="16" cy="9" r="1"/></svg><span id="scene">Dubai</span></button>
 <button class="ring" id="motion" aria-pressed="false" aria-label="Pause motion"><svg viewBox="0 0 24 24"><path d="M9 6v12m6-12v12"/></svg></button></div>
 </div>
@@ -136,11 +137,22 @@
         <span class="logo plat"><img src="logos/mt5-logo.png" alt=""><span>MetaTrader 5</span></span>
         <span class="logo plat"><img src="logos/tradingview-logo.png" alt=""><span>TradingView</span></span></div>
 <p class="fine">Some links are partner links. Check that a broker is regulated where you live before opening an account. Trading involves risk of loss.</p></section>
-<section id="join"><div class="outro"><canvas id="sparks" aria-hidden="true"></canvas><div class="bound"><div class="eyebrow">Ice Update community</div><h2>Learn with <i>Ice.</i></h2><p>Join the free channel on your preferred app.</p>
-<div class="actions"><a class="btn" href="https://whatsapp.com/channel/0029VbE7s6hDuMRfollXDG0P" target="_blank" rel="noopener">Join WhatsApp</a><a class="outline" href="https://t.me/iceupdate100" target="_blank" rel="noopener">Join Telegram</a></div>
+<section id="join"><div class="outro"><canvas id="sparks" aria-hidden="true"></canvas><div class="bound"><div class="eyebrow">My socials</div><h2>Follow <i>Ice.</i></h2>
+<div id="socials"><a class="network telegram" href="https://t.me/iceupdate100" target="_blank" rel="noopener noreferrer"><span class="logo-dot"><svg aria-hidden="true" viewBox="0 0 24 24"><path fill="currentColor" d="M11.944 0A12 12 0 0 0 0 12a12 12 0 0 0 12 12 12 12 0 0 0 12-12A12 12 0 0 0 12 0a12 12 0 0 0-.056 0zm4.962 7.224c.1-.002.321.023.465.14a.506.506 0 0 1 .171.325c.016.093.036.306.02.472-.18 1.898-.962 6.502-1.36 8.627-.168.9-.499 1.201-.82 1.23-.696.065-1.225-.46-1.9-.902-1.056-.693-1.653-1.124-2.678-1.8-1.185-.78-.417-1.21.258-1.91.177-.184 3.247-2.977 3.307-3.23.007-.032.014-.15-.056-.212s-.174-.041-.249-.024c-.106.024-1.793 1.14-5.061 3.345-.48.33-.913.49-1.302.48-.428-.008-1.252-.241-1.865-.44-.752-.245-1.349-.374-1.297-.789.027-.216.325-.437.893-.663 3.498-1.524 5.83-2.529 6.998-3.014 3.332-1.386 4.025-1.627 4.476-1.635z"/></svg></span><span>Telegram<small>Free channel</small></span></a>
+<a class="network whatsapp" href="https://whatsapp.com/channel/0029VbE7s6hDuMRfollXDG0P" target="_blank" rel="noopener noreferrer"><span class="logo-dot"><svg aria-hidden="true" viewBox="0 0 24 24"><path fill="currentColor" d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413Z"/></svg></span><span>WhatsApp<small>Channel updates</small></span></a>
+<a class="network instagram" href="https://www.instagram.com/nanayawasmahannan/" target="_blank" rel="noopener noreferrer"><span class="logo-dot"><svg aria-hidden="true" viewBox="0 0 24 24"><rect x="3.4" y="3.4" width="17.2" height="17.2" rx="5.2" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="12" cy="12" r="4" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="17.2" cy="6.8" r="1.2" fill="currentColor"/></svg></span><span>Instagram<small>Reels & daily life</small></span></a>
+<a class="network tiktok" href="https://www.tiktok.com/@nana.yaw.asmah.an" target="_blank" rel="noopener noreferrer"><span class="logo-dot"><svg aria-hidden="true" viewBox="0 0 24 24"><path fill="currentColor" d="M12.525.02c1.31-.02 2.61-.01 3.91-.02.08 1.53.63 3.09 1.75 4.17 1.12 1.11 2.7 1.62 4.24 1.79v4.03c-1.44-.05-2.89-.35-4.2-.97-.57-.26-1.1-.59-1.62-.93-.01 2.92.01 5.84-.02 8.75-.08 1.4-.54 2.79-1.35 3.94-1.31 1.92-3.58 3.17-5.91 3.21-1.43.08-2.86-.31-4.08-1.03-2.02-1.19-3.44-3.37-3.65-5.71-.02-.5-.03-1-.01-1.49.18-1.9 1.12-3.72 2.58-4.96 1.66-1.44 3.98-2.13 6.15-1.72.02 1.48-.04 2.96-.04 4.44-.99-.32-2.15-.23-3.02.37-.63.41-1.11 1.04-1.36 1.75-.21.51-.15 1.07-.14 1.61.24 1.64 1.82 3.02 3.5 2.87 1.12-.01 2.19-.66 2.77-1.61.19-.33.4-.67.41-1.06.1-1.79.06-3.57.07-5.36.01-4.03-.01-8.05.02-12.07z"/></svg></span><span>TikTok<small>Short videos</small></span></a>
+<a class="network youtube" href="https://www.youtube.com/@nanayawasmahannan" target="_blank" rel="noopener noreferrer"><span class="logo-dot"><svg aria-hidden="true" viewBox="0 0 24 24"><rect x="2.6" y="5.6" width="18.8" height="12.8" rx="4" fill="currentColor"/><path fill="#ff0000" d="M10 9.2v5.6l5-2.8z"/></svg></span><span>YouTube<small>Video lessons</small></span></a>
+<a class="network facebook" href="https://www.facebook.com/profile.php?id=61595902044097" target="_blank" rel="noopener noreferrer"><span class="logo-dot"><svg aria-hidden="true" viewBox="0 0 24 24"><path fill="currentColor" d="M9.101 23.691v-7.98H6.627v-3.667h2.474v-1.58c0-4.085 1.848-5.978 5.858-5.978.401 0 .955.042 1.468.103a8.68 8.68 0 0 1 1.141.195v3.325a8.623 8.623 0 0 0-.653-.036 26.805 26.805 0 0 0-.733-.009c-.707 0-1.259.096-1.675.309a1.686 1.686 0 0 0-.679.622c-.258.42-.374.995-.374 1.752v1.297h3.919l-.386 2.103-.287 1.564h-3.246v8.245C19.396 23.238 24 18.179 24 12.044c0-6.627-5.373-12-12-12s-12 5.373-12 12c0 5.628 3.874 10.35 9.101 11.647Z"/></svg></span><span>Facebook<small>Community</small></span></a>
+</div>
 <button id="celebrate"><svg viewBox="0 0 24 24" width="22" height="22" stroke="currentColor" fill="none" stroke-width="1.6"><path d="M11 3l2.5 6.5L20 12l-6.5 2.5L11 21l-2.5-6.5L2 12l6.5-2.5zM20 2v6m-3-3h6"/></svg>Light up Dubai</button>
 </div></div></section>
 </main>
+<dialog id="reel" aria-label="Dubai fireworks">
+<div class="reel-top"><h3>Dubai nights</h3><button class="ring" aria-label="Close film" autofocus>✕</button></div>
+<video id="dubai-film" playsinline controls preload="none" aria-label="Fireworks over the Burj Khalifa"></video>
+<div class="reel-strip"><button>Blue</button><button>Flare</button><button>Neon</button><button>Gold</button></div>
+</dialog>
 <dialog id="backgrounds"><div class="heading"><h3>Choose a scene</h3><button class="ring" aria-label="Close scenes">✕</button></div><p>Follow the story as you scroll, or keep a favorite backdrop.</p><div id="choices"></div></dialog>
 <footer class="bound"><a class="brand" href="#top"><img src="mark.svg" width="32" height="32" alt="">ICE UPDATE</a><p>For education only. Trading involves risk of loss.</p><a href="https://iceupdate.com/preview/" id="compare" target="_blank" rel="noopener">Original preview</a></footer>
 <script>window.SITE={links:{whatsapp:"https://whatsapp.com/channel/0029VbE7s6hDuMRfollXDG0P",telegram:"https://t.me/iceupdate100"},assistant:{title:"Ask Ice",liveData:false,welcome:"What would you like to learn about trading?",quickPrompts:["Explain pips","What is leverage?","What is a stop-loss?"]}};</script>

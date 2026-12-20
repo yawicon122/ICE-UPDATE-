@@ -14,64 +14,11 @@ const sections=all('main>section');
 function updateNav(){
   const active=sections.filter(s=>s.getBoundingClientRect().top<innerHeight*.36).at(-1);
   all('#links a').forEach(a=>a.classList.toggle('active',a.hash==='#'+active?.id));
-  header.classList.toggle('solid',scrollY>36);
-  document.body.classList.toggle('past',scrollY>topScene.offsetHeight*.66);
+  header.classList.toggle('solid',scrollY>topScene.offsetHeight-innerHeight+110);
+  document.body.classList.toggle('past',scrollY>topScene.offsetHeight-100);
 }
 addEventListener('scroll',updateNav,{passive:true});
 updateNav();
-
-// Keep videos unloaded until selected. Only the visible scene may animate.
-const scenes=[['Glacier',''],['Dubai','dubai1'],['Midnight','lamboC'],['Gold','gold'],['Crystal','crystals']];
-const film=one('.land video'), motion=one('#motion'), snow=one('#snow'), ctx=snow.getContext('2d');
-let selected=0, paused=reduced.matches, onscreen=true, frame=0, tick=0, flakes=[], wind=0;
-function fit(){
-  snow.width=topScene.clientWidth;snow.height=topScene.clientHeight;
-  flakes=Array.from({length:Math.ceil(snow.width/11)},()=>[Math.random()*snow.width,Math.random()*snow.height,Math.random()*.9+.35]);
-}
-function drift(now){
-  frame=requestAnimationFrame(drift);
-  if(now-tick<40)return;
-  tick=now;ctx.clearRect(0,0,snow.width,snow.height);
-  ctx.fillStyle='rgba(202,239,255,.58)';
-  for(const f of flakes){
-    f[0]=(f[0]+snow.width+.23+wind*f[2])%snow.width;
-    f[1]=(f[1]+f[2]*.65)%snow.height;
-    ctx.beginPath();ctx.arc(f[0],f[1],f[2],0,Math.PI*2);ctx.fill();
-  }
-}
-function syncScene(){
-  const moving=!paused && onscreen && !document.hidden;
-  cancelAnimationFrame(frame);
-  if(moving&&!selected) frame=requestAnimationFrame(drift);
-  else ctx.clearRect(0,0,snow.width,snow.height);
-  if(moving&&selected)film.play().catch(e=>{if(e.name==='NotAllowedError'){paused=true;syncScene()}});
-  else film.pause();
-  motion.setAttribute('aria-label',paused?'Play motion':'Pause motion');
-  motion.setAttribute('aria-pressed',String(paused));
-  motion.innerHTML=paused?'<svg viewBox="0 0 24 24"><use href="#play"/></svg>':'<svg viewBox="0 0 24 24"><path d="M9 6v12m6-12v12"/></svg>';
-}
-function scene(i){
-  selected=i;
-  all('#scene-dots button').forEach((b,j)=>b.setAttribute('aria-pressed',String(i===j)));
-  one('#scene').textContent=scenes[i][0];
-  topScene.classList.remove('film');
-  film.pause();
-  if(i){film.src=scenes[i][1]+'.mp4';film.preload='auto';film.load()}
-  else {film.removeAttribute('src');film.load()}
-  syncScene();
-}
-scenes.forEach(([name],i)=>{
-  const btn=document.createElement('button');
-  btn.setAttribute('aria-label',name+' background');btn.title=name;btn.onclick=()=>scene(i);
-  one('#scene-dots').append(btn);
-});
-film.onloadeddata=()=>{if(selected)topScene.classList.add('film')};
-film.onerror=()=>{if(selected)scene(0)};
-motion.onclick=()=>{paused=!paused;syncScene()};
-fit();scene(0);
-topScene.addEventListener('pointermove',e=>{wind=e.clientX/innerWidth-.5});
-new IntersectionObserver(([e])=>{onscreen=e.isIntersecting;syncScene()}).observe(topScene);
-reduced.addEventListener('change',e=>{paused=e.matches;syncScene()});
 
 // Quiet, filtered ocean sound rendered on the device.
 let sound, audible=false;
@@ -95,7 +42,7 @@ function syncAudio(){
   audioBtn.lastElementChild.textContent=audible?'Sound on':'Sound off';
 }
 audioBtn.onclick=()=>{sound??=makeSound();audible=!audible;syncAudio()};
-document.addEventListener('visibilitychange',()=>{syncScene();syncAudio()});
+document.addEventListener('visibilitychange',()=>{syncAudio()});
 
 const deck=one('#deck'),cards=all('.card');
 function cardSize(){return deck.querySelector('.card:not([hidden])').offsetWidth+18}
@@ -105,9 +52,9 @@ function counter(){
   one('.back').disabled=deck.scrollLeft<2;
   one('.forward').disabled=deck.scrollWidth-deck.clientWidth-deck.scrollLeft<2;
 }
-for(const b of all('.filters button')){
+for(const b of all('#patterns .filters button')){
   b.onclick=()=>{
-    all('.filters button').forEach(el=>el.setAttribute('aria-pressed',String(el===b)));
+    all('#patterns .filters button').forEach(el=>el.setAttribute('aria-pressed',String(el===b)));
     cards.forEach(c=>c.hidden=b.textContent!=='All'&&b.textContent!==c.dataset.type);
     deck.scrollLeft=0;counter();
   };
@@ -158,7 +105,7 @@ function score(){
   one('#round').textContent='Round '+(current+1)+'/5 · '+hits+' correct';
 }
 function begin(){
-  picked=false;
+  picked=false;one('.arena').dataset.result='';
   one('#symbol').textContent=game().sym.slice(0,3)+'/'+game().sym.slice(3)+' · 5 min';
   one('#date').textContent=new Date(game().t).toLocaleDateString('en-GB',{dateStyle:'long',timeZone:'UTC'})+' · Historical replay';
   one('#prompt').textContent='Higher or lower?';
@@ -175,11 +122,12 @@ function guess(up){
   next.textContent=current===4?'Play again':'Next round';
   next.hidden=false;one('.up').hidden=one('.down').hidden=true;score();drawChart();
   next.focus({preventScroll:true});
+  one('.arena').dataset.result=correct?'right':'wrong';
 }
 one('.up').onclick=()=>guess(true);one('.down').onclick=()=>guess(false);
 next.onclick=()=>{if(!picked)return;if(current===4)newGame();else{current++;begin()}one('.up').focus({preventScroll:true})};
 guide.onclick=()=>{guided=!guided;guide.setAttribute('aria-pressed',String(guided));guide.textContent=guided?'Hide guides':'Show guides';drawChart()};
 chart.addEventListener('pointermove',e=>details(Math.max(0,Math.min(picked?30:29,Math.floor((e.clientX-chart.getBoundingClientRect().left)*31/chart.clientWidth)))));
 chart.onpointerleave=()=>details(picked?30:29);
-newGame();addEventListener('resize',()=>{fit();counter();drawChart();updateNav()});
+newGame();addEventListener('resize',()=>{counter();drawChart();updateNav()});
 one('.ask').onclick=()=>{showMenu(false);one('.pa-launch')?.click()};

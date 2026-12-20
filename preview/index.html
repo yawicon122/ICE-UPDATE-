@@ -8,12 +8,13 @@
 <meta name="robots" content="noindex,nofollow">
 <meta name="description" content="Learn candlesticks with Ice Update. Build a candle, explore 20 patterns and take a five-round challenge on real historical charts.">
 <link rel="icon" href="mark.svg">
-<link rel="preload" as="image" href="glacier.webp">
+<link rel="preload" as="image" href="skyline.webp">
 <link rel="preload" as="font" href="type/geist.woff2" type="font/woff2" crossorigin>
 <link rel="preload" as="font" href="type/serif.woff2" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="assistant/assistant.css">
 <link rel="stylesheet" href="candle.css">
 <link rel="stylesheet" href="ice.css">
+<link rel="stylesheet" href="dubai.css">
 </head>
 <body>
 <svg class="defs" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
@@ -25,32 +26,39 @@
 <header id="header">
 <nav class="bound">
 <a class="brand" href="#top"><img width="38" height="38" src="mark.svg" alt="">ICE UPDATE</a>
-<div id="links"><a href="#top" class="active">Home</a><a href="#patterns">Patterns</a><a href="#lab">Candle lab</a><a href="#challenge">Challenge</a><a href="#tools">Tools</a></div>
+<div id="links"><a href="#top" class="active">Home</a><a href="#patterns">Patterns</a><a href="#levels-tour">Levels</a><a href="#lab">Candle lab</a><a href="#challenge">Challenge</a><a href="#tools">Tools</a></div>
 <a class="join-btn" href="#join">Join free</a>
 <button class="ask" aria-label="Ask Ice about trading" title="Ask Ice"><svg viewBox="0 0 24 24"><path d="M21 11a9 9 0 0 1-9 9q-2 0-4-1L3 21l1-5Q3 14 3 11a9 9 0 0 1 18 0Z"/><path d="M8 11h.1m3.9 0h.1m3.9 0h.1"/></svg></button><button class="menu ring" aria-controls="links" aria-expanded="false" aria-label="Toggle navigation"><svg viewBox="0 0 24 24"><path d="M4 8h16M4 16h16"/></svg></button>
 </nav>
 </header>
+<div id="cinema" aria-hidden="true"><div id="media"><img id="sky" src="skyline.webp" alt="" fetchpriority="high"><div id="films"></div></div><div id="tint"></div></div>
+<div id="journey" aria-hidden="true"></div>
 <main>
 <section id="top" aria-label="Introduction">
-<div class="land" aria-hidden="true"><img src="glacier.webp" width="1774" height="887" fetchpriority="high" alt=""><video playsinline muted loop preload="none"></video></div>
-<canvas id="snow" aria-hidden="true"></canvas>
-<div class="bound intro">
-<div class="eyebrow">Forex education</div>
+<div id="stage">
+<canvas id="dust" aria-hidden="true"></canvas>
+<div class="bound intro" id="arrival">
+<div class="eyebrow">Trading with Ice</div>
 <h1>Read the<br><i>market.</i></h1>
-<p>Learn candlestick patterns, build your own candles and test your instincts on real charts.</p>
+<p>Learn to read price action, one candle at a time. Then test your instincts on real charts.</p>
 <div class="actions"><a class="btn" href="#patterns"><svg viewBox="0 0 24 24"><use href="#bars"/></svg>Explore patterns</a><a href="#challenge" class="ghost"><span class="ring"><svg viewBox="0 0 24 24"><use href="#play"/></svg></span>Play challenge</a></div>
 </div>
+<div class="bound intro script" id="cube" inert><div class="eyebrow">Five minutes of gold</div><h2>Candles<br><i>talk.</i></h2><p>Every candle holds four prices. Where the market opened, how high and low it went, and where it closed.</p></div>
+<div class="bound intro script" id="tape" inert>
+<div class="eyebrow">Gold · 7 January 2025</div><h2>Learn their<br><i>language.</i></h2><p>Slide across the chart to inspect a candle. Cyan closed higher, pink closed lower.</p></div>
+<div id="inspect" inert><input type="range" id="probe" min="0" max="14" value="10" aria-label="Inspect historical gold candles"><output for="probe" id="ohlc"></output></div>
 <div class="bound rail">
 <button id="audio" aria-label="Ambient sound" aria-pressed="false"><span class="wave"><b></b><b></b><b></b><b></b><b></b></span><span>Sound off</span></button>
-<a class="scroll" href="#patterns"><span></span>Scroll to explore</a>
-<div class="scenes"><span id="scene" aria-live="polite">Glacier</span><div id="scene-dots" aria-label="Select background"></div>
+<button class="scroll" id="continue" type="button"><span></span><b>Scroll to explore</b></button>
+<div class="scenes"><button id="view" aria-label="Change scene" title="Change scene"><svg viewBox="0 0 24 24"><path d="M3 6h18v13H3zM3 15l5-5 5 6 4-4 4 4"/><circle cx="16" cy="9" r="1"/></svg><span id="scene">Dubai</span></button>
 <button class="ring" id="motion" aria-pressed="false" aria-label="Pause motion"><svg viewBox="0 0 24 24"><path d="M9 6v12m6-12v12"/></svg></button></div>
 </div>
-</section>
+</div></section>
 <section class="bound chapter" id="patterns">
+
 <div class="heading"><div><div class="eyebrow">Pattern library</div><h2>Spot the <i>pattern.</i></h2></div>
 <div class="stepper"><output id="count"></output><button class="ring back" aria-label="Previous patterns"><svg viewBox="0 0 24 24"><use href="#chev"/></svg></button><button class="ring forward" aria-label="Next patterns"><svg viewBox="0 0 24 24"><use href="#chev"/></svg></button></div></div>
-<div class="filters" aria-label="Filter by candle count"><button aria-pressed="true">All</button><button>Single</button><button>Double</button><button>Triple</button></div>
+<div class="control-row"><div class="filters" aria-label="Filter by candle count"><button aria-pressed="true">All</button><button>Single</button><button>Double</button><button>Triple</button></div><button id="memory" class="outline" aria-pressed="false">Hide names</button></div>
 <div id="deck" tabindex="0" aria-label="Browse patterns"><article class="card" data-type="Single"><div class="art"><svg viewBox="0 0 120 220" width="120" height="220" aria-hidden="true"><line x1="60" y1="20" x2="60" y2="46" stroke="#3DFFB0" stroke-width="6" stroke-linecap="round"/><line x1="60" y1="86" x2="60" y2="206" stroke="#3DFFB0" stroke-width="6" stroke-linecap="round"/><rect x="36" y="46" width="48" height="40" rx="3" fill="#3DFFB0"/></svg></div><div><small>Single candle</small><h3>Hammer</h3><p>Long lower wick after a fall. Sellers pushed down, buyers pushed it back.</p></div></article>
 <article class="card" data-type="Single"><div class="art"><svg viewBox="0 0 120 220" width="120" height="220" aria-hidden="true"><line x1="60" y1="14" x2="60" y2="134" stroke="#FF6A86" stroke-width="6" stroke-linecap="round"/><line x1="60" y1="174" x2="60" y2="200" stroke="#FF6A86" stroke-width="6" stroke-linecap="round"/><rect x="36" y="134" width="48" height="40" rx="3" fill="#FF6A86"/></svg></div><div><small>Single candle</small><h3>Shooting star</h3><p>Long upper wick after a rise. Buyers pushed up, sellers pushed it back.</p></div></article>
 <article class="card" data-type="Single"><div class="art"><svg viewBox="0 0 120 220" width="120" height="220" aria-hidden="true"><line x1="60" y1="12" x2="60" y2="106" stroke="#D7E6FF" stroke-width="6" stroke-linecap="round"/><line x1="60" y1="112" x2="60" y2="208" stroke="#D7E6FF" stroke-width="6" stroke-linecap="round"/><rect x="28" y="106" width="64" height="8" rx="3" fill="#D7E6FF"/></svg></div><div><small>Single candle</small><h3>Doji</h3><p>Open and close almost equal. Buyers and sellers are tied.</p></div></article>
@@ -72,6 +80,14 @@
 <article class="card" data-type="Triple"><div class="art"><svg viewBox="0 0 200 220" width="200" height="220" aria-hidden="true"><line x1="42" y1="130" x2="42" y2="140" stroke="#3DFFB0" stroke-width="6" stroke-linecap="round"/><line x1="42" y1="196" x2="42" y2="206" stroke="#3DFFB0" stroke-width="6" stroke-linecap="round"/><rect x="25" y="140" width="34" height="56" rx="3" fill="#3DFFB0"/><line x1="100" y1="82" x2="100" y2="92" stroke="#3DFFB0" stroke-width="6" stroke-linecap="round"/><line x1="100" y1="156" x2="100" y2="166" stroke="#3DFFB0" stroke-width="6" stroke-linecap="round"/><rect x="83" y="92" width="34" height="64" rx="3" fill="#3DFFB0"/><line x1="158" y1="24" x2="158" y2="36" stroke="#3DFFB0" stroke-width="6" stroke-linecap="round"/><line x1="158" y1="108" x2="158" y2="118" stroke="#3DFFB0" stroke-width="6" stroke-linecap="round"/><rect x="141" y="36" width="34" height="72" rx="3" fill="#3DFFB0"/></svg></div><div><small>Triple candles</small><h3>Three white soldiers</h3><p>Three strong green candles, each closing higher. Steady buying.</p></div></article>
 <article class="card" data-type="Triple"><div class="art"><svg viewBox="0 0 200 220" width="200" height="220" aria-hidden="true"><line x1="42" y1="14" x2="42" y2="24" stroke="#FF6A86" stroke-width="6" stroke-linecap="round"/><line x1="42" y1="80" x2="42" y2="90" stroke="#FF6A86" stroke-width="6" stroke-linecap="round"/><rect x="25" y="24" width="34" height="56" rx="3" fill="#FF6A86"/><line x1="100" y1="54" x2="100" y2="64" stroke="#FF6A86" stroke-width="6" stroke-linecap="round"/><line x1="100" y1="128" x2="100" y2="138" stroke="#FF6A86" stroke-width="6" stroke-linecap="round"/><rect x="83" y="64" width="34" height="64" rx="3" fill="#FF6A86"/><line x1="158" y1="102" x2="158" y2="112" stroke="#FF6A86" stroke-width="6" stroke-linecap="round"/><line x1="158" y1="184" x2="158" y2="196" stroke="#FF6A86" stroke-width="6" stroke-linecap="round"/><rect x="141" y="112" width="34" height="72" rx="3" fill="#FF6A86"/></svg></div><div><small>Triple candles</small><h3>Three black crows</h3><p>Three strong red candles, each closing lower. Steady selling.</p></div></article></div>
 </section>
+<section id="levels-tour" aria-label="Support and resistance">
+<div class="level-stage"><div class="bound">
+<div class="eyebrow">Reading levels · gold</div>
+<h2 id="level-title">Find the <i>floor.</i></h2>
+<div id="trace"><svg id="history" role="img" aria-label="Historical gold prices on 7 March 2025" preserveAspectRatio="none"></svg><div id="upper"></div><div id="lower"></div></div>
+<div class="level-foot"><div class="filters"><button aria-pressed="true">Support</button><button>Resistance</button><button>Both</button></div>
+<p id="lesson"></p></div><small>Historical five-minute candles · 7 March 2025 · XAU/USD</small>
+</div></div></section>
 <section class="bound chapter" id="lab"><div class="wrap cx-wrap">
     <div class="copy">
       <p class="num">Candle lab</p>
@@ -120,11 +136,14 @@
         <span class="logo plat"><img src="logos/mt5-logo.png" alt=""><span>MetaTrader 5</span></span>
         <span class="logo plat"><img src="logos/tradingview-logo.png" alt=""><span>TradingView</span></span></div>
 <p class="fine">Some links are partner links. Check that a broker is regulated where you live before opening an account. Trading involves risk of loss.</p></section>
-<section id="join"><div class="bound"><div class="eyebrow">Ice Update community</div><h2>Learn with <i>Ice.</i></h2><p>Join the free channel on your preferred app.</p>
-<div class="actions"><a class="btn" href="https://whatsapp.com/channel/0029VbE7s6hDuMRfollXDG0P" target="_blank" rel="noopener">Join WhatsApp</a><a class="outline" href="https://t.me/iceupdate100" target="_blank" rel="noopener">Join Telegram</a></div></div></section>
+<section id="join"><div class="outro"><canvas id="sparks" aria-hidden="true"></canvas><div class="bound"><div class="eyebrow">Ice Update community</div><h2>Learn with <i>Ice.</i></h2><p>Join the free channel on your preferred app.</p>
+<div class="actions"><a class="btn" href="https://whatsapp.com/channel/0029VbE7s6hDuMRfollXDG0P" target="_blank" rel="noopener">Join WhatsApp</a><a class="outline" href="https://t.me/iceupdate100" target="_blank" rel="noopener">Join Telegram</a></div>
+<button id="celebrate"><svg viewBox="0 0 24 24" width="22" height="22" stroke="currentColor" fill="none" stroke-width="1.6"><path d="M11 3l2.5 6.5L20 12l-6.5 2.5L11 21l-2.5-6.5L2 12l6.5-2.5zM20 2v6m-3-3h6"/></svg>Light up Dubai</button>
+</div></div></section>
 </main>
+<dialog id="backgrounds"><div class="heading"><h3>Choose a scene</h3><button class="ring" aria-label="Close scenes">✕</button></div><p>Follow the story as you scroll, or keep a favorite backdrop.</p><div id="choices"></div></dialog>
 <footer class="bound"><a class="brand" href="#top"><img src="mark.svg" width="32" height="32" alt="">ICE UPDATE</a><p>For education only. Trading involves risk of loss.</p><a href="https://iceupdate.com/preview/" id="compare" target="_blank" rel="noopener">Original preview</a></footer>
 <script>window.SITE={links:{whatsapp:"https://whatsapp.com/channel/0029VbE7s6hDuMRfollXDG0P",telegram:"https://t.me/iceupdate100"},assistant:{title:"Ask Ice",liveData:false,welcome:"What would you like to learn about trading?",quickPrompts:["Explain pips","What is leverage?","What is a stop-loss?"]}};</script>
-<script src="replays.js"></script><script src="candle.js"></script><script src="ice.js"></script>
+<script src="replays.js"></script><script src="candle.js"></script><script src="ice.js"></script><script src="dubai.js"></script>
 <script src="assistant/answers.js" defer></script><script src="assistant/answers2.js" defer></script><script src="assistant/assistant.js" defer></script>
 </body></html>

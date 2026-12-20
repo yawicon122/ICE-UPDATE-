@@ -190,9 +190,9 @@ video[data-film]::-webkit-media-controls,video[data-film]::-webkit-media-control
 .scene-link:hover img{transform:translateY(-4px)}
 .scene-link:hover span{color:var(--ice)}
 .explore{font-size:1rem;border-bottom:1px solid #aae7ff70;min-height:0;padding:5px 0}
-.panorama{height:clamp(480px,min(62vw,85svh),1020px);position:relative;overflow:hidden;isolation:isolate;display:flex;align-items:end;background:var(--canvas)}
+.panorama{height:clamp(480px,min(62vw,85svh),1020px);position:relative;overflow:visible;isolation:isolate;display:flex;align-items:end;background:var(--canvas)}
 .panorama video{width:100%;height:109%;position:absolute;top:-4.5%;left:0;object-fit:cover;object-position:50% 55%;z-index:-3}
-.panorama:before{content:'';position:absolute;inset:-1px;z-index:-2;pointer-events:none;background:linear-gradient(var(--canvas),#020c1920 19%,transparent 42%,transparent 54%,#03091872 74%,var(--canvas))}
+.cinema:before{content:'';position:absolute;inset:-1px;z-index:-2;pointer-events:none;background:linear-gradient(var(--canvas),#020c1920 19%,transparent 42%,transparent 54%,#03091872 74%,var(--canvas))}
 .panorama .caption{margin-bottom:clamp(16px,3svh,44px);text-shadow:0 3px 30px #010715}
 .caption h2{font-size:clamp(3.55rem,6.6vw,7.7rem);margin:14px 0 0;line-height:1}
 .caption h2 i{text-shadow:none}
@@ -207,9 +207,9 @@ video[data-film]::-webkit-media-controls,video[data-film]::-webkit-media-control
 .lamboB h2 i{background-image:linear-gradient(155deg,#ffefe0,#f5b6ec)}
 .lamboC h2 i{background-image:linear-gradient(155deg,#fff1df,#ff9959)}
 .crystals video,.dubai3 video{width:auto;left:58%;translate:-50% 0;mask-image:linear-gradient(90deg,transparent,#000 20% 80%,transparent)}
-.crystals{background:radial-gradient(ellipse at 61% 48%,#212934,#010305 62%)}
-.crystals:before{background:linear-gradient(var(--canvas),transparent 23%,transparent 64%,var(--canvas))}
-.dubai3{background:radial-gradient(ellipse at 58% 40%,#47253a,#060c18 70%)}
+.crystals .cinema{background:radial-gradient(ellipse at 61% 48%,#212934,#010305 62%)}
+.crystals .cinema:before{background:linear-gradient(var(--canvas),transparent 23%,transparent 64%,var(--canvas))}
+.dubai3 .cinema{background:radial-gradient(ellipse at 58% 40%,#47253a,#060c18 70%)}
 
 #tools .panorama{height:clamp(390px,65svh,710px)}
 .details,.level-stage .bound{padding:24px 0 64px}
@@ -326,5 +326,108 @@ footer .brand img{width:40px;height:40px}
  #arrival h1{font-size:4rem}
  .panorama{height:73vw;max-height:530px}
 }
-.panorama.near video{transform:translate3d(0,var(--flow,0px),0)}
+
+
+
+/* The skyline slides under a fixed contrast layer, keeping the copy legible. */
+#stage{touch-action:pan-y pinch-zoom;cursor:grab;user-select:none}
+#stage.panning,#stage.panning #look{cursor:grabbing}
+#stage .skyline img,#stage .skyline video{transform-origin:0 0}
+#stage .intro{pointer-events:none}
+#stage .intro a,#stage .intro button{pointer-events:auto}
+#arrival .actions{gap:16px;white-space:nowrap}
+#ignite{
+ min-height:58px;padding:0 23px;position:relative;overflow:hidden;
+ font-size:1rem;font-weight:600;color:#fff2d1;border-color:#ffd99b9c;
+ background:linear-gradient(110deg,#854e2055,#4e27354a 80%),#15132585;
+ box-shadow:inset 0 1px #fff1d433,0 0 32px #ff8a1b20;
+ backdrop-filter:blur(16px)
+}
+#ignite svg{color:#ffda8c;filter:drop-shadow(0 0 6px #ff9a36);flex:none}
+#ignite:before{position:absolute;content:'';inset:0;background:linear-gradient(110deg,transparent 30%,#ffde953d,transparent 70%);transform:translateX(-110%)}
+html:not(.still) #ignite:before{animation:flare 5s 3}
+@keyframes flare{65%{transform:translateX(-110%)}100%{transform:translateX(110%)}}
+#ignite:hover,#ignite:focus-visible,#stage.lit #ignite{background:#61412fba;border-color:#ffdfa3;box-shadow:inset 0 0 18px #ffae4c40,0 0 30px #ff983438}
+#stage .intro{position:static}
+#arrival{filter:none}
+#arrival h1{filter:drop-shadow(0 6px 16px #03102259)}
+#look{
+ display:flex;align-items:center;justify-content:center;position:absolute;gap:11px;
+ top:77%;left:73.7%;translate:-50% -50%;min-height:44px;padding:6px 17px;white-space:nowrap;
+ font-size:14px;font-weight:510;letter-spacing:.015em;color:#f5fcff;text-shadow:0 1px 6px #020819;
+ border-radius:80px;border:1px solid #bfe6ff55;background:#02132b8a;backdrop-filter:blur(12px);box-shadow:0 6px 20px #00102c33
+}
+#look:hover{border-color:#94eaff;background:#0b2d49b0}
+.dial{height:14px;width:52px;position:relative;background:repeating-linear-gradient(90deg,#d0f6ffcc 0 1px,transparent 1px 5px) center/100% 7px no-repeat}
+.dial:after{content:'';width:3px;height:100%;position:absolute;left:calc(50% - 1.5px);transform:translateX(var(--needle,0px));background:#9ceaff;box-shadow:0 0 8px #59dfff;border-radius:4px}
+@media(max-width:970px){#arrival .actions{gap:10px}#arrival .actions>*{font-size:15px;min-height:52px;padding-inline:16px}}
+@media(max-width:740px),(max-aspect-ratio:4/5){
+ #stage .intro{position:relative}
+ #look{top:auto;left:50%;bottom:calc(100% + clamp(10px,2svh,24px));translate:-50% 0;min-height:40px}
+ #arrival .actions>*{font-size:14px;padding-inline:13px;gap:7px}
+ #arrival .actions svg{width:20px}
+ #arrival .actions{gap:10px}
+ #arrival p{font-size:1rem}
+}
+@media(max-width:384px){
+ #arrival .actions>*{padding-inline:10px;gap:5px}
+ #arrival .actions{gap:7px}
+ #arrival p{line-height:1.35}
+}
+@media(max-width:357px){#arrival .actions .tg-primary svg{display:none}#arrival .actions>*{padding-inline:8px}}
+
+/* An ice-cut reveal opens into a moving background. */
+#patterns,#gold,#levels-tour,#lab,#challenge,#tools{isolation:isolate;overflow:clip}
+.panorama+.details,.level-stage{position:relative}
+.panorama{height:clamp(480px,min(65vw,92svh),1040px)}
+.cinema{position:absolute;inset:0;z-index:-1;pointer-events:none;overflow:hidden;isolation:isolate}
+.panorama.near .cinema{
+ transform:translate3d(0,var(--distance,0px),0);
+ opacity:var(--exposure,1);
+ clip-path:inset(0 var(--inset,0%) round var(--curve,0px))
+}
+.panorama.near .cinema video{
+ transform:translate3d(0,var(--flow,0%),0) scale(var(--zoom,1)) rotate(var(--bank,0deg))
+}
+.panorama .caption{position:relative}
 .panorama.near .caption{transform:translate3d(0,var(--lift,0px),0)}
+.panorama.near h2 i{display:inline-block;transform:translateY(calc(var(--lift,0px)*.66));padding-right:.12em}
+.panorama:after{content:"";position:absolute;inset:53% 0 -1px;z-index:-1;pointer-events:none;background:linear-gradient(transparent,#030c173a 48%,#030c1799)}
+.panorama:has(.time){touch-action:pan-y pinch-zoom;user-select:none}
+.outgoing{position:absolute;inset:-4.5% 0;width:100%;height:109%;object-fit:cover;object-position:50% 54%;z-index:-3}
+.time{display:grid;grid-template-columns:repeat(3,1fr);position:absolute;top:16%;left:50%;translate:-50% 0;isolation:isolate;
+ border-radius:99px;padding:4px;backdrop-filter:blur(22px);background:#020c20a6;border:1px solid #d3f3ff5e;box-shadow:inset 0 1px #ffffff26,0 6px 24px #0002}
+.time:before{content:"";position:absolute;inset:4px auto 4px 4px;width:calc((100% - 8px)/3);transform:translateX(calc(var(--selected)*100%));border-radius:99px;background:linear-gradient(125deg,#fff,#aeefff);transition:transform .38s cubic-bezier(.22,.89,.35,1);z-index:-1}
+.time button{display:flex;align-items:center;justify-content:center;gap:8px;padding:0 15px;min-height:42px;font-size:14px;font-weight:560;border-radius:99px;color:#f5faff}
+.time svg{width:18px;height:18px;stroke:currentColor;stroke-linecap:round;stroke-linejoin:round;fill:none;stroke-width:1.6}
+.time [aria-pressed=true]{color:#001329}
+.time button[aria-pressed=false]:hover{background:#ffffff23}
+html.still .time:before{transition:none}
+.afterglow video{opacity:.85}
+.afterglow:before{background:linear-gradient(var(--canvas),transparent 35%,transparent 67%,var(--canvas)),linear-gradient(90deg,#030b18bb,transparent 55%)}
+@media(max-width:880px){
+ .afterglow video{opacity:.6}
+ .afterglow:before{background:linear-gradient(var(--canvas),#02091b66 40%,var(--canvas) 74%),linear-gradient(90deg,#020a1bdd,transparent)}
+}
+@media(max-width:740px),(max-aspect-ratio:4/5){
+ .panorama{height:clamp(472px,144vw,81svh)}
+ .time{top:16%}
+ .time button{padding-inline:10px;gap:6px}
+ .outgoing{object-position:50% 58%}
+}
+@media(max-width:360px){
+ .time button{padding-inline:7px;gap:5px}
+ .time svg{width:16px}
+}
+
+/* As the library moves, incoming cards turn to face the reader. */
+@supports (animation-timeline:view(inline)){
+ @media(pointer:coarse) and (prefers-reduced-motion:no-preference){
+  html:not(.still) #deck .card{animation:fan both linear;animation-timeline:view(inline);animation-range:entry 0% exit 100%}
+  @keyframes fan{
+   0%{rotate:y -31deg;scale:.89}
+   40%,60%{rotate:y 0deg;scale:1}
+   100%{rotate:y 31deg;scale:.89}
+  }
+ }
+}

@@ -2,7 +2,7 @@
 const one = s => document.querySelector(s);
 const all = s => [...document.querySelectorAll(s)];
 const reduced = matchMedia('(prefers-reduced-motion: reduce)');
-const topScene=one('#top'), header=one('header'), menu=one('.menu');
+const header=one('header'), menu=one('.menu');
 function showMenu(open){
   header.classList.toggle('open',open);
   menu.setAttribute('aria-expanded',String(open));
@@ -11,30 +11,6 @@ menu.onclick=()=>showMenu(!header.classList.contains('open'));
 document.addEventListener('click',e=>{if(!menu.contains(e.target))showMenu(false)});
 document.addEventListener('keydown',e=>{if(e.key==='Escape' && header.classList.contains('open')){showMenu(false);menu.focus()}});
 const sections=all('main>section');
-// Quiet, filtered ocean sound rendered on the device.
-let sound, audible=false;
-const audioBtn=one('#audio');
-function makeSound(){
-  const ac=new AudioContext(), noise=ac.createBuffer(1,ac.sampleRate*5,ac.sampleRate);
-  const samples=noise.getChannelData(0);
-  for(let i=0;i<samples.length;i++)samples[i]=Math.random()*2-1;
-  const waves=ac.createBufferSource(),tone=ac.createBiquadFilter(),gain=ac.createGain();
-  waves.buffer=noise;waves.loop=true;tone.type='lowpass';tone.frequency.value=540;
-  gain.gain.value=.14;
-  waves.connect(tone).connect(gain).connect(ac.destination);
-  const swell=ac.createOscillator(),depth=ac.createGain();
-  swell.frequency.value=.095;depth.gain.value=230;
-  swell.connect(depth).connect(tone.frequency);swell.start();waves.start();
-  return ac;
-}
-function syncAudio(){
-  if(sound) (audible&&!document.hidden?sound.resume():sound.suspend()).catch(()=>{});
-  audioBtn.setAttribute('aria-pressed',String(audible));
-  audioBtn.lastElementChild.textContent=audible?'Sound on':'Sound off';
-}
-audioBtn.onclick=()=>{sound??=makeSound();audible=!audible;syncAudio()};
-document.addEventListener('visibilitychange',()=>{syncAudio()});
-
 const deck=one('#deck'),cards=all('.card');
 function cardSize(){return deck.querySelector('.card:not([hidden])').offsetWidth+18}
 function counter(){

@@ -911,8 +911,8 @@
   function bearLoop() {
     var now = performance.now() / 1000;
     if (!document.hidden) {
-      // The launcher is hidden during the opening and on narrow devices.
-      if (!root.classList.contains("open") && (!document.body.classList.contains("past") || innerWidth <= 880)) {
+      // The preview shows the launcher even on narrow screens.
+      if (!root.classList.contains("open") && !document.body.classList.contains("at-entry") && (!document.body.classList.contains("past") || innerWidth <= 880)) {
         setTimeout(bearLoop, 240); return;
       }
       var list = root.querySelectorAll(".pa-bear:not(.pa-bear-mini)");

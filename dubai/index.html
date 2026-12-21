@@ -5,10 +5,10 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#04101f">
 <meta property="og:title" content="Ice Update · Dubai after dark">
-<meta property="og:description" content="Watch the Burj Khalifa light up and learn to read the market with Ice.">
-<meta property="og:image" content="https://iceupdate.com/dubai/dubai-fireworks.jpg">
+<meta property="og:description" content="Read the market. Candles talk. Learn their language with Ice.">
+<meta property="og:image" content="https://iceupdate.com/dubai/candles-talk.jpg">
 <meta property="og:url" content="https://iceupdate.com/dubai/">
-<title>Ice Update · Join Ice on Telegram</title>
+<title>Ice Update · Read the market</title>
 <meta name="robots" content="noindex,nofollow">
 <meta name="description" content="Join Ice on Telegram for free trading lessons. Build a candle, explore 20 patterns and take a five-round challenge on real historical charts.">
 <link rel="icon" type="image/png" href="favicon.png">
@@ -18,9 +18,9 @@
 <link rel="stylesheet" href="assistant/assistant.css">
 <link rel="stylesheet" href="candle.css">
 <link rel="stylesheet" href="ice.css">
-<link rel="stylesheet" href="dubai.css?sky=9">
+<link rel="stylesheet" href="dubai.css?sky=10">
 </head>
-<body>
+<body class="at-entry">
 <svg class="defs" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
 <symbol id="chev" viewBox="0 0 24 24"><path d="m9 5 7 7-7 7"/></symbol>
 <symbol id="bars" viewBox="0 0 24 24"><path d="M6 4v4m0 8v4m12-18v3m0 9v4M3 8h6v8H3zm12-3h6v9h-6z"/></symbol>
@@ -37,18 +37,34 @@
 <div id="journey" aria-hidden="true"></div>
 <main>
 <section id="top" aria-label="Introduction">
-<div id="stage"><div class="opening" aria-hidden="true"><video data-film="dubai1" poster="stills/dubai1.webp" muted playsinline loop preload="none" disablepictureinpicture tabindex="-1" aria-hidden="true"></video></div>
+<span id="candles-talk" aria-hidden="true"></span>
+<div id="stage">
+<div class="opening" aria-hidden="true"><div id="bgin"><video data-film="dubai1" poster="stills/dubai1.webp" muted playsinline loop preload="none" disablepictureinpicture tabindex="-1" aria-hidden="true"></video><video hidden data-film="dubai2" poster="stills/dubai2.webp" muted playsinline loop preload="none" disablepictureinpicture tabindex="-1" aria-hidden="true"></video></div><div id="dim"></div></div>
+    <canvas class="frost" id="frost" aria-hidden="true"></canvas>
+    <div class="shade" aria-hidden="true"></div>
+    <canvas id="field" aria-hidden="true"></canvas>
+    <div aria-hidden="true">
+      <span class="lbl" data-at="last">EURUSD <b>1.0918</b> ▲</span>
+      <span class="lbl" data-at="support">SUPPORT <b>1.0800</b></span>
+      <span class="lbl" data-at="top">RSI 14 <b>58.4</b></span>
+      <span class="lbl" data-at="first">SESSION <b>LONDON</b></span>
+    </div>
+    <h1 aria-label="Read the market. Candles talk. Learn their language." class="ph" data-a="0" data-b=".3">Read the <em>market.</em></h1>
+    <p class="ph" data-a=".34" data-b=".63" aria-hidden="true">Candles <em>talk.</em></p>
+    <p class="ph" data-a=".67" data-b="1.01" aria-hidden="true">Learn their <em>language.</em></p>
 <canvas id="dust" aria-hidden="true"></canvas>
-<div class="bound intro" id="arrival">
-<div class="eyebrow">Trade with Ice</div>
-<h1>Join me on<br><i>Telegram.</i></h1>
-<p>Get my free trading lessons and market updates. Learn to read a chart, one candle at a time.</p>
+<nav class="entry-nav" aria-label="Introduction">
+  <a class="entry-brand" href="#top"><img src="ice-cube.png" alt="" width="24" height="24">ICE&nbsp;UPDATE<span class="tag">PREVIEW</span></a>
+  <a class="pill" target="_blank" rel="noopener noreferrer" href="https://whatsapp.com/channel/0029VbE7s6hDuMRfollXDG0P">Join free</a>
+</nav>
+<div id="arrival">
 <div class="actions"><a class="btn tg-primary" href="https://t.me/iceupdate100" target="_blank" rel="noopener noreferrer"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" stroke="none" d="M2 10.2 21 2.9c1.3-.5 1.9.2 1.6 1.6l-3.2 15.1c-.3 1.2-1 1.5-2 .9L12 16.4l-2.7 2.5c-.4.4-.6.6-1.1.6l.4-5.6L19 4.8 6.7 12.7 2 11.3c-1.1-.4-1.1-.7 0-1.1Z"/></svg>Join Telegram</a>
 <button class="outline" id="ignite"><svg width="24" height="24" viewBox="0 0 26 26" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round"><path d="M12 3v5m5-3-2 3m-6 2L5 7m3 6H2m7 3-4 4m7-3v6m3-7 3 4m-2-7h5M19 4h5m-2.5-2.5v5M21 20h4m-2-2v4"/><circle cx="12" cy="13" r="1" fill="currentColor"/></svg>Light up Dubai</button></div>
 </div>
+<a class="entry-join" target="_blank" rel="noopener noreferrer" href="https://whatsapp.com/channel/0029VbE7s6hDuMRfollXDG0P">Join free on WhatsApp</a>
 <div class="bound rail">
 <a class="scene-link" href="#patterns" aria-label="Lamborghini and pattern library"><img src="stills/lamboA.webp" alt=""><span>Lambo</span></a>
-<a href="#descent" class="scroll" id="continue"><b>Scroll down</b><span aria-hidden="true"></span></a>
+<a href="#candles-talk" class="scroll" id="continue"><b>Scroll to explore</b><span aria-hidden="true"></span></a>
 <a class="scene-link" href="#gold" aria-label="Gold lesson"><span>Gold</span><img src="stills/gold.webp" alt=""></a>
 </div>
 </div></section>
@@ -166,6 +182,6 @@
 </main>
 <footer class="bound"><a class="brand" href="#top"><img src="ice-cube.png" width="32" height="32" alt="">ICE UPDATE</a><p>For education only. Trading involves risk of loss.</p><a href="https://iceupdate.com/preview/" id="compare" target="_blank" rel="noopener">Original preview</a></footer>
 <script>window.SITE={links:{whatsapp:"https://whatsapp.com/channel/0029VbE7s6hDuMRfollXDG0P",telegram:"https://t.me/iceupdate100"},assistant:{title:"Ask Ice",liveData:false,welcome:"What would you like to learn about trading?",quickPrompts:["Explain pips","What is leverage?","What is a stop-loss?"]}};</script>
-<script src="replays.js"></script><script src="candle.js"></script><script src="ice.js"></script><script src="dubai.js?sky=9"></script>
-<script src="assistant/answers.js" defer></script><script src="assistant/answers2.js" defer></script><script src="assistant/assistant.js" defer></script>
+<script src="replays.js"></script><script src="candle.js"></script><script src="ice.js"></script><script src="entry.js"></script><script src="dubai.js?sky=10"></script>
+<script src="assistant/answers.js" defer></script><script src="assistant/answers2.js" defer></script><script src="assistant/assistant.js?entry=1" defer></script>
 </body></html>

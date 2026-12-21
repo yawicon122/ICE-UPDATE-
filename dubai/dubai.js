@@ -12,6 +12,8 @@ let w,h,mobile,origin,raf=0,dirty=true,last=0,clock=0,seed=42;
 let width,height,geom=[],particles=[],readyAt=-1,oldFocus=-1;
 let inTop=false,inEnd=false,inGold=false;
 let cities=[],lastLaunch=-10;
+const entry=previewEntry(stage),track=one('#top'),[firstClip,secondClip]=all('#bgin video');
+let entryProgress=0;
 const films=all('[data-film]'),seen=new Map(),active=new Set();
 function invalidate(){dirty=true;if(!raf&&!document.hidden)raf=requestAnimationFrame(paint)}
 // A frame from the actual clip fills each space before the film is ready.
@@ -93,6 +95,7 @@ function random(){seed=seed*16807%2147483647;return seed/2147483647}
 let sky;
 function size(){
  mobile=phone.matches;w=stage.clientWidth;h=stage.clientHeight;
+ entry.resize();
  buffer(dust,w,h);
  origin=w*(mobile?.5:.73);
  sky=city(outro,sparks);
@@ -278,7 +281,7 @@ function buildSign(owner){
  const {W,H,x}=owner===stage?{W:w,H:h,x:origin}:sky;
  const cx=mobile?W*.5:x;
  const ceiling=mobile?78:91;
- const available=mobile?(owner===stage?one('#arrival'):one('.outro .bound')).getBoundingClientRect().top-owner.getBoundingClientRect().top:Math.min(H*.51,480);
+ const available=mobile?(owner===stage?one('#stage h1'):one('.outro .bound')).getBoundingClientRect().top-owner.getBoundingClientRect().top:Math.min(H*.51,480);
  const space=Math.max(82,available-ceiling);
  const span=Math.min(W*(mobile?.842:.412),space*2.05,670);
  const cy=ceiling+space*(mobile?.59:.63);
@@ -431,6 +434,15 @@ function layout(){
    const rect=el.getBoundingClientRect();
    return [el,rect]
  });
+ const bounds=track.getBoundingClientRect();
+ entryProgress=clamp(-bounds.top/Math.max(1,bounds.height-h));
+ document.body.classList.toggle('at-entry',bounds.bottom>h-1);
+ // Blend the preview clips around the midpoint. Outside the dissolve,
+ // hidden clips leave the observer and stop decoding.
+ const blend=still?Number(entryProgress>=.5):smooth(.44,.54,entryProgress);
+ if(secondClip.hidden!==(blend===0))secondClip.hidden=blend===0;
+ if(firstClip.hidden!==(blend===1))firstClip.hidden=blend===1;
+ secondClip.style.opacity=blend;
  header.classList.toggle('solid',y>45);
  document.body.classList.toggle('past',y>h*.72);
  for(const a of nav)a.classList.toggle('active',a.hash==='#'+(current?.id==='history-tour'?'gold':current?.id));
@@ -445,13 +457,14 @@ function paint(now){
  if(dirty){layout();dirty=false}
  cities=cities.filter(b=>clock-b.born<b.flight+2);
  if(inTop){
+   entry.draw(clock,entryProgress,still);
    ctx.clearRect(0,0,w,h);
    drawShow(ctx,stage)
  }
  const elapsed=still?2:clock-readyAt;
  if(inGold&&(elapsed<1.95||oldFocus!==+probe.value))drawChartCloud(clock,elapsed);
  if(inEnd)ending();
- if(!raf&&!still&&((inTop&&(show||cities.length))||inEnd||(inGold&&elapsed<1.95)))raf=requestAnimationFrame(paint)
+ if(!raf&&!still&&(inTop||inEnd||(inGold&&elapsed<1.95)))raf=requestAnimationFrame(paint)
 }
 const memory=one('#memory');
 memory.onclick=()=>{

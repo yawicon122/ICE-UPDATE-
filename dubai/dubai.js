@@ -8,34 +8,10 @@ const clamp=n=>Math.min(1,Math.max(n,0));
 const mix=(a,b,f)=>a+(b-a)*f;
 function smooth(a,b,x){const t=clamp((x-a)/(b-a));return t*t*(3-2*t)}
 let still=reduced.matches||!!navigator.connection?.saveData;
-let w,h,mobile,origin,topY,skyH,raf=0,dirty=true,last=0,clock=0,seed=42;
-let width,height,geom=[],particles=[],scatter=[],readyAt=-1,oldFocus=-1;
+let w,h,mobile,origin,raf=0,dirty=true,last=0,clock=0,seed=42;
+let width,height,geom=[],particles=[],readyAt=-1,oldFocus=-1;
 let inTop=false,inEnd=false,inGold=false;
 let cities=[],lastLaunch=-10;
-const night=one('#night'),vista=one('#vista');
-let world=null,lastOrbit=null;
-const pano=new Image();
-let generation=0;
-function useWorld(renderer){
- world=renderer;lastOrbit=null;
- vista.replaceChildren(renderer.canvas||night);
- stage.classList.add('spatial');
- size()
-}
-function startWorld(){
- const id=++generation;
- let gl;
- try{gl=nightCity(night,pano)}catch(err){console.warn('3D view unavailable',err)}
- if(gl){useWorld(gl);return}
- orbitFallback(pano,renderer=>{if(id===generation)useWorld(renderer)})
-}
-pano.onload=startWorld;
-pano.src='skyline-360.webp';
-night.addEventListener('webglcontextlost',e=>{
- e.preventDefault();world=null;
- stage.classList.remove('spatial');size();startWorld()
-});
-night.addEventListener('webglcontextrestored',startWorld);
 const films=all('[data-film]'),seen=new Map(),active=new Set();
 function invalidate(){dirty=true;if(!raf&&!document.hidden)raf=requestAnimationFrame(paint)}
 // A frame from the actual clip fills each space before the film is ready.
@@ -117,19 +93,9 @@ function random(){seed=seed*16807%2147483647;return seed/2147483647}
 let sky;
 function size(){
  mobile=phone.matches;w=stage.clientWidth;h=stage.clientHeight;
- const first=city(stage,dust);
- lastOrbit=null;
- skyH=first.sh;origin=first.x;topY=first.sy;
+ buffer(dust,w,h);
+ origin=w*(mobile?.5:.73);
  sky=city(outro,sparks);
- if(world){
-   // Keep the ground and water in view above the copy on narrow screens.
-   const available=one('#arrival').offsetTop;
-   skyH=mobile?Math.max(246,Math.min(h*.61,(available-88)*1.27)):Math.min(h*.965,w*.88);
-   origin=w*(mobile?.5:.737);
-   topY=mobile?90-skyH*.129:Math.max(0,(h-skyH)*.42);
-   stage.style.setProperty('--sh',skyH+'px');
- }
- pose='';
  if(show)show.sign=buildSign(show.owner);
  width=inspect.clientWidth;height=inspect.clientHeight;
  buffer(points,width,height);
@@ -144,108 +110,7 @@ function size(){
    return {v,edge,j,x:b.x+(random()-.5)*(wick?1:b.width),y:wick?mix(b.hi,b.lo,random()):b.y+random()*b.height,
      r:random(),a:random()*6.28,sz:random()>.88?2:1.15};
  });
- scatter=Array.from({length:mobile?55:120},()=>[random(),random(),random()]);
  invalidate()
-}
-// The only horizontal drag target is the tower silhouette. Vertical input
-// remains native, even if the finger first lands on a window.
-const layers=all('#stage .skyline img,#stage .skyline video');
-const fountain=one('#stage .skyline video');
-const tower=one('#tower'),burj=one('#burj'),bearing=one('#bearing');
-let pointer=null,angle=0,descent=0,pose='';
-function rotate(degrees){
- angle=((degrees%360)+360)%360;
- const value=Math.round(angle)%360;
- burj.setAttribute('aria-valuenow',value);
- burj.setAttribute('aria-valuetext',value+' degrees');
- bearing.textContent=value?value+'°':'360°';
- if(!raf&&!document.hidden)raf=requestAnimationFrame(paint)
-}
-burj.addEventListener('pointerdown',e=>{
- if(!e.isPrimary||e.button!==0)return;
- pointer={id:e.pointerId,x:e.clientX,y:e.clientY,start:angle,moved:false};
- burj.setPointerCapture(e.pointerId)
-});
-burj.addEventListener('pointermove',e=>{
- if(pointer?.id!==e.pointerId)return;
- const dx=e.clientX-pointer.x,dy=e.clientY-pointer.y;
- if(!pointer.moved){
-   if(Math.max(Math.abs(dx),Math.abs(dy))<6)return;
-   if(Math.abs(dy)>=Math.abs(dx)){pointer=null;return}
-   pointer.moved=true;
-   tower.classList.add('turning');
- }
- rotate(pointer.start+360*dx/Math.min(520,w*.71))
-});
-function release(e){
- if(pointer?.id!==e.pointerId)return;
- tower.classList.remove('turning');pointer=null
-}
-for(const name of ['pointercancel','lostpointercapture','pointerup'])burj.addEventListener(name,release);
-burj.onkeydown=e=>{
- const key=e.key;
- if(!['ArrowLeft','ArrowRight','ArrowUp','ArrowDown','Home','End'].includes(key))return;
- e.preventDefault();
- rotate(key==='Home'?0:key==='End'?359:angle+(['ArrowRight','ArrowUp'].includes(key)?15:-15))
-};
-function camera(){
- const t=show?.owner===stage?(still?3:clock-show.start):0;
- const lift=smooth(0,1.1,t)*(1-smooth(5.5,7,t));
- const zoom=1+descent*.16;
- const dy=lift*skyH*.27+descent*skyH*.19-(zoom-1)*skyH*.27;
- const x=origin,y=topY+dy,H=skyH*zoom;
- const key=[x,y,H].map(a=>a.toFixed(2)).join();
- if(pose!==key){
-   pose=key;
-   if(world){
-     // Register the photographed firework plumes to the crown. The luminous
-     // part of the footage is composited separately from the glass facade.
-     fountain.style.transform='translate3d('+(x-H*.23)+'px,'+(y-H*.014)+'px,0) scale('+zoom+')';
-     vista.style.transformOrigin=x+'px '+(h*.32+topY)+'px';
-     vista.style.transform='translate3d(0,'+dy+'px,0) scale('+zoom+')'
-   }else for(const [i,layer] of layers.entries()){
-     const offset=i?.41*skyH*1.02*.5625:skyH*1.48;
-     layer.style.transform='translate3d('+(-offset*(zoom-1))+'px,'+(dy-(i?.027*skyH*(zoom-1):0))+'px,0) scale('+zoom+')'
-   }
-   tower.style.transform='translate3d('+x+'px,'+(y+H*.129)+'px,0) translateX(-50%) scale('+zoom+')'
- }
- return {x,y,H}
-}
-
-function renderOrbit(){
- if(!world||lastOrbit===angle)return;
- const scale=Math.min(Math.max(devicePixelRatio,1.6),2.45,Math.sqrt(3420000/(w*h*1.32)));
- const extent=skyH*.742,cy=topY+skyH*.129+extent*(448/828);
- world.render(angle,Math.round(w*scale),Math.round(h*1.32*scale),
-   origin*scale,(cy+h*.32)*scale,extent*1150/828*scale);
- lastOrbit=angle;
-}
-let nextSky=0;
-function drawTower(t,dt){
- renderOrbit();
- const frame=camera(),skyH=frame.H,origin=frame.x,topY=frame.y;
-
- ctx.clearRect(0,0,w,h);ctx.globalCompositeOperation='lighter';
- for(const [x,y,r] of scatter){
-     ctx.fillStyle='#83dbff';ctx.globalAlpha=.18+.25*r;ctx.fillRect(x*w,(y*h-t*(3+4*r)+h*1000)%h,1+r,1+r);
- }
- const tip=topY+skyH*.129;
- ctx.globalAlpha=.95;ctx.fillStyle='#d5fbff';
- ctx.fillRect(origin-.56,tip,1.12,skyH*.056);
- light(ctx,origin,tip,12,'#91eeff',.56+.25*Math.sin(t*4));
- light(ctx,origin,tip,3.5,'#ffffff',1);
- ctx.globalAlpha=1;ctx.globalCompositeOperation='source-over';
- // Alternate shells overhead with paired fans shot from the terraces.
- if(!show&&!still&&t>=nextSky){
-   const span=Math.min(w*.38,skyH*.32);
-   const direction=random()>.5?1:-1;
-   const first=nextSky===0;
-   launch(stage,origin+direction*span*.87,tip+skyH*.14,0,first,colors[0]);
-   launch(stage,origin-direction*span*.85,tip+skyH*.25,first?0:.42,first,colors[first?1:3]);
-   nextSky=t+3.6;
- }
-
- drawShow(ctx,stage);
 }
 // A cube of ice crystals becomes 15 historical candles on entering the gold lesson.
 function drawChartCloud(t,elapsed){
@@ -341,7 +206,7 @@ renderLevels(0);
 const colors=['#ffd790','#e5faff','#fff5cd','#88daff','#ffeec9'];
 function launch(owner,x,y,delay=0,instant=false,color){
  if(cities.length>=13)cities.shift();
- const base=owner===stage?{H:h,W:w,sh:skyH,sy:topY,x:origin}:sky;
+ const base=owner===stage?{H:h,W:w,sh:h*(mobile?.62:1),sy:0,x:origin}:sky;
  const span=Math.min(base.sh,base.W*1.36);
  const radius=span*(.12+random()*.093),count=mobile?96:126;
  const hue=color||colors[Math.floor(random()*colors.length)];
@@ -517,7 +382,7 @@ function drawShow(c,owner){
  c.restore()
 }
 function fireAt(el,e){
- if(e.target.closest('a,button,#tower')||still)return;
+ if(e.target.closest('a,button')||still)return;
  const r=el.getBoundingClientRect();launch(el,e.clientX-r.left,e.clientY-r.top,0,true)
 }
 for(const el of [stage,outro])el.addEventListener('click',e=>fireAt(el,e));
@@ -566,7 +431,6 @@ function layout(){
    const rect=el.getBoundingClientRect();
    return [el,rect]
  });
- descent=still?0:smooth(0,h*.94,y);
  header.classList.toggle('solid',y>45);
  document.body.classList.toggle('past',y>h*.72);
  for(const a of nav)a.classList.toggle('active',a.hash==='#'+(current?.id==='history-tour'?'gold':current?.id));
@@ -575,16 +439,19 @@ function layout(){
 }
 function paint(now){
  raf=0;if(document.hidden)return;
- if(!dirty&&now-last<(mobile?23:15.5)&&!pointer){raf=requestAnimationFrame(paint);return}
+ if(!dirty&&now-last<(mobile?23:15.5)){raf=requestAnimationFrame(paint);return}
  const dt=Math.min(.08,(now-last)/1000);last=now;
  if(!still)clock+=dt;
  if(dirty){layout();dirty=false}
  cities=cities.filter(b=>clock-b.born<b.flight+2);
- if(inTop)drawTower(clock,dt)
+ if(inTop){
+   ctx.clearRect(0,0,w,h);
+   drawShow(ctx,stage)
+ }
  const elapsed=still?2:clock-readyAt;
  if(inGold&&(elapsed<1.95||oldFocus!==+probe.value))drawChartCloud(clock,elapsed);
  if(inEnd)ending();
- if(!raf&&!still&&(inTop||inEnd||(inGold&&elapsed<1.95)))raf=requestAnimationFrame(paint)
+ if(!raf&&!still&&((inTop&&(show||cities.length))||inEnd||(inGold&&elapsed<1.95)))raf=requestAnimationFrame(paint)
 }
 const memory=one('#memory');
 memory.onclick=()=>{

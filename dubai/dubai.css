@@ -106,7 +106,7 @@ html{overflow-x:clip}
 #arrival .eyebrow,.outro .eyebrow{color:#ffe2a9;letter-spacing:.22em}
 #arrival .eyebrow:before,.outro .eyebrow:before{background:#ffca8c;box-shadow:0 0 17px #ffb671bd}
 h1{font-size:clamp(4.6rem,min(8.75vw,14.6svh),11.5rem);letter-spacing:-.073em;line-height:.92}
-#arrival h1 i{background-image:linear-gradient(157deg,#fcfffb 7%,#acfcfa 36%,#56d6ff 76%,#acb4ff)}
+#arrival h1 i{background:none;color:#9becff;-webkit-text-fill-color:currentColor}
 #arrival p{max-width:23em;text-wrap:pretty}
 .tg-primary{background:linear-gradient(112deg,#bcfff5,#64d6ff 86%);border-color:#befaff;box-shadow:inset 0 1px #fff9,0 0 38px #24bdff42}
 .tg-primary svg{display:block;width:23px;height:23px}
@@ -316,44 +316,6 @@ footer .brand img{width:40px;height:40px}
 
 
 
-/* Only the projected footprint accepts a drag. Keep the sky scrollable. */
-#tower{
- position:absolute;top:0;left:0;z-index:-2;transform-origin:50% 0;
- width:calc(var(--sh)*.20436);height:calc(var(--sh)*.78);pointer-events:none;
-}
-#tower:before{
- content:"";position:absolute;inset:4% 34% 45%;
- -webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);
- mask-image:radial-gradient(ellipse closest-side,black 65%,transparent)
-}
-#burj{
- display:block;width:100%;height:100%;position:relative;pointer-events:auto;
- touch-action:pan-y pinch-zoom;cursor:grab;user-select:none;-webkit-user-select:none;
- clip-path:polygon(min(42%,50% - 22px) 0,max(58%,50% + 22px) 0,max(68%,50% + 22px) 37%,98% 90%,98% 99%,2% 99%,2% 90%,min(32%,50% - 22px) 37%);
- mask-image:linear-gradient(black 82%,transparent 99%)
-}
-#bearing{
- position:absolute;top:47%;left:86%;font:570 14px Geist,sans-serif;
- font-variant-numeric:tabular-nums;color:#ecfcff;text-align:center;min-width:54px;
- text-shadow:0 1px 3px #000,0 1px 7px #001839;
-}
-#bearing:before{
- content:"";position:absolute;inset:38% -5px -4px;border-radius:50%;
- border:1px solid #93edff;border-top-color:transparent;transform:rotate(-10deg);
- filter:drop-shadow(0 0 4px #3bd7ff)
-}
-#bearing:after{content:"";position:absolute;top:45%;right:-5px;width:5px;height:5px;background:white;border-radius:50%;box-shadow:0 0 7px #41eaff}
-#tower.turning #burj{cursor:grabbing}
-#tower.turning #bearing,#burj:focus-visible+#bearing,#burj:hover+#bearing{color:white;text-shadow:0 0 12px #00dcff,0 2px 5px #002448}
-#burj:focus-visible{filter:drop-shadow(0 0 6px #7eeaff)}
-#stage.lit #bearing{visibility:hidden}
-@media(max-width:740px),(max-aspect-ratio:4/5){
- #burj{mask-image:linear-gradient(black 58%,transparent 85%);clip-path:polygon(calc(50% - 22px) 0,calc(50% + 22px) 0,75% 41%,94% 78%,6% 78%,25% 41%)}
- #bearing{top:38%;left:87%}
-}
-#stage .skyline img,#stage .skyline video{transform-origin:0 0}
-#stage .intro{pointer-events:none}
-#stage .intro a,#stage .intro button{pointer-events:auto}
 #arrival .actions{gap:16px;white-space:nowrap}
 #ignite{
  min-height:58px;padding:0 23px;position:relative;overflow:hidden;
@@ -417,31 +379,9 @@ main>section{isolation:isolate;overflow:clip}
  }
 }
 
-/* The projected tower is the only drag target, even on the full-screen scene. */
-#vista{position:absolute;inset:-32% 0 0;z-index:-4;background:#030923;pointer-events:none}
-#vista canvas{width:100%;height:100%;display:block}
-#stage.spatial .skyline{background:none;z-index:auto}
-#stage.spatial .skyline video{z-index:-3}
-#stage.spatial .skyline:after{z-index:-2}
-#stage.spatial .skyline img{display:none}
-#stage.spatial .skyline video{
-  top:0;left:0;height:var(--sh);width:calc(var(--sh)*.5625);
-  mix-blend-mode:screen;filter:saturate(.48) brightness(1.18) contrast(1.18);
-  mask-image:radial-gradient(ellipse 37% 40% at 41% 34%,black 42%,#000a 64%,transparent);
-  opacity:.92
-}
-#stage #tower:before{display:none}
-#stage #burj{opacity:0}
-#stage.spatial #burj:focus-visible+#bearing{outline:2px solid #6eeeff;outline-offset:5px;border-radius:12px}
-#stage.spatial .skyline:after{background:linear-gradient(90deg,#020817eb,#020a20a8 32%,transparent 60%),linear-gradient(transparent 70%,#010b1d99 95%,var(--canvas))}
 #join h2 i,.caption h2 i{background-clip:text;-webkit-background-clip:text;color:#baf4ff}
 #join h2 i{background-image:linear-gradient(145deg,#fff,#9ae4ff)}
-#arrival .actions{pointer-events:none}
-#arrival .actions>*{pointer-events:auto}
 @media(max-width:740px),(max-aspect-ratio:4/5){
- #stage.spatial .skyline:after{background:linear-gradient(transparent 34%,#01081938 42%,#02081992 51%,#020a1df0 64%,var(--canvas))}
- #stage.spatial #burj{clip-path:polygon(calc(50% - 23px) 0,calc(50% + 23px) 0,80% 55%,99% 96%,1% 96%,20% 55%)}
- #stage.spatial #bearing{top:36%;left:104%}
  #arrival h1{text-shadow:0 3px 18px #000c}
  #arrival h1 i{text-shadow:none}
 }
@@ -450,11 +390,20 @@ main>section{isolation:isolate;overflow:clip}
  #arrival .actions>*{justify-content:center}
  #arrival .eyebrow{filter:drop-shadow(0 1px 4px #010612)}
 }
-@media(max-height:760px) and (orientation:portrait){
- #stage.spatial .skyline:after{background:linear-gradient(transparent 30%,#0108197d 42%,#020819c9 54%,#020a1df0 66%,var(--canvas))}
-}
 
 .dive h2 i,.citytour h2 i{background-image:linear-gradient(150deg,#fff,#a6fffb)}
 .dive .caption,.citytour .caption{text-shadow:0 2px 20px #020d20}
 .dive .cinema:before,.citytour .cinema:before{background:linear-gradient(#020917b8,transparent 21%,transparent 54%,#01112677 74%,#030c17)}
-#stage.spatial #bearing{color:#fff;text-shadow:0 1px 5px #00102d,0 1px 14px #00102d}
+
+/* The original portrait clip plays directly behind the opening copy. */
+.opening{position:absolute;inset:0;z-index:-3;pointer-events:none;overflow:hidden;background:#030915}
+.opening video{
+ position:absolute;left:73%;top:0;transform:translateX(-41%);
+ width:max(45vw,64svh);max-width:none;height:100%;object-fit:cover;object-position:41% 10%;
+ mask-image:linear-gradient(90deg,transparent,#000 26%,#000 77%,transparent)
+}
+.opening:after{content:"";position:absolute;inset:0;background:linear-gradient(#020919a6,transparent 20%,transparent 75%,var(--canvas)),linear-gradient(90deg,#030915,transparent 64%)}
+@media(max-width:740px),(max-aspect-ratio:4/5){
+ .opening video{left:0;transform:none;top:0;width:100%;height:100%;object-position:min(0px,41% + 9vw) top;mask-image:none}
+ .opening:after{background:linear-gradient(#020819b8,transparent 18%,transparent 34%,#02081991 48%,#030915ef 65%,var(--canvas))}
+}

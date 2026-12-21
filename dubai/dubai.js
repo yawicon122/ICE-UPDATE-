@@ -14,19 +14,28 @@ let inTop=false,inEnd=false,inGold=false;
 let cities=[],lastLaunch=-10;
 const night=one('#night'),vista=one('#vista');
 let world=null,lastOrbit=null;
-function startWorld(){
- try{world=nightCity(night)}catch{world=null}
- lastOrbit=null;
- stage.classList.toggle('spatial',!!world);
+const pano=new Image();
+let generation=0;
+function useWorld(renderer){
+ world=renderer;lastOrbit=null;
+ vista.replaceChildren(renderer.canvas||night);
+ stage.classList.add('spatial');
+ size()
 }
-startWorld();
-const fallback=one('[data-fallback]');
-if(!world)fallback.dataset.film='dubai1';
+function startWorld(){
+ const id=++generation;
+ let gl;
+ try{gl=nightCity(night,pano)}catch(err){console.warn('3D view unavailable',err)}
+ if(gl){useWorld(gl);return}
+ orbitFallback(pano,renderer=>{if(id===generation)useWorld(renderer)})
+}
+pano.onload=startWorld;
+pano.src='skyline-360.webp';
 night.addEventListener('webglcontextlost',e=>{
  e.preventDefault();world=null;
- stage.classList.remove('spatial');size()
+ stage.classList.remove('spatial');size();startWorld()
 });
-night.addEventListener('webglcontextrestored',()=>{startWorld();size()});
+night.addEventListener('webglcontextrestored',startWorld);
 const films=all('[data-film]'),seen=new Map(),active=new Set();
 function invalidate(){dirty=true;if(!raf&&!document.hidden)raf=requestAnimationFrame(paint)}
 // A frame from the actual clip fills each space before the film is ready.
@@ -120,7 +129,6 @@ function size(){
    topY=mobile?90-skyH*.129:Math.max(0,(h-skyH)*.42);
    stage.style.setProperty('--sh',skyH+'px');
  }
- model.resize(skyH*.78);
  pose='';
  if(show)show.sign=buildSign(show.owner);
  width=inspect.clientWidth;height=inspect.clientHeight;
@@ -142,8 +150,8 @@ function size(){
 // The only horizontal drag target is the tower silhouette. Vertical input
 // remains native, even if the finger first lands on a window.
 const layers=all('#stage .skyline img,#stage .skyline video');
+const fountain=one('#stage .skyline video');
 const tower=one('#tower'),burj=one('#burj'),bearing=one('#bearing');
-const model=burjModel(burj);
 let pointer=null,angle=0,descent=0,pose='';
 function rotate(degrees){
  angle=((degrees%360)+360)%360;
@@ -190,6 +198,9 @@ function camera(){
  if(pose!==key){
    pose=key;
    if(world){
+     // Register the photographed firework plumes to the crown. The luminous
+     // part of the footage is composited separately from the glass facade.
+     fountain.style.transform='translate3d('+(x-H*.23)+'px,'+(y-H*.014)+'px,0) scale('+zoom+')';
      vista.style.transformOrigin=x+'px '+(h*.32+topY)+'px';
      vista.style.transform='translate3d(0,'+dy+'px,0) scale('+zoom+')'
    }else for(const [i,layer] of layers.entries()){
@@ -202,9 +213,8 @@ function camera(){
 }
 
 function renderOrbit(){
- if(!world){model.render(angle);return}
- if(lastOrbit===angle)return;
- const scale=Math.min(devicePixelRatio,1.85,Math.sqrt(2290000/(w*h*1.32)));
+ if(!world||lastOrbit===angle)return;
+ const scale=Math.min(Math.max(devicePixelRatio,1.6),2.45,Math.sqrt(3420000/(w*h*1.32)));
  const extent=skyH*.742,cy=topY+skyH*.129+extent*(448/828);
  world.render(angle,Math.round(w*scale),Math.round(h*1.32*scale),
    origin*scale,(cy+h*.32)*scale,extent*1150/828*scale);
@@ -227,14 +237,14 @@ function drawTower(t,dt){
  ctx.globalAlpha=1;ctx.globalCompositeOperation='source-over';
  // Alternate shells overhead with paired fans shot from the terraces.
  if(!show&&!still&&t>=nextSky){
-   const span=Math.min(w*.32,skyH*.28);
+   const span=Math.min(w*.38,skyH*.32);
    const direction=random()>.5?1:-1;
    const first=nextSky===0;
-   launch(stage,origin+direction*span*.87,tip+skyH*.136,0,first,colors[0]);
+   launch(stage,origin+direction*span*.87,tip+skyH*.14,0,first,colors[0]);
    launch(stage,origin-direction*span*.85,tip+skyH*.25,first?0:.42,first,colors[first?1:3]);
-   nextSky=t+2.27;
+   nextSky=t+3.6;
  }
- if(!still)terraceLights(ctx,origin,tip,skyH,t);
+
  drawShow(ctx,stage);
 }
 // A cube of ice crystals becomes 15 historical candles on entering the gold lesson.
@@ -329,33 +339,6 @@ function renderLevels(part){
 renderLevels(0);
 // Short launches with a ballistic coast, air drag and fading ember trails.
 const colors=['#ffd790','#e5faff','#fff5cd','#88daff','#ffeec9'];
-// Sparks rise, lose momentum and fall away from the glass.
-function terraceLights(c,x,tip,H,time){
- c.save();c.globalCompositeOperation='lighter';c.lineCap='round';
- const pulse=(time+.21)%3.33;
- for(let j=0;j<6;j++){
-   const t=pulse-.14*j;
-   if(t<0||t>1.75)continue;
-   const y=tip+H*(.48-.065*j);
-   light(c,x,y,Math.min(58,H*.1),'#ffbb62',.33*(1-t/1.75));
-   for(let i=1;i<=28;i++){
-     const r=(i*31+j*13)%29/29,age=t-r*.14;
-     if(age<=0||age>1.22+r*.3)continue;
-     const v=H*(.065+r*.092),u=H*(.082+.147*((i*19)%31)/31);
-     const side=i%2?1:-1;
-     c.strokeStyle=i%3?'#ffdb97':'#fffcf7';
-     c.globalAlpha=Math.max(0,1-age*.7)*.85;
-     c.lineWidth=.56+r*.71;
-     c.beginPath();
-     for(let k=0;k<=4;k++){
-       const a=Math.max(0,age-k*.052);
-       c.lineTo(x+side*(H*(.037-j*.005)+v*(1-Math.exp(-a*1.9))),y-u*a+H*.119*a*a);
-     }
-     c.stroke()
-   }
- }
- c.restore()
-}
 function launch(owner,x,y,delay=0,instant=false,color){
  if(cities.length>=13)cities.shift();
  const base=owner===stage?{H:h,W:w,sh:skyH,sy:topY,x:origin}:sky;

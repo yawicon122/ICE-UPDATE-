@@ -418,12 +418,20 @@ main>section{isolation:isolate;overflow:clip}
 }
 
 /* The projected tower is the only drag target, even on the full-screen scene. */
-#vista{position:absolute;inset:-32% 0 0;z-index:-4;background:#030923 url(night.webp) center / cover no-repeat;pointer-events:none}
-#night{width:100%;height:100%;display:block}
-#stage.spatial .skyline{background:none}
-#stage.spatial .skyline>*{display:none}
-#stage.spatial #tower:before{display:none}
-#stage.spatial #burj{opacity:0}
+#vista{position:absolute;inset:-32% 0 0;z-index:-4;background:#030923;pointer-events:none}
+#vista canvas{width:100%;height:100%;display:block}
+#stage.spatial .skyline{background:none;z-index:auto}
+#stage.spatial .skyline video{z-index:-3}
+#stage.spatial .skyline:after{z-index:-2}
+#stage.spatial .skyline img{display:none}
+#stage.spatial .skyline video{
+  top:0;left:0;height:var(--sh);width:calc(var(--sh)*.5625);
+  mix-blend-mode:screen;filter:saturate(.48) brightness(1.18) contrast(1.18);
+  mask-image:radial-gradient(ellipse 37% 40% at 41% 34%,black 42%,#000a 64%,transparent);
+  opacity:.92
+}
+#stage #tower:before{display:none}
+#stage #burj{opacity:0}
 #stage.spatial #burj:focus-visible+#bearing{outline:2px solid #6eeeff;outline-offset:5px;border-radius:12px}
 #stage.spatial .skyline:after{background:linear-gradient(90deg,#020817eb,#020a20a8 32%,transparent 60%),linear-gradient(transparent 70%,#010b1d99 95%,var(--canvas))}
 #join h2 i,.caption h2 i{background-clip:text;-webkit-background-clip:text;color:#baf4ff}
@@ -433,7 +441,7 @@ main>section{isolation:isolate;overflow:clip}
 @media(max-width:740px),(max-aspect-ratio:4/5){
  #stage.spatial .skyline:after{background:linear-gradient(transparent 34%,#01081938 42%,#02081992 51%,#020a1df0 64%,var(--canvas))}
  #stage.spatial #burj{clip-path:polygon(calc(50% - 23px) 0,calc(50% + 23px) 0,80% 55%,99% 96%,1% 96%,20% 55%)}
- #stage.spatial #bearing{top:47%;left:96%}
+ #stage.spatial #bearing{top:36%;left:104%}
  #arrival h1{text-shadow:0 3px 18px #000c}
  #arrival h1 i{text-shadow:none}
 }
@@ -445,3 +453,8 @@ main>section{isolation:isolate;overflow:clip}
 @media(max-height:760px) and (orientation:portrait){
  #stage.spatial .skyline:after{background:linear-gradient(transparent 30%,#0108197d 42%,#020819c9 54%,#020a1df0 66%,var(--canvas))}
 }
+
+.dive h2 i,.citytour h2 i{background-image:linear-gradient(150deg,#fff,#a6fffb)}
+.dive .caption,.citytour .caption{text-shadow:0 2px 20px #020d20}
+.dive .cinema:before,.citytour .cinema:before{background:linear-gradient(#020917b8,transparent 21%,transparent 54%,#01112677 74%,#030c17)}
+#stage.spatial #bearing{color:#fff;text-shadow:0 1px 5px #00102d,0 1px 14px #00102d}

@@ -1,11 +1,9 @@
-// A small, self-contained Dubai diorama. All geometry is in metres. The
-// skyline is an artistic reconstruction, not a map or a stitched panorama.
-function nightCity(canvas) {
- const gl=canvas.getContext('webgl2',{alpha:false,antialias:true,powerPreference:'low-power'});
+// Orbit a stationary tower. The city is a panoramic environment texture,
+// with a separate depth-tested podium and three wings modelled in metres.
+function nightCity(canvas,panorama){
+ const gl=canvas.getContext('webgl2',{alpha:false,antialias:false,powerPreference:'low-power'});
  if(!gl)return null;
  const TAU=2*Math.PI;
- let seed=622;
- function rand(){seed=seed*16807%2147483647;return seed/2147483647}
  function program(v,f){
    const p=gl.createProgram();
    for(const [type,src] of [[gl.VERTEX_SHADER,v],[gl.FRAGMENT_SHADER,f]]){
@@ -42,49 +40,37 @@ function nightCity(canvas) {
    p=floor(p);
    return mix(mix(hash(p),hash(p+vec2(1,0)),f.x),mix(hash(p+vec2(0,1)),hash(p+1.),f.x),f.y);
  }
- const vec3 amber=vec3(1.,.58,.18),ice=vec3(.27,.77,1.),mist=vec3(.18,.245,.42);
+ uniform sampler2D skyline;
+ // A narrow overlap feathers the join at the back of the environment.
+ vec3 environment(float a,float y){
+   float u=fract(a/6.2831853+.296);
+   vec2 uv=vec2(.048+u*.952,clamp(y,0.,.999));
+   vec3 rgb=textureLod(skyline,uv,0.).rgb;
+   if(u>.95)rgb=mix(rgb,textureLod(skyline,uv-vec2(.952,0.),0.).rgb,smoothstep(.95,1.,u));
+   return rgb;
+ }
  `;
  const horizon=program(triangle,view+common+`
  void main(){
    vec2 p=(gl_FragCoord.xy-center)/focal;
    vec3 ray=normalize(forward+right*p.x+up*p.y);
-   float h=max(0.,ray.y);
-   float haze=pow(.5+.5*dot(normalize(ray.xz),vec2(-.6,-.8)),3.);
-   vec3 col=mix(vec3(.009,.018,.075),vec3(.035,.155,.38),exp(-h*5.8));
-   col+=vec3(.17,.135,.15)*exp(-h*20.);
-   col+=haze*vec3(.44,.21,.05)*exp(-h*24.);
-   vec2 sky=ray.xz/(h+.35);
-   float cloud=noise(sky*8.)*.48+noise(sky*26.)*.34+noise(sky*69.)*.18;
-   col+=vec3(.08,.11,.16)*(cloud-.49)*exp(-h*2.);
-   vec2 g=sky*184.;
-   col+=smoothstep(.993,1.,hash(floor(g)))*max(0.,1.-length(fract(g)-.5)*2.)*smoothstep(.01,.27,h)*.85;
-   if(ray.y<0.){
-     float d=-eye.y/ray.y;
-     vec2 a=eye.xz+ray.xz*d;
-     float r=length(a),s=atan(a.x,a.y);
-     vec2 blocks=abs(fract(a/116.)-.5)*116.;
-     float lane=min(blocks.x,blocks.y);
-     float avenue=min(abs(r-541.-72.*sin(s*3.)),abs(r-843.+103.*sin(s*5.)));
-     float b=abs(r-218.-31.*sin(s*4.));
-     float road=min(avenue,b);
-     vec3 land=vec3(.031,.06,.122)+noise(a*.026)*.05;
-     float pond=1.-smoothstep(-4.,4.,abs(r-326.-62.*cos(3.*s))-94.+36.*sin(2.*s));
-     float lights=hash(floor(a/6.));
-     land+=amber*(.16+lights)*exp(-lane*.27)*smoothstep(520.,680.,r);
-     land+=mix(amber,ice,hash(floor(a/38.)))*pow(lights,14.)*.46;
-     float rip=noise(vec2(s*75.,r*.37));
-     vec3 water=vec3(.006,.085,.15)+vec3(.025,.26,.32)*rip*rip;
-     water+=vec3(.32,.155,.07)*pow(noise(vec2(s*75.,.35))+rip*.32,5.);
-     land=mix(land,water,pond);
-     float stripes=abs(road-6.);
-     land+=ice*.22*exp(-abs(b-26.)*.36);
-     float trail=abs(r-440.-48.*sin(s*3.)+18.*cos(s*7.));
-     land+=amber*(.43+lights*.6)*exp(-.35*trail);
-     land*=1.-.5*exp(-.075*road);
-     land+=amber*(.39*exp(-.086*road)+.91*exp(-.92*stripes));
-     land+=vec3(1.,.93,.68)*exp(-abs(road-11.)*.86)*(.28+lights);
-     col=mix(land,col,smoothstep(2600.,15100.,d));
-   }
+   // Intersect the view ray with the distant skyline. Close features
+   // move faster than the horizon as the eye travels around the tower.
+   float slope=-ray.y/length(ray.xz);
+   float radius=mix(7800.,2150.,smoothstep(.04,.47,slope));
+   vec2 d=normalize(ray.xz);
+   float b=dot(eye.xz,d);
+   vec2 hit=eye.xz+d*(sqrt(b*b+radius*radius-dot(eye.xz,eye.xz))-b);
+   float a=atan(-hit.x,-hit.y);
+   float y=.344+slope*1.43;
+   vec3 col=environment(a,y);
+   float altitude=clamp(-y,0.,1.);
+   vec3 sky=mix(vec3(.006,.018,.063),vec3(.039,.114,.267),exp(-altitude*5.));
+   sky+=.027*(noise(ray.xz*18.)-.5);
+   col=mix(sky,col,smoothstep(-.07,.20,y));
+   // A soft blue hour, with the sun below the horizon.
+   col*=mix(vec3(.53,.65,.81),vec3(.96,.96,1.),smoothstep(.06,.53,y));
+   col=mix(col,vec3(.013,.055,.092),smoothstep(.919,1.09,y));
    frag=vec4(col,1.);
  }`);
  const city=program(view+`
@@ -93,50 +79,57 @@ function nightCity(canvas) {
  layout(location=2)in vec3 surface;
  out vec3 tex;
  flat out vec3 face;
- out float dist;
+ out vec3 worldPos;
  void main(){
    vec3 delta=position-eye;
    float z=dot(delta,forward);
    vec2 plane=vec2(dot(delta,right),dot(delta,up));
    gl_Position=vec4(2.*(center*z+focal*plane)/screen-z,z*1.0005-8.,z);
-   dist=z;tex=info;face=surface;
+   worldPos=position;tex=info;face=surface;
  }`,view+common+`
  in vec3 tex;
  flat in vec3 face;
- in float dist;
+ in vec3 worldPos;
  void main(){
    float id=face.z;
    float along=tex.x, height=tex.y,cap=tex.z;
-   float normal=dot(face.xy,-forward.xz);
-   float spec=pow(max(0.,dot(face.xy,normalize(-forward.xz+vec2(.69,-.72)))),14.);
-   vec2 pane=vec2(along/3.1,height/4.05);
-   vec2 window=fract(pane);
-   float occupied=hash(floor(pane)+id*156.);
-   float rim=pow(1.-abs(normal),5.);
-   float floorLine=step(window.y,.21);
-   float mullion=step(window.x,.13);
-   float edge=exp(-abs(cap)*1.23);
-   float lit=step(.61+.23*hash(vec2(id,floor(height/24.))),occupied)*(1.-floorLine)*(1.-mullion);
-   vec3 colour=mix(amber,ice,step(.53,id));
-   vec3 wall=vec3(.021,.046,.098)+vec3(.07,.115,.163)*(spec+.6*rim);
-   wall+=vec3(.035,.05,.075)*(normal*.7+floorLine*.42+mullion*.52);
-   wall+=mix(vec3(1.,.75,.4),vec3(.69,.88,1.),step(.54,hash(floor(pane*.2))))*lit*(occupied-.59)*1.64;
-   wall+=colour*edge*.89;
-   if(id>1.){
-     // Polished steel, glass, white service bands and the blue LED fins.
-     wall+=vec3(.38,.51,.63)*(.12+spec*.67+.76*rim+.27*floorLine+.33*mullion);
-     wall+=vec3(.47,.78,1.)*(1.15*edge+.22*step(cap,4.));
-     wall+=vec3(.016,.113,.28)*step(mod(along,16.),1.22);
-     wall+=vec3(.19,.19,.14)*lit;
-     if(height>646.)wall+=vec3(.4,.54,.63);
-   }else{
-     float accent=step(.76,id)+step(id,.19);
-     wall+=colour*(step(mod(along,14.),.63)*.25+step(mod(height,32.),1.)*.22)*accent;
-     wall+=colour*step(cap,6.)*.16;
+   vec3 viewDir=normalize(eye-worldPos);
+   if(face.xy==vec2(0.)){
+     float trim=hash(floor(worldPos.xz/2.5));
+     frag=vec4(mix(vec3(.07,.09,.115),vec3(.36,.30,.245),trim),1.);
+     return;
    }
-   if(face.x==0.&&face.y==0.)wall=vec3(.09,.13,.2);
-   float fog=1.-exp(-max(dist-1400.,0.)*.00014);
-   frag=vec4(mix(wall,mist,fog),1.);
+   vec2 n=normalize(face.xy);
+   vec2 r=reflect(-normalize(viewDir.xz),n);
+   float azimuth=atan(r.x,r.y);
+   float fresnel=pow(1.-abs(dot(n,viewDir.xz)),4.);
+   float bay=along/2.05;
+   float floorNo=height/3.98;
+   vec2 pane=floor(vec2(bay,floorNo));
+   float group=hash(floor(pane/vec2(4.,1.))+id*175.);
+   float lamp=hash(pane+id*52.);
+   float bar=1.-smoothstep(.05,.23,abs(fract(bay)-.5));
+   float ledge=1.-smoothstep(.08,.28,abs(fract(floorNo)-.5));
+   float level=hash(vec2(pane.y,id));
+   vec3 reflection=environment(azimuth,.22+.54*exp(-height*.006)+lamp*.015);
+   vec3 metal=vec3(.024,.049,.089)+reflection*vec3(.36,.42,.51);
+   float softbox=pow(max(0.,dot(r,vec2(-.785,-.619))),16.);
+   metal+=vec3(.25,.35,.49)*(.67*softbox+.51*fresnel);
+   vec3 wall=metal*(.55+.41*ledge+.27*bar+.23*level);
+   vec3 warm=mix(vec3(1.,.65,.30),vec3(.65,.83,1.),step(.61,level));
+   wall+=warm*(1.-bar*.61)*(1.-ledge*.84)*smoothstep(.63,.96,group)*(.20+.77*lamp);
+   // Mechanical floors and recessed restaurant terraces.
+   float line=exp(-cap*.49);
+   float service=min(abs(height-452.),abs(height-555.));
+   wall+=vec3(.95,.8,.62)*(.89*line+.82*exp(-service*.5));
+   wall+=vec3(.05,.15,.31)*exp(-cap*.1);
+   if(height>601.)wall+=vec3(.13,.15,.175)*(.43+softbox);
+   if(height>687.)wall+=vec3(.19,.21,.24);
+   if(id<1.5){
+     float band=exp(-cap*.48);
+     wall=wall*.72+vec3(.88,.54,.21)*(.28+band+.42*ledge*lamp);
+   }
+   frag=vec4(wall,1.);
  }`);
  // A mip pyramid gives the brighter windows and highways a soft lens glow.
  const finish=program(triangle,`
@@ -171,7 +164,7 @@ function nightCity(canvas) {
    const a=k*TAU/3,c=Math.cos(a),s=Math.sin(a);
    let bottom=0;
    for(let j=0;j<7;j++){
-     const top=112+26*(3*j+k),r=17-j*1.26,end=79-10.6*j;
+     const top=81+26*(3*j+k),r=15-j*1.16,end=70-9.2*j;
      const curve=Array.from({length:17},(_,i)=>[end+r*Math.sin(Math.PI*i/16),-r*Math.cos(Math.PI*i/16)]);
      const plan=[[0,-r*1.42],[end*.57,-r*1.26],[end*.6,-r],...curve,[end*.6,r],[end*.57,r*1.26],[0,r*1.42]];
      tier(plan.map(([x,z])=>[x*c-z*s,x*s+z*c]),bottom,top,2+k);bottom=top;
@@ -181,34 +174,26 @@ function nightCity(canvas) {
  for(const [top,r] of [[418,25],[527,21],[601,16],[646,11],[680,8],[714,5],[752,3],[791,1.7],[828,.99]]){
    tier(ring(0,0,r,36),bottom,top,6);bottom=top
  }
- // Radial districts around the lake. Reserve clear sightlines inside the
- // camera path so the tower remains reachable at every bearing.
- for(let j=0;j<132;j++){
-   const a=TAU*j/132,r=113+rand()*39;
-   tier(ring(r*Math.sin(a),r*Math.cos(a),13+rand()*12,6,a),0,8+rand()*19,rand());
- }
- for(let r=645;r<8300;r+=r<2000?133:318){
-   let count=Math.round(TAU*r/(r<2000?131:244));
-   for(let j=0;j<count;j++){
-     const a=(j+rand()*.5)*TAU/count;
-     const radius=r+rand()*63;
-     const x=radius*Math.sin(a),z=radius*Math.cos(a);
-     const id=rand(),wide=r>2000?1.6:1,span=(29+rand()*28)*wide;
-     let h=(19+rand()**4*344)*(.82+.42*Math.sin(a*6.));
-     if(r<1470)h=Math.min(r<850?148:72,h*.62);
-     const sides=rand()<.14?10:4,rot=a+.785;
-     tier(ring(x,z,span,sides,rot),0,h,id);
-     if(h>148){
-       if(id<.3){
-         for(let i=0;i<4;i++)tier(ring(x,z,span*(.86-.19*i),sides,rot),h+i*12,h+(i+1)*12,id);
-         continue;
-       }
-       const top=h+8+31*rand();
-       tier(ring(x,z,.71*span,sides,rot),h,top,id);
-       if(id>.54)tier(ring(x,z,2.1,4),top,top+42,1.1)
-     }
+ // Layered, curved podium at the foot of the tower, aligned with each wing.
+ for(let k=0;k<3;k++){
+   const t=k*TAU/3;
+   for(let i=0;i<4;i++){
+     const r=52-i*4;
+     tier(ring(Math.sin(t)*r,Math.cos(t)*r,84-i*9,42),i*5,5+i*5,1);
    }
  }
+ // Clamp the poles and use the panoramic colour both for reflected sky
+ // in the glass and for the background. Reuse it on all camera moves.
+ const skyTex=gl.createTexture();
+ gl.activeTexture(gl.TEXTURE1);
+ gl.bindTexture(gl.TEXTURE_2D,skyTex);
+ gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,panorama);
+ gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);
+ gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR);
+ for(const shader of [city,horizon]){
+   gl.useProgram(shader);gl.uniform1i(gl.getUniformLocation(shader,'skyline'),1)
+ }
+ gl.activeTexture(gl.TEXTURE0);
  const buf=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,buf);
  gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(vertices),gl.STATIC_DRAW);
  const count=vertices.length/9;vertices.length=0;
@@ -230,7 +215,7 @@ function nightCity(canvas) {
      gl.framebufferRenderbuffer(gl.FRAMEBUFFER,gl.DEPTH_ATTACHMENT,gl.RENDERBUFFER,depth);
      gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT0,gl.TEXTURE_2D,texture,0);
    }
-   const a=angle*TAU/360+.35,c=Math.cos(a),s=Math.sin(a),k=Math.cos(pitch),v=Math.sin(pitch);
+   const a=angle*TAU/360+.026,c=Math.cos(a),s=Math.sin(a),k=Math.cos(pitch),v=Math.sin(pitch);
    for(const p of [horizon,city]){
      gl.useProgram(p);
      const loc=name=>gl.getUniformLocation(p,name);

@@ -190,28 +190,27 @@ video[data-film]::-webkit-media-controls,video[data-film]::-webkit-media-control
 .scene-link:hover img{transform:translateY(-4px)}
 .scene-link:hover span{color:var(--ice)}
 .explore{font-size:1rem;border-bottom:1px solid #aae7ff70;min-height:0;padding:5px 0}
-.panorama{height:clamp(480px,min(62vw,85svh),1020px);position:relative;overflow:visible;isolation:isolate;display:flex;align-items:end;background:var(--canvas)}
-.panorama video{width:100%;height:109%;position:absolute;top:-4.5%;left:0;object-fit:cover;object-position:50% 55%;z-index:-3}
+.panorama{height:max(490px,100svh);position:relative;overflow:visible;isolation:isolate;display:flex;align-items:end;background:var(--canvas)}
+.panorama video{width:100%;height:100%;position:absolute;top:0;left:0;object-fit:cover;object-position:50% 55%;z-index:-3}
 .cinema:before{content:'';position:absolute;inset:-1px;z-index:-2;pointer-events:none;background:linear-gradient(var(--canvas),#020c1920 19%,transparent 42%,transparent 54%,#03091872 74%,var(--canvas))}
 .panorama .caption{margin-bottom:clamp(16px,3svh,44px);text-shadow:0 3px 30px #010715}
 .caption h2{font-size:clamp(3.55rem,6.6vw,7.7rem);margin:14px 0 0;line-height:1}
 .caption h2 i{text-shadow:none}
 .panorama .eyebrow{color:#c5efff}
-.lamboB video{object-position:50% 53%}
+.jet video{object-position:50% 59%}
 .lamboC video{object-position:50% 54%}
 .lamboA video{object-position:50% 54%}
 .gold video{object-position:50% 40%}
-.gold .eyebrow,.lamboB .eyebrow{color:#ffe3b6}
-.gold .eyebrow:before,.lamboB .eyebrow:before{background:#f6c989}
+.gold .eyebrow,.jet .eyebrow{color:#ffe3b6}
+.gold .eyebrow:before,.jet .eyebrow:before{background:#f6c989}
 .gold h2 i{background-image:linear-gradient(155deg,#ffffee,#ffbd54)}
-.lamboB h2 i{background-image:linear-gradient(155deg,#ffefe0,#f5b6ec)}
+.jet h2 i{background-image:linear-gradient(155deg,#f4ffff,#a1c5ff)}
 .lamboC h2 i{background-image:linear-gradient(155deg,#fff1df,#ff9959)}
 .crystals video,.dubai3 video{width:auto;left:58%;translate:-50% 0;mask-image:linear-gradient(90deg,transparent,#000 20% 80%,transparent)}
 .crystals .cinema{background:radial-gradient(ellipse at 61% 48%,#212934,#010305 62%)}
 .crystals .cinema:before{background:linear-gradient(var(--canvas),transparent 23%,transparent 64%,var(--canvas))}
 .dubai3 .cinema{background:radial-gradient(ellipse at 58% 40%,#47253a,#060c18 70%)}
 
-#tools .panorama{height:clamp(390px,65svh,710px)}
 .details,.level-stage .bound{padding:24px 0 64px}
 .heading{gap:20px}
 .heading p,.game-details>p:not(.fine),.lesson-split p{font-size:1.08rem;color:#c8d9ea;line-height:1.55}
@@ -226,9 +225,6 @@ video[data-film]::-webkit-media-controls,video[data-film]::-webkit-media-control
 #trace{height:clamp(230px,32svh,380px)}
 #lesson{max-width:36em}
 #history{transition:clip-path .6s ease}
-.afterglow{position:relative;isolation:isolate;overflow:hidden}
-.afterglow:before{content:'';position:absolute;inset:-2px;z-index:-1;background:linear-gradient(var(--canvas),transparent 35%,transparent 67%,var(--canvas)),linear-gradient(90deg,#030b18d6,transparent)}
-.afterglow video{height:120%;position:absolute;top:-6%;left:0;width:48%;object-fit:cover;object-position:center 48%;mask-image:linear-gradient(90deg,transparent,#000 25% 65%,transparent);z-index:-2;opacity:.58}
 .lesson-split{display:grid;grid-template-columns:40% 53%;gap:7%;align-items:center;padding:50px 0 86px}
 .quick-play{gap:12px;display:inline-flex}
 .quick-play svg{height:25px;width:25px;stroke:var(--ice);fill:none;stroke-width:1.5}
@@ -242,10 +238,6 @@ video[data-film]::-webkit-media-controls,video[data-film]::-webkit-media-control
 #celebrate{display:inline-flex;align-items:center;gap:10px;padding:12px 18px;background:linear-gradient(110deg,#e2ab5b20,#accbff0d);border:1px solid #ffe0a950;border-radius:80px;min-height:50px}
 #celebrate:hover{background:#ffc2752b}
 footer .brand img{width:40px;height:40px}
-@media(min-width:1600px){
- .panorama video{width:min(100%,1850px);left:50%;margin-left:max(-50%,-925px);mask-image:linear-gradient(90deg,transparent,black 9% 91%,transparent)}
- .panorama.crystals video,.panorama.dubai3 video{width:100%;left:0;margin-left:0}
-}
 @media(max-width:1060px){
  #links{gap:14px;font-size:.85rem}
  .brand img{width:40px;height:40px}
@@ -257,10 +249,8 @@ footer .brand img{width:40px;height:40px}
  #links a{padding-block:11px}
  .heading p{font-size:.97rem}
  .lesson-split{grid-template-columns:1fr;gap:18px}
- .afterglow video{height:64%;width:100%;opacity:.35}
  #inspect{height:260px}
  .caption h2{font-size:clamp(3rem,8vw,5rem)}
- .panorama{height:min(84svh,78vw)}
  .details,.level-stage .bound{padding-block:18px 44px}
  #ohlc{font-size:.81rem}
 }
@@ -275,15 +265,13 @@ footer .brand img{width:40px;height:40px}
  #join .outro{padding:0}
  #join .skyline:after{background:linear-gradient(var(--canvas),transparent 16%,transparent 34%,#030c1b94 57%,var(--canvas))}
  #join .bound{padding:0 0 28px;margin:0 auto}
- .panorama{height:clamp(414px,121vw,74svh)}
  .panorama .caption{margin-bottom:10px}
  .caption h2{font-size:clamp(2.9rem,11.1vw,5.3rem);line-height:1.03}
- .panorama .eyebrow{font-size:.71rem}
- .lamboA video,.lamboB video,.lamboC video{object-position:50% 58%}
+ .panorama .eyebrow{font-size:14px}
+ .lamboA video,.lamboC video{object-position:50% 58%}
  .crystals video,.dubai3 video{width:100%;left:0;translate:none;object-fit:cover;mask-image:none}
  .crystals video{object-position:50% 57%}
  .dubai3 video{object-position:50% 12%}
- #tools .panorama{height:min(130vw,70svh)}
  #patterns .heading{align-items:center}
  #patterns .heading p{max-width:22em;font-size:.93rem}
  #patterns .stepper output{display:none}
@@ -324,14 +312,45 @@ footer .brand img{width:40px;height:40px}
  #stage,.outro{min-height:580px}
  #stage .intro{padding:100px 0}
  #arrival h1{font-size:4rem}
- .panorama{height:73vw;max-height:530px}
 }
 
 
 
-/* The skyline slides under a fixed contrast layer, keeping the copy legible. */
-#stage{touch-action:pan-y pinch-zoom;cursor:grab;user-select:none}
-#stage.panning,#stage.panning #look{cursor:grabbing}
+/* Only the projected footprint accepts a drag. Keep the sky scrollable. */
+#tower{
+ position:absolute;top:0;left:0;z-index:-2;transform-origin:50% 0;
+ width:calc(var(--sh)*.20436);height:calc(var(--sh)*.78);pointer-events:none;
+}
+#tower:before{
+ content:"";position:absolute;inset:4% 34% 45%;
+ -webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);
+ mask-image:radial-gradient(ellipse closest-side,black 65%,transparent)
+}
+#burj{
+ display:block;width:100%;height:100%;position:relative;pointer-events:auto;
+ touch-action:pan-y pinch-zoom;cursor:grab;user-select:none;-webkit-user-select:none;
+ clip-path:polygon(min(42%,50% - 22px) 0,max(58%,50% + 22px) 0,max(68%,50% + 22px) 37%,98% 90%,98% 99%,2% 99%,2% 90%,min(32%,50% - 22px) 37%);
+ mask-image:linear-gradient(black 82%,transparent 99%)
+}
+#bearing{
+ position:absolute;top:47%;left:86%;font:570 14px Geist,sans-serif;
+ font-variant-numeric:tabular-nums;color:#ecfcff;text-align:center;min-width:54px;
+ text-shadow:0 1px 3px #000,0 1px 7px #001839;
+}
+#bearing:before{
+ content:"";position:absolute;inset:38% -5px -4px;border-radius:50%;
+ border:1px solid #93edff;border-top-color:transparent;transform:rotate(-10deg);
+ filter:drop-shadow(0 0 4px #3bd7ff)
+}
+#bearing:after{content:"";position:absolute;top:45%;right:-5px;width:5px;height:5px;background:white;border-radius:50%;box-shadow:0 0 7px #41eaff}
+#tower.turning #burj{cursor:grabbing}
+#tower.turning #bearing,#burj:focus-visible+#bearing,#burj:hover+#bearing{color:white;text-shadow:0 0 12px #00dcff,0 2px 5px #002448}
+#burj:focus-visible{filter:drop-shadow(0 0 6px #7eeaff)}
+#stage.lit #bearing{visibility:hidden}
+@media(max-width:740px),(max-aspect-ratio:4/5){
+ #burj{mask-image:linear-gradient(black 58%,transparent 85%);clip-path:polygon(calc(50% - 22px) 0,calc(50% + 22px) 0,75% 41%,94% 78%,6% 78%,25% 41%)}
+ #bearing{top:38%;left:87%}
+}
 #stage .skyline img,#stage .skyline video{transform-origin:0 0}
 #stage .intro{pointer-events:none}
 #stage .intro a,#stage .intro button{pointer-events:auto}
@@ -351,19 +370,9 @@ html:not(.still) #ignite:before{animation:flare 5s 3}
 #stage .intro{position:static}
 #arrival{filter:none}
 #arrival h1{filter:drop-shadow(0 6px 16px #03102259)}
-#look{
- display:flex;align-items:center;justify-content:center;position:absolute;gap:11px;
- top:77%;left:73.7%;translate:-50% -50%;min-height:44px;padding:6px 17px;white-space:nowrap;
- font-size:14px;font-weight:510;letter-spacing:.015em;color:#f5fcff;text-shadow:0 1px 6px #020819;
- border-radius:80px;border:1px solid #bfe6ff55;background:#02132b8a;backdrop-filter:blur(12px);box-shadow:0 6px 20px #00102c33
-}
-#look:hover{border-color:#94eaff;background:#0b2d49b0}
-.dial{height:14px;width:52px;position:relative;background:repeating-linear-gradient(90deg,#d0f6ffcc 0 1px,transparent 1px 5px) center/100% 7px no-repeat}
-.dial:after{content:'';width:3px;height:100%;position:absolute;left:calc(50% - 1.5px);transform:translateX(var(--needle,0px));background:#9ceaff;box-shadow:0 0 8px #59dfff;border-radius:4px}
 @media(max-width:970px){#arrival .actions{gap:10px}#arrival .actions>*{font-size:15px;min-height:52px;padding-inline:16px}}
 @media(max-width:740px),(max-aspect-ratio:4/5){
  #stage .intro{position:relative}
- #look{top:auto;left:50%;bottom:calc(100% + clamp(10px,2svh,24px));translate:-50% 0;min-height:40px}
  #arrival .actions>*{font-size:14px;padding-inline:13px;gap:7px}
  #arrival .actions svg{width:20px}
  #arrival .actions{gap:10px}
@@ -376,48 +385,24 @@ html:not(.still) #ignite:before{animation:flare 5s 3}
 }
 @media(max-width:357px){#arrival .actions .tg-primary svg{display:none}#arrival .actions>*{padding-inline:8px}}
 
-/* An ice-cut reveal opens into a moving background. */
-#patterns,#gold,#levels-tour,#lab,#challenge,#tools{isolation:isolate;overflow:clip}
-.panorama+.details,.level-stage{position:relative}
-.panorama{height:clamp(480px,min(65vw,92svh),1040px)}
+/* One silent, borderless background per section. */
+main>section{isolation:isolate;overflow:clip}
+.panorama+.details,.level-stage,.lesson-split{position:relative}
 .cinema{position:absolute;inset:0;z-index:-1;pointer-events:none;overflow:hidden;isolation:isolate}
 .panorama.near .cinema{
  transform:translate3d(0,var(--distance,0px),0);
- opacity:var(--exposure,1);
- clip-path:inset(0 var(--inset,0%) round var(--curve,0px))
+ opacity:var(--exposure,1)
 }
-.panorama.near .cinema video{
- transform:translate3d(0,var(--flow,0%),0) scale(var(--zoom,1)) rotate(var(--bank,0deg))
-}
-.panorama .caption{position:relative}
+.panorama.near .cinema video{transform:scale(var(--zoom,1))}
+.panorama .caption{position:relative;padding-bottom:clamp(24px,4svh,54px)}
 .panorama.near .caption{transform:translate3d(0,var(--lift,0px),0)}
 .panorama.near h2 i{display:inline-block;transform:translateY(calc(var(--lift,0px)*.66));padding-right:.12em}
 .panorama:after{content:"";position:absolute;inset:53% 0 -1px;z-index:-1;pointer-events:none;background:linear-gradient(transparent,#030c173a 48%,#030c1799)}
-.panorama:has(.time){touch-action:pan-y pinch-zoom;user-select:none}
-.outgoing{position:absolute;inset:-4.5% 0;width:100%;height:109%;object-fit:cover;object-position:50% 54%;z-index:-3}
-.time{display:grid;grid-template-columns:repeat(3,1fr);position:absolute;top:16%;left:50%;translate:-50% 0;isolation:isolate;
- border-radius:99px;padding:4px;backdrop-filter:blur(22px);background:#020c20a6;border:1px solid #d3f3ff5e;box-shadow:inset 0 1px #ffffff26,0 6px 24px #0002}
-.time:before{content:"";position:absolute;inset:4px auto 4px 4px;width:calc((100% - 8px)/3);transform:translateX(calc(var(--selected)*100%));border-radius:99px;background:linear-gradient(125deg,#fff,#aeefff);transition:transform .38s cubic-bezier(.22,.89,.35,1);z-index:-1}
-.time button{display:flex;align-items:center;justify-content:center;gap:8px;padding:0 15px;min-height:42px;font-size:14px;font-weight:560;border-radius:99px;color:#f5faff}
-.time svg{width:18px;height:18px;stroke:currentColor;stroke-linecap:round;stroke-linejoin:round;fill:none;stroke-width:1.6}
-.time [aria-pressed=true]{color:#001329}
-.time button[aria-pressed=false]:hover{background:#ffffff23}
-html.still .time:before{transition:none}
-.afterglow video{opacity:.85}
-.afterglow:before{background:linear-gradient(var(--canvas),transparent 35%,transparent 67%,var(--canvas)),linear-gradient(90deg,#030b18bb,transparent 55%)}
-@media(max-width:880px){
- .afterglow video{opacity:.6}
- .afterglow:before{background:linear-gradient(var(--canvas),#02091b66 40%,var(--canvas) 74%),linear-gradient(90deg,#020a1bdd,transparent)}
-}
+#dubai-time{font-variant-numeric:tabular-nums;font-weight:520;letter-spacing:-.065em;font-size:clamp(4.9rem,10vw,9rem)}
+.citytour .eyebrow,.dive .eyebrow{color:#fff}
+.dive h2 i{background-image:linear-gradient(145deg,#edfffe,#4adda9)}
 @media(max-width:740px),(max-aspect-ratio:4/5){
- .panorama{height:clamp(472px,144vw,81svh)}
- .time{top:16%}
- .time button{padding-inline:10px;gap:6px}
- .outgoing{object-position:50% 58%}
-}
-@media(max-width:360px){
- .time button{padding-inline:7px;gap:5px}
- .time svg{width:16px}
+ .panorama .caption{padding-bottom:clamp(32px,6svh,74px)}
 }
 
 /* As the library moves, incoming cards turn to face the reader. */

@@ -10,7 +10,7 @@ function smooth(a,b,x){const t=clamp((x-a)/(b-a));return t*t*(3-2*t)}
 let still=reduced.matches||!!navigator.connection?.saveData;
 let w,h,mobile,origin,topY,skyH,raf=0,dirty=true,last=0,clock=0,seed=42;
 let width,height,geom=[],particles=[],scatter=[],readyAt=-1,oldFocus=-1;
-let inTop=false,inEnd=false,inGold=false,panX=0,tx=0;
+let inTop=false,inEnd=false,inGold=false;
 let cities=[],lastLaunch=-10;
 const films=all('[data-film]'),seen=new Map(),active=new Set();
 function invalidate(){dirty=true;if(!raf&&!document.hidden)raf=requestAnimationFrame(paint)}
@@ -95,6 +95,8 @@ function size(){
  const first=city(stage,dust);
  skyH=first.sh;origin=first.x;topY=first.sy;
  sky=city(outro,sparks);
+ model.resize(skyH*.78);
+ pose='';
  if(show)show.sign=buildSign(show.owner);
  width=inspect.clientWidth;height=inspect.clientHeight;
  buffer(points,width,height);
@@ -112,80 +114,75 @@ function size(){
  scatter=Array.from({length:mobile?55:120},()=>[random(),random(),random()]);
  invalidate()
 }
-// Horizontal gestures move the view. Vertical gestures belong to the browser.
+// The only horizontal drag target is the tower silhouette. Vertical input
+// remains native, even if the finger first lands on a window.
 const layers=all('#stage .skyline img,#stage .skyline video');
-const dial=one('#look'),hint=one('#hint');
-let pointer=null,dropClick=false,view=0,desired=0,descent=0,pose='';
-const limit=v=>Math.max(-1,Math.min(1,v));
-function aim(v){
- if(v&&show?.owner===stage)leave(stage);
- desired=limit(v);
- const home=Math.abs(desired)<.035;
- const label=home?(matchMedia('(pointer:coarse)').matches?'Swipe skyline':'Drag skyline'):'Center Burj Khalifa';
- if(hint.textContent!==label)hint.textContent=label;
- invalidate()
+const tower=one('#tower'),burj=one('#burj'),bearing=one('#bearing');
+const model=burjModel(burj);
+let pointer=null,angle=0,descent=0,pose='';
+function rotate(degrees){
+ angle=((degrees%360)+360)%360;
+ const value=Math.round(angle)%360;
+ burj.setAttribute('aria-valuenow',value);
+ burj.setAttribute('aria-valuetext',value+' degrees');
+ bearing.textContent=value?value+'°':'360°';
+ if(!raf&&!document.hidden)raf=requestAnimationFrame(paint)
 }
-stage.addEventListener('pointerdown',e=>{
- dropClick=false;
- if(!e.isPrimary||e.button!==0||e.target.closest('a,button:not(#look)'))return;
- pointer={id:e.pointerId,x:e.clientX,y:e.clientY,start:view,moved:false};
+burj.addEventListener('pointerdown',e=>{
+ if(!e.isPrimary||e.button!==0)return;
+ pointer={id:e.pointerId,x:e.clientX,y:e.clientY,start:angle,moved:false};
+ burj.setPointerCapture(e.pointerId)
 });
-stage.addEventListener('pointermove',e=>{
+burj.addEventListener('pointermove',e=>{
  if(pointer?.id!==e.pointerId)return;
  const dx=e.clientX-pointer.x,dy=e.clientY-pointer.y;
  if(!pointer.moved){
-   if(Math.max(Math.abs(dx),Math.abs(dy))<7)return;
-   if(Math.abs(dy)>Math.abs(dx)){pointer=null;return}
-   pointer.moved=dropClick=true;
-   stage.setPointerCapture(e.pointerId);stage.classList.add('panning');
+   if(Math.max(Math.abs(dx),Math.abs(dy))<6)return;
+   if(Math.abs(dy)>=Math.abs(dx)){pointer=null;return}
+   pointer.moved=true;
+   tower.classList.add('turning');
  }
- aim(pointer.start+dx/Math.min(480,w*.71))
+ rotate(pointer.start+360*dx/Math.min(520,w*.71))
 });
 function release(e){
  if(pointer?.id!==e.pointerId)return;
- if(pointer.moved&&Math.abs(desired)<.06)aim(0);
- stage.classList.remove('panning');pointer=null
+ tower.classList.remove('turning');pointer=null
 }
-for(const name of ['pointercancel','lostpointercapture','pointerup','pointerleave'])stage.addEventListener(name,release);
-dial.onclick=e=>{if(!dropClick||!e.detail)aim(Math.abs(desired)<.035?.83:0)};
-dial.onkeydown=e=>{
- const k=e.key;
- if(['ArrowLeft','ArrowRight','Home','Escape'].includes(k)){
-   e.preventDefault();aim(k==='ArrowLeft'?desired+.3:k==='ArrowRight'?desired-.3:0)
- }
+for(const name of ['pointercancel','lostpointercapture','pointerup'])burj.addEventListener(name,release);
+burj.onkeydown=e=>{
+ const key=e.key;
+ if(!['ArrowLeft','ArrowRight','ArrowUp','ArrowDown','Home','End'].includes(key))return;
+ e.preventDefault();
+ rotate(key==='Home'?0:key==='End'?359:angle+(['ArrowRight','ArrowUp'].includes(key)?15:-15))
 };
-function camera(dt){
- view=still||Math.abs(view-desired)<.0005?desired:mix(view,desired,1-Math.exp(-dt*(pointer?24:6)));
- const shift=Math.abs(view);
+function camera(){
  const t=show?.owner===stage?(still?3:clock-show.start):0;
  const lift=smooth(0,1.1,t)*(1-smooth(5.5,7,t));
- const zoom=1+shift*.26+descent*.16;
- // Stay inside the actual panorama at either edge, even on a wide monitor.
- const reach=view<0?Math.max(0,Math.min(w*.40,origin+skyH*.518*zoom-w)):Math.min(w*.92,skyH*1.475*zoom-origin);
- const dx=reach*view;
+ const zoom=1+descent*.16;
  const dy=lift*skyH*.27+descent*skyH*.19-(zoom-1)*skyH*.27;
- const x=origin+dx,y=topY+dy,H=skyH*zoom;
+ const x=origin,y=topY+dy,H=skyH*zoom;
  const key=[x,y,H].map(a=>a.toFixed(2)).join();
  if(pose!==key){
    pose=key;
    for(const [i,layer] of layers.entries()){
      const offset=i?.41*skyH*1.02*.5625:skyH*1.48;
-     layer.style.transform='translate3d('+(dx-offset*(zoom-1))+'px,'+(dy-(i?.027*skyH*(zoom-1):0))+'px,0) scale('+zoom+')'
+     layer.style.transform='translate3d('+(-offset*(zoom-1))+'px,'+(dy-(i?.027*skyH*(zoom-1):0))+'px,0) scale('+zoom+')'
    }
-   dial.style.setProperty('--needle',(-view*22)+'px')
+   tower.style.transform='translate3d('+x+'px,'+(y+H*.129)+'px,0) translateX(-50%) scale('+zoom+')'
  }
  return {x,y,H}
 }
 
 function drawTower(t,dt){
- const frame=camera(dt),skyH=frame.H,origin=frame.x,topY=frame.y;
+ model.render(angle);
+ const frame=camera(),skyH=frame.H,origin=frame.x,topY=frame.y;
 
  ctx.clearRect(0,0,w,h);ctx.globalCompositeOperation='lighter';
  for(const [x,y,r] of scatter){
-     ctx.fillStyle='#83dbff';ctx.globalAlpha=.18+.25*r;ctx.fillRect((x*w+view*r*64+w)%w,(y*h-t*(3+4*r)+h*1000)%h,1+r,1+r);
+     ctx.fillStyle='#83dbff';ctx.globalAlpha=.18+.25*r;ctx.fillRect(x*w,(y*h-t*(3+4*r)+h*1000)%h,1+r,1+r);
  }
  // Light winds around the spire. Skip the part of each turn behind the building.
- const baseX=origin+panX*8,baseY=topY+skyH*.129;
+ const baseX=origin,baseY=topY+skyH*.129;
  const radius=skyH*(mobile?.186:.16),span=skyH*(mobile&&h<760?.505:.59);
  const lit=show?.owner===stage;
  const spin=lit?smooth(0,7,t-show.start)*Math.PI*2:0;
@@ -199,7 +196,7 @@ function drawTower(t,dt){
      for(let i=0;i<=255;i++){
        const u=i/255,angle=u*15+t*.38+.115*k+spin;
        const dx=Math.cos(angle)*radius*(.1+u)*(1+.024*k);
-       if(Math.sin(angle)<0&&Math.abs(dx)<skyH*(.012+.026*u)){move=true;continue}
+       if(Math.sin(angle)<0&&Math.abs(dx)<skyH*(.006+.062*u*u)){move=true;continue}
        const x=baseX+dx,y=baseY+span*u+Math.sin(angle)*radius*.19*u;
        if(move)ctx.moveTo(x,y);else ctx.lineTo(x,y);move=false
      }
@@ -270,7 +267,7 @@ function drawChartCloud(t,elapsed){
 
  oldFocus=Number(probe.value);
 }
-addEventListener('pointermove',e=>{if(!still&&inTop)tx=e.clientX/w-.5},{passive:true});
+
 // A real intraday range. The last candles briefly trade above the ceiling.
 const levels=replays[2].b,levelsSvg=one('#history'),levelButtons=all('.level-foot button');
 const levelCopy=[
@@ -375,7 +372,7 @@ function buildSign(owner){
  const {W,H,x}=owner===stage?{W:w,H:h,x:origin}:sky;
  const cx=mobile?W*.5:x;
  const ceiling=mobile?78:91;
- const available=mobile?(owner===stage?dial:one('.outro .bound')).getBoundingClientRect().top-owner.getBoundingClientRect().top:Math.min(H*.51,480);
+ const available=mobile?(owner===stage?one('#arrival'):one('.outro .bound')).getBoundingClientRect().top-owner.getBoundingClientRect().top:Math.min(H*.51,480);
  const space=Math.max(82,available-ceiling);
  const span=Math.min(W*(mobile?.842:.412),space*2.05,670);
  const cy=ceiling+space*(mobile?.59:.63);
@@ -404,7 +401,6 @@ function leave(owner){
 }
 function celebrate(owner){
  leave(owner);stopShow();
- if(owner===stage)aim(0);
  const sign=buildSign(owner);
  show={owner,start:clock,sign};owner.classList.add('lit');
  const {span,cx,cy}=sign;
@@ -480,7 +476,7 @@ function drawShow(c,owner){
  c.restore()
 }
 function fireAt(el,e){
- if(e.target.closest('a,button')||still||(el===stage&&dropClick))return;
+ if(e.target.closest('a,button,#tower')||still)return;
  const r=el.getBoundingClientRect();launch(el,e.clientX-r.left,e.clientY-r.top,0,true)
 }
 for(const el of [stage,outro])el.addEventListener('click',e=>fireAt(el,e));
@@ -492,79 +488,31 @@ function ending(){
  drawShow(fx,outro)
 }
 const panels=all('.panorama');
-// Change only the requested background. The outgoing frame covers the new
-// poster while it decodes. Reuse the same player and the two-film budget.
-const drives=[
- ['lamboA','Day','<circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/>'],
- ['lamboB','Sunset','<path d="M2 16h20M5 20h14M7 16a5 5 0 0 1 10 0M12 4v3M3 9l2 2m16-2-2 2"/>'],
- ['lamboC','Night','<path d="M20 14A9 9 0 0 1 10 3a9 9 0 1 0 10 11Z"/><path d="M18 4v5m-2.5-2.5h5"/>']
-];
-function drive(scene,film){
- const chooser=document.createElement('div');
- chooser.className='time';chooser.setAttribute('role','group');chooser.setAttribute('aria-label','Lamborghini scene');
- scene.append(chooser);
- let current=drives.findIndex(([id])=>id===film.dataset.film);
- const buttons=drives.map(([,name,path],i)=>{
-   const button=document.createElement('button');
-   button.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true">'+path+'</svg>'+name;
-   button.onclick=()=>select(i);
-   chooser.append(button);return button
- });
- function mark(){
-   chooser.style.setProperty('--selected',current);
-   buttons.forEach((b,j)=>b.setAttribute('aria-pressed',String(current===j)))
- }
- function select(i){
-   if(current===i)return;
-   current=i;mark();
-   const cover=document.createElement('canvas');
-   cover.width=film.videoWidth;cover.height=film.videoHeight;
-   if(!still&&film.readyState>=2&&cover.width){
-     cover.getContext('2d').drawImage(film,0,0);cover.className='outgoing';
-     film.parentElement.querySelector('.outgoing')?.remove();film.after(cover);
-     cover.animate([{opacity:1},{opacity:1,offset:.22},{opacity:0,transform:'scale(1.11)'}],{duration:570,easing:'ease-out'}).finished.then(()=>cover.remove())
-   }
-   const name=drives[i][0];
-   active.delete(film);film.pause();film.removeAttribute('src');
-   film.dataset.film=name;film.poster='stills/'+name+'.webp';
-   if(still)film.load();else load(film);
-   syncFilms()
- }
- mark();
- let swipe;
- scene.addEventListener('pointerdown',e=>{
-   if(e.isPrimary&&e.button===0&&!e.target.closest('button'))swipe={x:e.clientX,y:e.clientY,id:e.pointerId}
- });
- scene.addEventListener('pointercancel',()=>swipe=null);
- scene.addEventListener('pointerup',e=>{
-   if(swipe?.id!==e.pointerId)return;
-   const dx=e.clientX-swipe.x,dy=e.clientY-swipe.y;
-   if(Math.abs(dx)>Math.max(42,Math.abs(dy)*1.45))select((current+(dx<0?1:2))%3);
-   swipe=null
- });
-}
 for(const panel of panels){
  const film=panel.querySelector('video');
  const bg=document.createElement('div');
  bg.className='cinema';film.before(bg);bg.append(film);
- if(film.dataset.film.startsWith('lambo'))drive(panel,film);
 }
-// Viewport travel drives the reveal in both directions. No wheel handling,
-// page snapping, fixed scroll distances or timers between chapters.
+// Keep each film edge to edge. The page moves freely over the wallpaper.
 function sceneTravel(panel,rect,viewport){
- const enter=still?1:smooth(0,.72,(viewport-rect.top)/Math.min(rect.height,viewport));
- const leave=still?0:smooth(.03,.93,-rect.top/rect.height);
- const crop=1-enter;
+ const enter=still?1:smooth(0,.83,(viewport-rect.top)/Math.min(rect.height,viewport));
+ const leave=still?0:smooth(.03,.94,-rect.top/rect.height);
  const set=(key,value)=>panel.style.setProperty('--'+key,value);
- set('flow',((enter-1)*3.2+leave*3.2)+'%');
- set('lift',crop*58+'px');
- set('distance',Math.max(0,-rect.top)*(still?0:.70)+'px');
- set('exposure',1-.90*leave);
- set('zoom',1+crop*.23+leave*.12);
- set('inset',crop*19+'%');
- set('curve',crop*70+'px');
- set('bank',(panel.classList.contains('gold')?-1:1)*crop*4+'deg')
+ set('lift',(1-enter)*40+'px');
+ set('distance',(still?0:Math.min(rect.height,Math.max(0,-rect.top))*.8)+'px');
+ set('exposure',1-.86*leave);
+ set('zoom',1+(1-enter)*.07+leave*.035);
 }
+const dubaiTime=new Intl.DateTimeFormat('en-GB',{timeZone:'Asia/Dubai',hour:'2-digit',minute:'2-digit'});
+let minuteTimer;
+function updateTime(){
+ clearTimeout(minuteTimer);
+ if(document.hidden)return;
+ one('#dubai-time').textContent=dubaiTime.format(new Date());
+ minuteTimer=setTimeout(updateTime,60000-Date.now()%60000);
+}
+updateTime();
+document.addEventListener('visibilitychange',updateTime);
 const entering=new IntersectionObserver(entries=>{
  for(const e of entries)e.target.querySelector('.panorama').classList.toggle('near',e.isIntersecting);
  invalidate()
@@ -580,7 +528,7 @@ function layout(){
  descent=still?0:smooth(0,h*.94,y);
  header.classList.toggle('solid',y>45);
  document.body.classList.toggle('past',y>h*.72);
- for(const a of nav)a.classList.toggle('active',a.hash==='#'+current?.id);
+ for(const a of nav)a.classList.toggle('active',a.hash==='#'+(current?.id==='history-tour'?'gold':current?.id));
  progress.style.transform='scaleX('+clamp(y/travel)+')';
  for(const [panel,rect] of moves)sceneTravel(panel,rect,viewport)
 }
@@ -591,7 +539,7 @@ function paint(now){
  if(!still)clock+=dt;
  if(dirty){layout();dirty=false}
  cities=cities.filter(b=>clock-b.born<b.flight+2);
- if(inTop){panX+=(tx-panX)*.1;drawTower(clock,dt)}
+ if(inTop)drawTower(clock,dt)
  const elapsed=still?2:clock-readyAt;
  if(inGold&&(elapsed<1.95||oldFocus!==+probe.value))drawChartCloud(clock,elapsed);
  if(inEnd)ending();
@@ -627,5 +575,5 @@ addEventListener('scroll',invalidate,{passive:true});
 new ResizeObserver(size).observe(stage);
 new ResizeObserver(size).observe(inspect);
 new ResizeObserver(size).observe(outro);
-size();aim(0);quoteCandle();invalidate();
+size();quoteCandle();invalidate();
 })();

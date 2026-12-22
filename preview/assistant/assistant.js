@@ -911,6 +911,10 @@
   function bearLoop() {
     var now = performance.now() / 1000;
     if (!document.hidden) {
+      // The preview shows the launcher even on narrow screens.
+      if (!root.classList.contains("open") && !document.body.classList.contains("at-entry") && (!document.body.classList.contains("past") || innerWidth <= 880)) {
+        setTimeout(bearLoop, 240); return;
+      }
       var list = root.querySelectorAll(".pa-bear:not(.pa-bear-mini)");
       for (var i = 0; i < list.length; i++) {
         var inHead = list[i].closest(".pa-head");

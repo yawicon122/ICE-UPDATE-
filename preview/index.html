@@ -1,289 +1,45 @@
-<!DOCTYPE html>
-<html lang="en">
+<!doctype html>
+<html lang="en" data-bear-idle="off">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Ice Update</title>
-<meta name="robots" content="noindex, nofollow">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#04101f">
+<meta property="og:title" content="Ice Update · Dubai after dark">
+<meta property="og:description" content="Read the market. Candles talk. Learn their language with Ice.">
+<meta property="og:image" content="https://iceupdate.com/dubai/candles-talk.jpg">
+<meta property="og:url" content="https://iceupdate.com/dubai/">
+<title>Ice Update · Read the market</title>
+<meta name="robots" content="noindex,nofollow">
+<meta name="description" content="Join Ice on Telegram for free trading lessons. Build a candle, explore 20 patterns and take a five-round challenge on real historical charts.">
+<link rel="icon" type="image/png" href="favicon.png">
+<link rel="preload" as="image" href="stills/dubai1.webp">
+<link rel="preload" as="font" href="type/geist.woff2" type="font/woff2" crossorigin>
+<link rel="preload" as="font" href="type/serif.woff2" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="assistant/assistant.css">
-<link href="https://fonts.googleapis.com/css2?family=Geist:wght@300;400;500;600;700&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet">
-<style>
-:root{
-  /* one visual world: frost particles on night ink; scroll drives every scene */
-  --bg:#04060B; --panel:#0A0F1C; --line:rgba(150,205,255,.13);
-  --text:#EAF4FF; --dim:#8E9CBA; --ice:#5CDBFF; --mint:#3DFFB0; --rose:#FF6A86;
-  --display:"Geist",ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;
-  --mono:"Geist Mono",ui-monospace,"SF Mono",Menlo,Consolas,monospace;
-  --gut:clamp(16px,4vw,48px);
-  color-scheme:dark;
-}
-*{box-sizing:border-box}
-html,body{margin:0;background:var(--bg);color:var(--text)}
-body{font-family:var(--display);font-size:17px;line-height:1.55;-webkit-font-smoothing:antialiased;overflow-x:hidden}
-a{color:inherit}
-:focus-visible{outline:2px solid var(--ice);outline-offset:3px;border-radius:6px}
-
-.nav{position:fixed;top:10px;left:10px;right:10px;z-index:40;display:flex;align-items:center;justify-content:space-between;gap:16px;padding:7px 7px 7px 16px;border-radius:999px;max-width:1180px;margin:0 auto}
-.brand{display:flex;align-items:center;gap:10px;text-decoration:none;font-family:var(--mono);font-size:13px;letter-spacing:.18em}
-.cube{width:18px;height:18px;border-radius:5px;background:linear-gradient(145deg,#F4FDFF,#8FE6FF 50%,#0AA6E0);box-shadow:0 0 14px rgba(92,219,255,.6);transform:rotate(-8deg)}
-.tag{font-family:var(--mono);font-size:10px;letter-spacing:.14em;color:var(--bg);background:var(--ice);border-radius:4px;padding:2px 6px;margin-left:4px}
-.pill{display:inline-flex;align-items:center;text-decoration:none;font-weight:600;font-size:14px;color:var(--bg);background:var(--text);border-radius:999px;padding:9px 16px;min-height:40px}
-.pill:hover{background:var(--ice)}
-
-/* pinned scenes: a tall track with a sticky full-screen stage */
-.pin{position:relative}
-.stage{position:sticky;top:0;height:100vh;height:100svh;overflow:hidden}
-
-/* 1. hero */
-#field{position:absolute;inset:0;width:100%;height:100%;display:block}
-.ph{position:absolute;left:var(--gut);right:var(--gut);bottom:clamp(180px,28vh,270px);margin:0;font-weight:300;font-size:clamp(58px,13.5vw,160px);line-height:.9;letter-spacing:-.055em;text-wrap:balance;will-change:opacity,transform,filter}
-.ph em{font-style:normal;color:var(--ice)}
-.hl{position:absolute;left:var(--gut);right:var(--gut);bottom:clamp(150px,22vh,240px);animation:rise .7s cubic-bezier(.2,.8,.2,1) both}
-.hl h1{margin:0;font-weight:300;font-size:clamp(56px,13vw,150px);line-height:.9;letter-spacing:-.055em}
-.hl h1 em{font-style:normal;background:linear-gradient(100deg,#5CDBFF 20%,#F2FCFF 45%,#5CDBFF 70%);background-size:220% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;animation:shine 5s ease-in-out infinite}
-.hl .sub{margin:16px 0 0;font-size:clamp(17px,2.4vw,22px);color:var(--text);opacity:.85;max-width:30ch}
-@keyframes rise{from{opacity:0;transform:translateY(18px)}to{opacity:1;transform:none}}
-.hero-cta{position:absolute;left:var(--gut);right:var(--gut);bottom:clamp(70px,11vh,110px);display:flex;flex-wrap:wrap;align-items:center;gap:14px 22px}
-.btn{display:inline-flex;align-items:center;gap:10px;text-decoration:none;font-weight:600;font-size:17px;color:var(--bg);background:var(--ice);border-radius:999px;padding:16px 26px;min-height:52px;box-shadow:0 0 40px rgba(92,219,255,.35)}
-.btn:hover{box-shadow:0 0 60px rgba(92,219,255,.6)}
-.ghost{font-size:15px;color:var(--dim);text-decoration:none;border-bottom:1px solid var(--line);padding-bottom:2px}
-.ghost:hover{color:var(--text)}
-#bg{position:fixed;inset:0;z-index:0;overflow:hidden;background:var(--bg)}
-#bgin{position:absolute;inset:-5%;will-change:transform,filter}
-#bgin video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:0;transition:opacity .8s ease}
-#bgin video.on{opacity:1}
-#dim{position:fixed;inset:0;z-index:0;background:var(--bg);pointer-events:none;opacity:.4}
-main,footer{position:relative;z-index:1}
-.frost{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;will-change:opacity}
-.shade{position:absolute;inset:0;pointer-events:none;background:linear-gradient(180deg,rgba(4,6,11,.6) 0%,rgba(4,6,11,.12) 30%,rgba(4,6,11,.55) 62%,rgba(4,6,11,.94) 100%)}
-.hint{position:absolute;left:50%;bottom:clamp(10px,2.4vh,22px);transform:translateX(-50%);display:flex;flex-direction:column;align-items:center;gap:4px;font-family:var(--mono);font-size:11px;letter-spacing:.22em;color:var(--text);text-transform:uppercase;white-space:nowrap;pointer-events:none}
-.hint svg{animation:bob 1.4s ease-in-out infinite}
-@keyframes bob{0%,100%{transform:translateY(0);opacity:.55}50%{transform:translateY(7px);opacity:1}}
-.lbl{position:absolute;font-family:var(--mono);font-size:11px;letter-spacing:.06em;color:var(--dim);white-space:nowrap;pointer-events:none;opacity:0}
-.lbl b{color:var(--text);font-weight:500}
-.lbl::before{content:"";display:inline-block;width:5px;height:5px;border-radius:50%;background:var(--ice);margin-right:7px;vertical-align:1px;box-shadow:0 0 8px var(--ice)}
-
-/* 2. horizontal candle cards */
-.s-head{position:absolute;top:clamp(78px,12vh,120px);left:var(--gut);right:var(--gut);display:flex;justify-content:space-between;align-items:flex-end;gap:16px}
-.num{font-family:var(--mono);font-size:12px;letter-spacing:.16em;color:var(--ice);margin:0 0 10px}
-h2{font-weight:300;font-size:clamp(34px,6vw,76px);line-height:.95;letter-spacing:-.045em;margin:0;text-wrap:balance}
-.count{font-family:var(--mono);font-size:13px;color:var(--dim);white-space:nowrap}
-.track{position:absolute;left:0;top:50%;display:flex;gap:clamp(16px,3vw,32px);padding:0 var(--gut);will-change:transform;margin-top:clamp(30px,6vh,60px)}
-.card{flex:0 0 auto;width:min(78vw,400px);height:min(56vh,460px);scroll-snap-align:center;background:rgba(8,12,24,.55);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);border:1px solid var(--line);border-radius:26px;padding:22px;display:grid;grid-template-rows:1fr auto;gap:12px;will-change:transform,opacity}
-.card .art{display:grid;place-items:center;border-radius:18px;background:radial-gradient(55% 60% at 50% 50%,rgba(92,219,255,.10),transparent 70%)}
-.card .art svg{max-height:100%;will-change:transform}
-.card h3{margin:0;font-weight:400;font-size:clamp(26px,3.4vw,34px);letter-spacing:-.03em}
-.card p{margin:4px 0 0;color:var(--dim);font-size:15px}
-
-/* 3. levels */
-#levels{position:absolute;inset:0;width:100%;height:100%;display:block}
-.lv-copy{position:absolute;top:clamp(78px,12vh,120px);left:var(--gut);right:var(--gut)}
-.lv-line{position:absolute;left:0;right:0;top:28px;margin:0;font-weight:300;font-size:clamp(40px,8vw,96px);line-height:.95;letter-spacing:-.045em;will-change:opacity,transform,filter}
-.stats{position:absolute;left:var(--gut);bottom:clamp(30px,6vh,60px);z-index:1;display:flex;flex-wrap:wrap;gap:10px 26px;font-family:var(--mono);font-size:12px;letter-spacing:.1em;color:var(--dim)}
-.stats b{font-size:22px;color:var(--text);font-weight:500;display:block;letter-spacing:0;font-variant-numeric:tabular-nums}
-
-/* brokers */
-.feat{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:18px 24px;background:rgba(8,12,24,.6);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);border:1px solid rgba(92,219,255,.45);border-radius:24px;padding:20px 22px;box-shadow:0 0 50px rgba(92,219,255,.15)}
-.feat img{width:150px;height:90px;object-fit:contain;background:#fff;border-radius:14px;padding:6px}
-.feat .k{font-family:var(--mono);font-size:11px;letter-spacing:.14em;color:var(--ice)}
-.feat .t{font-size:clamp(24px,3vw,32px);letter-spacing:-.02em;margin:2px 0}
-.feat .d{color:var(--dim);font-size:15px}
-@media (max-width:620px){.feat{grid-template-columns:minmax(0,1fr)}.feat .btn{justify-content:center}}
-.marq{overflow:hidden;margin-top:26px;-webkit-mask-image:linear-gradient(90deg,transparent,#000 8%,#000 92%,transparent);mask-image:linear-gradient(90deg,transparent,#000 8%,#000 92%,transparent)}
-.row{display:flex;gap:14px;width:max-content;will-change:transform;padding:7px 0}
-.logo{flex:0 0 auto;display:grid;place-items:center;width:200px;height:110px;background:#fff;border-radius:18px;text-decoration:none;transition:transform .25s}
-.logo:hover{transform:translateY(-3px) scale(1.03)}
-.logo img{width:170px;height:96px;object-fit:contain}
-.logo.plat{background:rgba(8,12,24,.65);border:1px solid var(--line)}
-.logo.plat img{width:64px;height:64px}
-.logo.plat span{font-size:14px;color:var(--text);margin-top:-14px}
-.fine{color:var(--dim);font-size:13px;margin:18px 0 0;max-width:70ch}
-/* 4. quiz (normal flow) */
-.sec{padding:clamp(80px,12vw,150px) var(--gut);border-top:1px solid var(--line)}
-.wrap{max-width:1180px;margin:0 auto;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:clamp(32px,6vw,90px);align-items:center}
-@media (max-width:860px){.wrap{grid-template-columns:minmax(0,1fr)}}
-.copy p{color:var(--dim);max-width:42ch;margin:18px 0 0}
-.quiz{background:rgba(8,12,24,.6);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);border:1px solid var(--line);border-radius:22px;padding:22px;display:grid;gap:18px}
-.qtop{display:flex;justify-content:space-between;font-family:var(--mono);font-size:12px;color:var(--dim);letter-spacing:.08em}
-.qart{height:200px;display:grid;place-items:center;border-radius:14px;background:radial-gradient(60% 70% at 50% 50%,rgba(92,219,255,.08),transparent 70%)}
-.qq{font-size:20px;font-weight:500;margin:0}
-.opts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
-.opt{font:inherit;font-size:16px;font-weight:500;color:var(--text);background:transparent;border:1px solid var(--line);border-radius:14px;padding:14px 12px;min-height:52px;cursor:pointer}
-.opt:hover{border-color:rgba(92,219,255,.5)}
-.opt.ok{border-color:var(--mint);background:rgba(61,255,176,.12)}
-.opt.no{border-color:var(--rose);background:rgba(255,106,134,.1)}
-.why{min-height:3.1em;color:var(--dim);font-size:15px;margin:0}
-.qfoot{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
-.next{font:inherit;font-size:15px;font-weight:600;color:var(--text);background:transparent;border:1px solid var(--line);border-radius:999px;padding:10px 18px;min-height:44px;cursor:pointer}
-.next:hover{border-color:var(--ice)}
-
-
-/* 4b. call the next candle */
-.ic{font-style:italic;font-family:Georgia,"Times New Roman",serif;font-weight:400;color:var(--ice);letter-spacing:-.02em}
-.arena{border-radius:22px;padding:18px;display:grid;gap:14px}
-.g-top{display:flex;justify-content:space-between;gap:10px;font-family:var(--mono);font-size:12px;letter-spacing:.06em;color:var(--dim)}
-#gPlot{width:100%;height:clamp(170px,26vh,240px);display:block;border-radius:14px;background:rgba(0,0,0,.25)}
-.g-say{margin:0;font-size:19px;font-weight:500;min-height:1.4em}
-.g-btns{display:grid;grid-template-columns:1fr 1fr;gap:10px}
-.g{font:inherit;font-size:17px;font-weight:600;border-radius:14px;padding:14px;min-height:54px;cursor:pointer;border:1px solid var(--line);color:var(--text);background:rgba(255,255,255,.06)}
-.g.up{border-color:rgba(61,255,176,.5)}.g.down{border-color:rgba(255,106,134,.5)}
-.g.up:hover{background:rgba(61,255,176,.14)}.g.down:hover{background:rgba(255,106,134,.12)}
-.g:disabled{opacity:.45;cursor:default}
-.g-fine{max-width:1180px;margin:22px auto 0}
-/* 6. follow Ice */
-.fo{max-width:760px;margin:0 auto;text-align:center}
-.fo h2{margin:8px 0 26px}
-.socials{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;text-align:left}
-@media (min-width:760px){.socials{grid-template-columns:repeat(3,minmax(0,1fr))}}
-.soc{display:flex;align-items:center;gap:12px;padding:14px;border-radius:18px;text-decoration:none;color:var(--text);font-weight:600;font-size:16px}
-.soc small{display:block;font-weight:400;font-size:12.5px;color:var(--dim);margin-top:2px}
-.soc:hover{border-color:rgba(92,219,255,.55)}
-.dot{flex:none;width:38px;height:38px;border-radius:12px;display:grid;place-items:center;font-size:18px;color:#fff}
-.dot.tg{background:#229ED9}.dot.wa{background:#25D366}.dot.ig{background:linear-gradient(45deg,#F58529,#DD2A7B,#8134AF)}
-.dot.tt{background:#111;box-shadow:inset 0 0 0 1px rgba(255,255,255,.2)}.dot.yt{background:#FF0000}.dot.fb{background:#1877F2;font-family:Georgia,serif;font-weight:700}
-/* 5. final call */
-.final .stage{display:grid;place-items:center;text-align:center}
-.big{margin:0;font-weight:300;font-size:clamp(70px,17vw,230px);line-height:.85;letter-spacing:-.06em;will-change:transform,opacity}
-.big em{font-style:normal;color:var(--ice)}
-.joins{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;width:min(640px,calc(100vw - 32px));margin:34px auto 0;will-change:opacity,transform}
-@media (max-width:520px){.joins{grid-template-columns:minmax(0,1fr)}}
-.join{display:grid;gap:6px;text-align:left;text-decoration:none;background:rgba(8,12,24,.6);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);border:1px solid var(--line);border-radius:20px;padding:18px 20px}
-.join:hover{border-color:rgba(92,219,255,.55)}
-.join .k{font-family:var(--mono);font-size:11px;letter-spacing:.14em;color:var(--dim)}
-.join .t{font-size:24px;letter-spacing:-.02em}
-.join .go{font-weight:600;color:var(--ice);font-size:15px}
-
-footer{background:var(--bg);padding:36px var(--gut) 110px;color:var(--dim);font-size:14px;display:flex;flex-wrap:wrap;gap:12px 28px;justify-content:space-between;border-top:1px solid var(--line)}
-footer .risk{max-width:60ch}
-
-.stick{position:fixed;left:16px;right:16px;bottom:16px;z-index:30;display:none;justify-content:center;text-decoration:none;font-weight:600;color:var(--bg);background:var(--ice);border-radius:999px;padding:15px 20px;min-height:52px;box-shadow:0 10px 40px rgba(0,0,0,.5),0 0 30px rgba(92,219,255,.35);transform:translateY(130%);transition:transform .35s}
-.stick.show{transform:none}
-@media (max-width:720px){.hs{padding-bottom:96px}.lv-ui{bottom:92px}.stick{display:flex}.stats{bottom:96px}}
-/* sideways sections: normal vertical scroll passes them, swipe to browse */
-.hs{position:relative;padding:clamp(100px,14vh,150px) 0 clamp(40px,7vh,80px)}
-.hs-head{display:flex;justify-content:space-between;align-items:flex-end;gap:16px;padding:0 var(--gut);max-width:1280px;margin:0 auto}
-.hs-track{display:flex;gap:clamp(14px,3vw,28px);overflow-x:auto;overscroll-behavior-x:contain;scroll-snap-type:x mandatory;padding:34px max(var(--gut),calc(50vw - 200px));scrollbar-width:none;cursor:grab}
-.hs-track::-webkit-scrollbar,.mq::-webkit-scrollbar{display:none}
-#track{padding-left:calc(50vw - min(39vw,200px));padding-right:calc(50vw - min(39vw,200px))}
-#ltrack{padding-left:calc(50vw - min(43vw,260px));padding-right:calc(50vw - min(43vw,260px))}
-.hs-track.dragging{scroll-snap-type:none;cursor:grabbing}
-.hs .swipe{position:static;margin-top:6px}
-.lslide{flex:0 0 auto;width:min(86vw,520px);border-radius:26px;padding:18px;display:grid;gap:14px;scroll-snap-align:center;transition:border-color .3s}
-.lslide.cur{border-color:rgba(92,219,255,.55)}
-.lchart{display:block;width:100%;height:240px;border-radius:16px;background:rgba(4,8,18,.55)}
-.ltxt .k{font-family:var(--mono);font-size:11px;letter-spacing:.16em;color:var(--ice)}
-.ltxt h3{margin:4px 0 6px;font-weight:400;font-size:clamp(24px,3vw,30px);letter-spacing:-.03em}
-.ltxt p{margin:0;color:var(--dim);font-size:15px}
-.lvx{position:relative;height:100vh;height:100svh;min-height:640px;overflow:hidden}
-.lvx #levels{position:absolute;inset:0;width:100%;height:100%;display:block}
-.lvx .lv-copy{z-index:1}
-.lv-key{position:absolute;left:var(--gut);right:var(--gut);bottom:clamp(110px,15vh,140px);z-index:1;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;max-width:760px}
-.key{display:flex;gap:10px;align-items:flex-start;border-radius:16px;padding:10px 12px;transition:opacity .4s}
-.key i{flex:0 0 auto;width:10px;height:10px;border-radius:50%;margin-top:5px;box-shadow:0 0 10px currentColor}
-.key b{display:block;font-size:15px;font-weight:600}
-.key b span{font-weight:400;color:var(--dim)}
-.key small{display:block;color:var(--dim);font-size:12.5px;line-height:1.35;margin-top:2px}
-.key em{font-style:normal;color:var(--text);font-weight:600;white-space:nowrap}
-.key.off{opacity:.3}
-@media (max-width:620px){.lv-key{grid-template-columns:minmax(0,1fr);gap:8px;bottom:150px}}
-.lv-scroll{position:absolute;inset:0;z-index:2;overflow-x:auto;overflow-y:hidden;scrollbar-width:none;cursor:grab;overscroll-behavior-x:contain}
-.lv-scroll::-webkit-scrollbar{display:none}
-.lv-scroll.dragging{cursor:grabbing}
-.lv-spacer{width:600%;height:1px}
-.lv-ui{position:absolute;left:0;right:0;bottom:clamp(34px,6vh,60px);z-index:3;display:flex;justify-content:center;align-items:center;gap:16px}
-.lv-ui .arr{display:inline-block;animation:nudge 1.3s ease-in-out infinite}
-@keyframes nudge{0%,100%{transform:translateX(0)}50%{transform:translateX(6px)}}
-.mq{overflow-x:auto;scrollbar-width:none;overscroll-behavior-x:contain;cursor:grab}
-.mq.dragging{cursor:grabbing}
-/* candle explorer */
-.cx{border-radius:26px;padding:18px;display:grid;grid-template-columns:minmax(0,220px) minmax(0,1fr);gap:18px 22px;align-items:start}
-.cx-chart{border-radius:18px;background:rgba(4,8,18,.6);border:1px solid var(--line);padding:6px}
-#cxSvg{display:block;width:100%;height:auto;touch-action:manipulation}
-#cxSvg .grid{stroke:rgba(150,205,255,.14);stroke-dasharray:4 4}
-#cxSvg .lead{stroke:rgba(150,205,255,.35)}
-#cxSvg .lab{fill:#DCEBFF;font:500 11.5px "Geist Mono",ui-monospace,monospace}
-#cxSvg .hit{fill:transparent;cursor:pointer}
-#cxSvg g.on{filter:drop-shadow(0 0 8px #5CDBFF)}
-.cx-sliders{display:grid;grid-template-columns:auto;gap:4px}
-.cx-sliders label{display:flex;justify-content:space-between;font-family:var(--mono);font-size:12px;letter-spacing:.12em;text-transform:uppercase;color:var(--dim);margin-top:8px}
-.cx-sliders output{color:var(--ice);font-variant-numeric:tabular-nums}
-.cx-sliders input{width:100%;height:30px;margin:0;accent-color:var(--ice);cursor:pointer}
-.cx-presets{display:flex;flex-wrap:wrap;gap:8px;margin-top:22px}
-.cx-presets button{font:inherit;font-size:14px;font-weight:500;color:var(--text);background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.18);border-radius:999px;padding:9px 14px;min-height:40px;cursor:pointer;-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px)}
-.cx-presets button:hover,.cx-presets button.on{border-color:var(--ice);color:var(--ice)}
-.cx-read{grid-column:1/-1;padding:16px 18px;border-radius:18px;background:rgba(4,8,18,.55);border:1px solid var(--line)}
-.cx-read b{display:block;font-size:20px;font-weight:500;color:var(--ice);margin-bottom:6px;letter-spacing:-.01em}
-.cx-read p{margin:0 0 8px;color:#D6E3F7;font-size:15px}
-.cx-read p b{display:inline;font-size:inherit;color:var(--text);margin:0}
-.cx-part{padding-top:10px;border-top:1px dashed rgba(150,205,255,.22);color:var(--dim)!important}
-.cx-note{grid-column:1/-1;margin:0;font-size:12.5px;color:var(--dim)}
-@media (max-width:560px){
-  .cx{grid-template-columns:118px minmax(0,1fr);gap:10px 12px;padding:12px;border-radius:22px}
-  .cx-chart{padding:2px;border-radius:14px}
-  #cxSvg .lab,#cxSvg .lead{display:none}
-  .cx-sliders label{margin-top:2px;font-size:11px}
-  .cx-sliders input{height:24px}
-  .cx-read{padding:11px 13px;border-radius:14px}
-  .cx-read b{font-size:16px;margin-bottom:4px}
-  .cx-read p{font-size:13.5px;line-height:1.45;margin-bottom:6px}
-  .cx-note{font-size:11.5px}
-  .cx-presets{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;margin:16px calc(var(--gut)*-1) 0;padding:0 var(--gut)}
-  .cx-presets::-webkit-scrollbar{display:none}
-  .cx-presets button{flex:0 0 auto;font-size:13px;padding:7px 12px;min-height:36px}
-  #quiz.sec{padding-top:72px;padding-bottom:40px}
-  #quiz h2{font-size:34px}
-  #quiz .copy p{margin-top:10px;font-size:15px}
-}
-/* the live site's bear assistant, placed for this page */
-.pa-launch{right:calc(max(10px,env(safe-area-inset-right)))}
-.pa-tip{display:none!important}
-.pa,.pa-launch{visibility:visible!important}
-@media (max-width:720px){.pa-launch{bottom:calc(76px + env(safe-area-inset-bottom))}}
-/* liquid glass */
-.glass{position:relative;background:linear-gradient(145deg,rgba(255,255,255,.14),rgba(255,255,255,.04) 55%,rgba(120,200,255,.07));border:1px solid rgba(255,255,255,.17);-webkit-backdrop-filter:blur(18px) saturate(170%);backdrop-filter:blur(18px) saturate(170%);box-shadow:inset 0 1px 0 rgba(255,255,255,.3),inset 0 -1px 0 rgba(255,255,255,.05),0 24px 60px rgba(0,0,0,.35)}
-.glass::before{content:"";position:absolute;inset:0;z-index:-1;border-radius:inherit;pointer-events:none;background:linear-gradient(115deg,transparent 38%,rgba(255,255,255,.13) 48%,transparent 58%);background-size:320% 100%;background-position:calc(100% - var(--sy,0)*300%) 0}
-.nav.glass{position:fixed}
-.feat.glass{border-color:rgba(92,219,255,.5);box-shadow:inset 0 1px 0 rgba(255,255,255,.3),0 0 60px rgba(92,219,255,.18)}
-.card.cur{border-color:rgba(92,219,255,.55);box-shadow:inset 0 1px 0 rgba(255,255,255,.35),0 0 70px rgba(92,219,255,.22),0 24px 60px rgba(0,0,0,.35)}
-.chip{border:1px solid rgba(255,255,255,.16);border-radius:999px;padding:6px 12px;background:rgba(255,255,255,.06);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px)}
-.swipe{position:absolute;left:0;right:0;bottom:clamp(22px,5vh,48px);display:flex;justify-content:center;align-items:center;gap:16px;z-index:2}
-.nav-b{display:grid;place-items:center;width:48px;height:48px;border-radius:50%;color:var(--text);cursor:pointer;padding:0}
-.nav-b:hover{color:var(--ice)}
-.sw-t{font-family:var(--mono);font-size:11px;letter-spacing:.2em;color:var(--dim)}
-#patterns .stage{touch-action:pan-y;cursor:grab}
-#patterns .stage.dragging{cursor:grabbing}
-#patterns .stage.dragging .card{transition:none}
-.ph em,.big em{background:linear-gradient(100deg,#5CDBFF 20%,#F2FCFF 45%,#5CDBFF 70%);background-size:220% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;animation:shine 5s ease-in-out infinite}
-@keyframes shine{0%,100%{background-position:100% 0}50%{background-position:0 0}}
-.stick{background:linear-gradient(145deg,rgba(140,230,255,.95),rgba(60,200,255,.92));border:1px solid rgba(255,255,255,.5);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px)}
-@media (prefers-reduced-motion:reduce){.ph em,.big em{animation:none}.hint svg{animation:none}.stick{transition:none}}
-</style>
+<link rel="stylesheet" href="candle.css">
+<link rel="stylesheet" href="ice.css">
+<link rel="stylesheet" href="dubai.css?sky=10">
 </head>
-<body>
-
-<nav class="nav glass" aria-label="Main">
-  <a class="brand" href="#top"><span class="cube" aria-hidden="true"></span>ICE&nbsp;UPDATE<span class="tag">PREVIEW</span></a>
-  <a class="pill" href="https://whatsapp.com/channel/0029VbE7s6hDuMRfollXDG0P">Join free</a>
+<body class="at-entry">
+<svg class="defs" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
+<symbol id="chev" viewBox="0 0 24 24"><path d="m9 5 7 7-7 7"/></symbol>
+<symbol id="bars" viewBox="0 0 24 24"><path d="M6 4v4m0 8v4m12-18v3m0 9v4M3 8h6v8H3zm12-3h6v9h-6z"/></symbol>
+<symbol id="game" viewBox="0 0 24 24"><path d="M8 6h8c3 0 4 1 5 5l1 6c.5 4-2.5 4-4 2l-3-3H9l-3 3c-2 2-5 2-4-2l1-6C4 7 5 6 8 6Z"/><path d="M6 11h4m-2-2v4m7-1h.2M18 10h.2"/></symbol>
+</svg>
+<header id="header">
+<nav class="bound">
+<a class="brand" href="#top"><img width="38" height="38" src="ice-cube.png" alt="">ICE UPDATE</a>
+<div id="links"><a href="#top" class="active">Home</a><a href="#patterns">Patterns</a><a href="#gold">Gold</a><a href="#levels-tour">Levels</a><a href="#lab">Candle lab</a><a href="#challenge">Challenge</a><a href="#tools">Tools</a></div>
+<a class="join-btn" href="#join">Socials</a>
+<button class="ask" aria-label="Ask Ice about trading" title="Ask Ice"><svg viewBox="0 0 24 24"><path d="M21 11a9 9 0 0 1-9 9q-2 0-4-1L3 21l1-5Q3 14 3 11a9 9 0 0 1 18 0Z"/><path d="M8 11h.1m3.9 0h.1m3.9 0h.1"/></svg></button><button class="menu ring" aria-controls="links" aria-expanded="false" aria-label="Toggle navigation"><svg viewBox="0 0 24 24"><path d="M4 8h16M4 16h16"/></svg></button>
 </nav>
-
-<div id="bg" aria-hidden="true"><div id="bgin">
-  <video data-clip="dubai1" src="dubai1.mp4" muted loop playsinline preload="auto" disablepictureinpicture tabindex="-1"></video>
-  <video data-clip="dubai2" src="dubai2.mp4" muted loop playsinline preload="none" disablepictureinpicture tabindex="-1"></video>
-  <video data-clip="lamboA" src="lamboA.mp4" muted loop playsinline preload="none" disablepictureinpicture tabindex="-1"></video>
-  <video data-clip="lamboB" src="lamboB.mp4" muted loop playsinline preload="none" disablepictureinpicture tabindex="-1"></video>
-  <video data-clip="lamboC" src="lamboC.mp4" muted loop playsinline preload="none" disablepictureinpicture tabindex="-1"></video>
-  <video data-clip="crystals" src="crystals.mp4" muted loop playsinline preload="none" disablepictureinpicture tabindex="-1"></video>
-  <video data-clip="gold" src="gold.mp4" muted loop playsinline preload="none" disablepictureinpicture tabindex="-1"></video>
-  <video data-clip="dubai3" src="dubai3.mp4" muted loop playsinline preload="none" disablepictureinpicture tabindex="-1"></video>
-  <video data-clip="dubai4" src="dubai4.mp4" muted loop playsinline preload="none" disablepictureinpicture tabindex="-1"></video>
-</div></div>
-<div id="dim" aria-hidden="true"></div>
+</header>
+<div id="journey" aria-hidden="true"></div>
 <main>
-<!-- 1. hero: the candle chart forms in a second; words and buttons are there at once (no ice cube, no long scroll) -->
-<section class="pin" id="top" style="height:100vh;height:100svh">
-  <div class="stage" id="hero">
+<section id="top" aria-label="Introduction">
+<span id="candles-talk" aria-hidden="true"></span>
+<div id="stage">
+<div class="opening" aria-hidden="true"><div id="bgin"><video data-film="dubai1" poster="stills/dubai1.webp" muted playsinline loop preload="none" disablepictureinpicture tabindex="-1" aria-hidden="true"></video><video hidden data-film="dubai2" poster="stills/dubai2.webp" muted playsinline loop preload="none" disablepictureinpicture tabindex="-1" aria-hidden="true"></video></div><div id="dim"></div></div>
     <canvas class="frost" id="frost" aria-hidden="true" style="display:none"></canvas>
     <div class="shade" aria-hidden="true"></div>
     <canvas id="field" aria-hidden="true"></canvas>
@@ -293,106 +49,78 @@ footer .risk{max-width:60ch}
       <span class="lbl" data-at="top">RSI 14 <b>58.4</b></span>
       <span class="lbl" data-at="first">SESSION <b>LONDON</b></span>
     </div>
-    <div class="hl">
-      <h1>Read the <em>market.</em></h1>
-      <p class="sub">Candles talk. Learn their language, free.</p>
-    </div>
-    <div class="hero-cta" id="heroCta">
-      <a class="btn" href="https://whatsapp.com/channel/0029VbE7s6hDuMRfollXDG0P">Start learning free <span aria-hidden="true">→</span></a>
-      <a class="ghost" href="https://t.me/iceupdate100">Or join on Telegram</a>
-    </div>
-    <div class="hint" id="hint" aria-hidden="true" style="display:none">Scroll<svg width="22" height="14" viewBox="0 0 22 14" fill="none" stroke="#5CDBFF" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M2 2l9 9 9-9"/></svg></div>
-  </div>
+    <h1 aria-label="Read the market. Candles talk. Learn their language." class="ph" data-a="0" data-b=".3">Read the <em>market.</em></h1>
+    <p class="hsub" aria-hidden="true">Candles talk. Learn their language, free.</p>
+<canvas id="dust" aria-hidden="true"></canvas>
+<nav class="entry-nav" aria-label="Introduction">
+  <a class="entry-brand" href="#top"><img src="ice-cube.png" alt="" width="24" height="24">ICE&nbsp;UPDATE<span class="tag">PREVIEW</span></a>
+  <a class="pill" target="_blank" rel="noopener noreferrer" href="https://whatsapp.com/channel/0029VbE7s6hDuMRfollXDG0P">Join free</a>
+</nav>
+<div id="arrival">
+<div class="actions"><a class="btn tg-primary" href="https://t.me/iceupdate100" target="_blank" rel="noopener noreferrer"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" stroke="none" d="M2 10.2 21 2.9c1.3-.5 1.9.2 1.6 1.6l-3.2 15.1c-.3 1.2-1 1.5-2 .9L12 16.4l-2.7 2.5c-.4.4-.6.6-1.1.6l.4-5.6L19 4.8 6.7 12.7 2 11.3c-1.1-.4-1.1-.7 0-1.1Z"/></svg>Join Telegram</a>
+<button class="outline" id="ignite"><svg width="24" height="24" viewBox="0 0 26 26" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round"><path d="M12 3v5m5-3-2 3m-6 2L5 7m3 6H2m7 3-4 4m7-3v6m3-7 3 4m-2-7h5M19 4h5m-2.5-2.5v5M21 20h4m-2-2v4"/><circle cx="12" cy="13" r="1" fill="currentColor"/></svg>Light up Dubai</button></div>
+</div>
+<a class="entry-join" target="_blank" rel="noopener noreferrer" href="https://whatsapp.com/channel/0029VbE7s6hDuMRfollXDG0P">Join free on WhatsApp</a>
+<div class="bound rail">
+<a class="scene-link" href="#patterns" aria-label="Lamborghini and pattern library"><img src="stills/lamboA.webp" alt=""><span>Lambo</span></a>
+<a href="#descent" class="scroll" id="continue"><b>Scroll to explore</b><span aria-hidden="true"></span></a>
+<a class="scene-link" href="#gold" aria-label="Gold lesson"><span>Gold</span><img src="stills/gold.webp" alt=""></a>
+</div>
+</div></section>
+<section id="descent"><div class="panorama dive"><video data-film="burj-dive" data-poster="stills/burj-dive.webp" muted playsinline loop preload="none" disablepictureinpicture tabindex="-1" aria-hidden="true"></video><div class="bound caption"><div class="eyebrow">Burj Khalifa · 828 m</div><h2>Straight <i>down.</i></h2></div></div></section>
+<section id="patterns">
+<div class="panorama lamboA"><video data-film="lamboA" data-poster="stills/lamboA.webp" muted playsinline loop preload="none" disablepictureinpicture tabindex="-1" aria-hidden="true"></video><div class="bound caption"><div class="eyebrow">Pattern library</div><h2>Spot the <i>pattern.</i></h2></div></div>
+<div class="bound details">
+<div class="heading"><p>Swipe through 20 patterns. Hide the names to test yourself.</p>
+<div class="stepper"><output id="count"></output><button class="ring back" aria-label="Previous patterns"><svg viewBox="0 0 24 24"><use href="#chev"/></svg></button><button class="ring forward" aria-label="Next patterns"><svg viewBox="0 0 24 24"><use href="#chev"/></svg></button></div></div>
+<div class="control-row"><div class="filters" aria-label="Filter by candle count"><button aria-pressed="true">All</button><button>Single</button><button>Double</button><button>Triple</button></div><button id="memory" class="outline" aria-pressed="false">Hide names</button></div>
+<div id="deck" tabindex="0" aria-label="Browse patterns"><article class="card" data-type="Single"><div class="art"><svg viewBox="0 0 120 220" width="120" height="220" aria-hidden="true"><line x1="60" y1="20" x2="60" y2="46" stroke="#3DFFB0" stroke-width="6" stroke-linecap="round"/><line x1="60" y1="86" x2="60" y2="206" stroke="#3DFFB0" stroke-width="6" stroke-linecap="round"/><rect x="36" y="46" width="48" height="40" rx="3" fill="#3DFFB0"/></svg></div><div><small>Single candle</small><h3>Hammer</h3><p>Long lower wick after a fall. Sellers pushed down, buyers pushed it back.</p></div></article>
+<article class="card" data-type="Single"><div class="art"><svg viewBox="0 0 120 220" width="120" height="220" aria-hidden="true"><line x1="60" y1="14" x2="60" y2="134" stroke="#FF6A86" stroke-width="6" stroke-linecap="round"/><line x1="60" y1="174" x2="60" y2="200" stroke="#FF6A86" stroke-width="6" stroke-linecap="round"/><rect x="36" y="134" width="48" height="40" rx="3" fill="#FF6A86"/></svg></div><div><small>Single candle</small><h3>Shooting star</h3><p>Long upper wick after a rise. Buyers pushed up, sellers pushed it back.</p></div></article>
+<article class="card" data-type="Single"><div class="art"><svg viewBox="0 0 120 220" width="120" height="220" aria-hidden="true"><line x1="60" y1="12" x2="60" y2="106" stroke="#D7E6FF" stroke-width="6" stroke-linecap="round"/><line x1="60" y1="112" x2="60" y2="208" stroke="#D7E6FF" stroke-width="6" stroke-linecap="round"/><rect x="28" y="106" width="64" height="8" rx="3" fill="#D7E6FF"/></svg></div><div><small>Single candle</small><h3>Doji</h3><p>Open and close almost equal. Buyers and sellers are tied.</p></div></article>
+<article class="card" data-type="Double"><div class="art"><svg viewBox="0 0 170 220" width="170" height="220" aria-hidden="true"><line x1="52" y1="60" x2="52" y2="76" stroke="#FF6A86" stroke-width="6" stroke-linecap="round"/><line x1="52" y1="146" x2="52" y2="164" stroke="#FF6A86" stroke-width="6" stroke-linecap="round"/><rect x="34" y="76" width="36" height="70" rx="3" fill="#FF6A86"/><line x1="112" y1="26" x2="112" y2="42" stroke="#3DFFB0" stroke-width="6" stroke-linecap="round"/><line x1="112" y1="182" x2="112" y2="200" stroke="#3DFFB0" stroke-width="6" stroke-linecap="round"/><rect x="86" y="42" width="52" height="140" rx="3" fill="#3DFFB0"/></svg></div><div><small>Double candles</small><h3>Bullish engulfing</h3><p>A big green body swallows the red one. Momentum flips to buyers.</p></div></article>
+<article class="card" data-type="Double"><div class="art"><svg viewBox="0 0 170 220" width="170" height="220" aria-hidden="true"><line x1="52" y1="60" x2="52" y2="76" stroke="#3DFFB0" stroke-width="6" stroke-linecap="round"/><line x1="52" y1="146" x2="52" y2="164" stroke="#3DFFB0" stroke-width="6" stroke-linecap="round"/><rect x="34" y="76" width="36" height="70" rx="3" fill="#3DFFB0"/><line x1="112" y1="26" x2="112" y2="42" stroke="#FF6A86" stroke-width="6" stroke-linecap="round"/><line x1="112" y1="182" x2="112" y2="200" stroke="#FF6A86" stroke-width="6" stroke-linecap="round"/><rect x="86" y="42" width="52" height="140" rx="3" fill="#FF6A86"/></svg></div><div><small>Double candles</small><h3>Bearish engulfing</h3><p>A big red body swallows the green one. Momentum flips to sellers.</p></div></article>
+<article class="card" data-type="Triple"><div class="art"><svg viewBox="0 0 200 220" width="200" height="220" aria-hidden="true"><line x1="42" y1="20" x2="42" y2="30" stroke="#FF6A86" stroke-width="6" stroke-linecap="round"/><line x1="42" y1="130" x2="42" y2="142" stroke="#FF6A86" stroke-width="6" stroke-linecap="round"/><rect x="24" y="30" width="36" height="100" rx="3" fill="#FF6A86"/><line x1="100" y1="154" x2="100" y2="168" stroke="#D7E6FF" stroke-width="6" stroke-linecap="round"/><line x1="100" y1="176" x2="100" y2="196" stroke="#D7E6FF" stroke-width="6" stroke-linecap="round"/><rect x="85" y="168" width="30" height="8" rx="3" fill="#D7E6FF"/><line x1="158" y1="36" x2="158" y2="46" stroke="#3DFFB0" stroke-width="6" stroke-linecap="round"/><line x1="158" y1="140" x2="158" y2="152" stroke="#3DFFB0" stroke-width="6" stroke-linecap="round"/><rect x="140" y="46" width="36" height="94" rx="3" fill="#3DFFB0"/></svg></div><div><small>Triple candles</small><h3>Morning star</h3><p>Big red, small pause, big green. A three-candle turn up.</p></div></article>
+<article class="card" data-type="Triple"><div class="art"><svg viewBox="0 0 200 220" width="200" height="220" aria-hidden="true"><line x1="42" y1="78" x2="42" y2="90" stroke="#3DFFB0" stroke-width="6" stroke-linecap="round"/><line x1="42" y1="190" x2="42" y2="200" stroke="#3DFFB0" stroke-width="6" stroke-linecap="round"/><rect x="24" y="90" width="36" height="100" rx="3" fill="#3DFFB0"/><line x1="100" y1="24" x2="100" y2="44" stroke="#D7E6FF" stroke-width="6" stroke-linecap="round"/><line x1="100" y1="52" x2="100" y2="66" stroke="#D7E6FF" stroke-width="6" stroke-linecap="round"/><rect x="85" y="44" width="30" height="8" rx="3" fill="#D7E6FF"/><line x1="158" y1="68" x2="158" y2="80" stroke="#FF6A86" stroke-width="6" stroke-linecap="round"/><line x1="158" y1="174" x2="158" y2="184" stroke="#FF6A86" stroke-width="6" stroke-linecap="round"/><rect x="140" y="80" width="36" height="94" rx="3" fill="#FF6A86"/></svg></div><div><small>Triple candles</small><h3>Evening star</h3><p>Big green, small pause, big red. A three-candle turn down.</p></div></article>
+<article class="card" data-type="Single"><div class="art"><svg viewBox="0 0 120 220" width="120" height="220" aria-hidden="true"><line x1="60" y1="46" x2="60" y2="206" stroke="#D7E6FF" stroke-width="6" stroke-linecap="round"/><rect x="28" y="40" width="64" height="8" rx="3" fill="#D7E6FF"/></svg></div><div><small>Single candle</small><h3>Dragonfly doji</h3><p>Long lower wick, no upper wick. Sellers pushed down, buyers pushed all the way back.</p></div></article>
+<article class="card" data-type="Single"><div class="art"><svg viewBox="0 0 120 220" width="120" height="220" aria-hidden="true"><line x1="60" y1="14" x2="60" y2="172" stroke="#D7E6FF" stroke-width="6" stroke-linecap="round"/><rect x="28" y="172" width="64" height="8" rx="3" fill="#D7E6FF"/></svg></div><div><small>Single candle</small><h3>Gravestone doji</h3><p>Long upper wick, no lower wick. Buyers pushed up, sellers pushed all the way back.</p></div></article>
+<article class="card" data-type="Single"><div class="art"><svg viewBox="0 0 120 220" width="120" height="220" aria-hidden="true"><line x1="60" y1="24" x2="60" y2="92" stroke="#3DFFB0" stroke-width="6" stroke-linecap="round"/><line x1="60" y1="130" x2="60" y2="196" stroke="#3DFFB0" stroke-width="6" stroke-linecap="round"/><rect x="38" y="92" width="44" height="38" rx="3" fill="#3DFFB0"/></svg></div><div><small>Single candle</small><h3>Spinning top</h3><p>Small body with wicks on both sides. Nobody won the session.</p></div></article>
+<article class="card" data-type="Single"><div class="art"><svg viewBox="0 0 120 220" width="120" height="220" aria-hidden="true"><line x1="60" y1="18" x2="60" y2="140" stroke="#3DFFB0" stroke-width="6" stroke-linecap="round"/><line x1="60" y1="180" x2="60" y2="190" stroke="#3DFFB0" stroke-width="6" stroke-linecap="round"/><rect x="36" y="140" width="48" height="40" rx="3" fill="#3DFFB0"/></svg></div><div><small>Single candle</small><h3>Inverted hammer</h3><p>Long upper wick after a fall. Buyers are starting to test higher prices.</p></div></article>
+<article class="card" data-type="Single"><div class="art"><svg viewBox="0 0 120 220" width="120" height="220" aria-hidden="true"><line x1="60" y1="34" x2="60" y2="44" stroke="#FF6A86" stroke-width="6" stroke-linecap="round"/><line x1="60" y1="84" x2="60" y2="206" stroke="#FF6A86" stroke-width="6" stroke-linecap="round"/><rect x="36" y="44" width="48" height="40" rx="3" fill="#FF6A86"/></svg></div><div><small>Single candle</small><h3>Hanging man</h3><p>Hammer shape after a rise. A warning that sellers may be waking up.</p></div></article>
+<article class="card" data-type="Single"><div class="art"><svg viewBox="0 0 120 220" width="120" height="220" aria-hidden="true"><rect x="34" y="20" width="52" height="180" rx="3" fill="#3DFFB0"/></svg></div><div><small>Single candle</small><h3>Bullish marubozu</h3><p>All body, no wicks. Buyers were in control from open to close.</p></div></article>
+<article class="card" data-type="Single"><div class="art"><svg viewBox="0 0 120 220" width="120" height="220" aria-hidden="true"><rect x="34" y="20" width="52" height="180" rx="3" fill="#FF6A86"/></svg></div><div><small>Single candle</small><h3>Bearish marubozu</h3><p>All body, no wicks. Sellers were in control from open to close.</p></div></article>
+<article class="card" data-type="Double"><div class="art"><svg viewBox="0 0 170 220" width="170" height="220" aria-hidden="true"><line x1="56" y1="18" x2="56" y2="30" stroke="#FF6A86" stroke-width="6" stroke-linecap="round"/><line x1="56" y1="190" x2="56" y2="202" stroke="#FF6A86" stroke-width="6" stroke-linecap="round"/><rect x="30" y="30" width="52" height="160" rx="3" fill="#FF6A86"/><line x1="118" y1="80" x2="118" y2="92" stroke="#3DFFB0" stroke-width="6" stroke-linecap="round"/><line x1="118" y1="130" x2="118" y2="142" stroke="#3DFFB0" stroke-width="6" stroke-linecap="round"/><rect x="103" y="92" width="30" height="38" rx="3" fill="#3DFFB0"/></svg></div><div><small>Double candles</small><h3>Bullish harami</h3><p>A small green body inside a big red one. Selling is losing steam.</p></div></article>
+<article class="card" data-type="Double"><div class="art"><svg viewBox="0 0 170 220" width="170" height="220" aria-hidden="true"><line x1="56" y1="18" x2="56" y2="30" stroke="#3DFFB0" stroke-width="6" stroke-linecap="round"/><line x1="56" y1="190" x2="56" y2="202" stroke="#3DFFB0" stroke-width="6" stroke-linecap="round"/><rect x="30" y="30" width="52" height="160" rx="3" fill="#3DFFB0"/><line x1="118" y1="80" x2="118" y2="92" stroke="#FF6A86" stroke-width="6" stroke-linecap="round"/><line x1="118" y1="130" x2="118" y2="142" stroke="#FF6A86" stroke-width="6" stroke-linecap="round"/><rect x="103" y="92" width="30" height="38" rx="3" fill="#FF6A86"/></svg></div><div><small>Double candles</small><h3>Bearish harami</h3><p>A small red body inside a big green one. Buying is losing steam.</p></div></article>
+<article class="card" data-type="Double"><div class="art"><svg viewBox="0 0 170 220" width="170" height="220" aria-hidden="true"><line x1="56" y1="40" x2="56" y2="50" stroke="#FF6A86" stroke-width="6" stroke-linecap="round"/><line x1="56" y1="150" x2="56" y2="196" stroke="#FF6A86" stroke-width="6" stroke-linecap="round"/><rect x="36" y="50" width="40" height="100" rx="3" fill="#FF6A86"/><line x1="114" y1="48" x2="114" y2="60" stroke="#3DFFB0" stroke-width="6" stroke-linecap="round"/><line x1="114" y1="150" x2="114" y2="196" stroke="#3DFFB0" stroke-width="6" stroke-linecap="round"/><rect x="94" y="60" width="40" height="90" rx="3" fill="#3DFFB0"/></svg></div><div><small>Double candles</small><h3>Tweezer bottom</h3><p>Two candles with the same low. Price tested a floor twice and held.</p></div></article>
+<article class="card" data-type="Double"><div class="art"><svg viewBox="0 0 170 220" width="170" height="220" aria-hidden="true"><line x1="56" y1="24" x2="56" y2="70" stroke="#3DFFB0" stroke-width="6" stroke-linecap="round"/><line x1="56" y1="170" x2="56" y2="180" stroke="#3DFFB0" stroke-width="6" stroke-linecap="round"/><rect x="36" y="70" width="40" height="100" rx="3" fill="#3DFFB0"/><line x1="114" y1="24" x2="114" y2="70" stroke="#FF6A86" stroke-width="6" stroke-linecap="round"/><line x1="114" y1="170" x2="114" y2="182" stroke="#FF6A86" stroke-width="6" stroke-linecap="round"/><rect x="94" y="70" width="40" height="100" rx="3" fill="#FF6A86"/></svg></div><div><small>Double candles</small><h3>Tweezer top</h3><p>Two candles with the same high. Price tested a ceiling twice and failed.</p></div></article>
+<article class="card" data-type="Triple"><div class="art"><svg viewBox="0 0 200 220" width="200" height="220" aria-hidden="true"><line x1="42" y1="130" x2="42" y2="140" stroke="#3DFFB0" stroke-width="6" stroke-linecap="round"/><line x1="42" y1="196" x2="42" y2="206" stroke="#3DFFB0" stroke-width="6" stroke-linecap="round"/><rect x="25" y="140" width="34" height="56" rx="3" fill="#3DFFB0"/><line x1="100" y1="82" x2="100" y2="92" stroke="#3DFFB0" stroke-width="6" stroke-linecap="round"/><line x1="100" y1="156" x2="100" y2="166" stroke="#3DFFB0" stroke-width="6" stroke-linecap="round"/><rect x="83" y="92" width="34" height="64" rx="3" fill="#3DFFB0"/><line x1="158" y1="24" x2="158" y2="36" stroke="#3DFFB0" stroke-width="6" stroke-linecap="round"/><line x1="158" y1="108" x2="158" y2="118" stroke="#3DFFB0" stroke-width="6" stroke-linecap="round"/><rect x="141" y="36" width="34" height="72" rx="3" fill="#3DFFB0"/></svg></div><div><small>Triple candles</small><h3>Three white soldiers</h3><p>Three strong green candles, each closing higher. Steady buying.</p></div></article>
+<article class="card" data-type="Triple"><div class="art"><svg viewBox="0 0 200 220" width="200" height="220" aria-hidden="true"><line x1="42" y1="14" x2="42" y2="24" stroke="#FF6A86" stroke-width="6" stroke-linecap="round"/><line x1="42" y1="80" x2="42" y2="90" stroke="#FF6A86" stroke-width="6" stroke-linecap="round"/><rect x="25" y="24" width="34" height="56" rx="3" fill="#FF6A86"/><line x1="100" y1="54" x2="100" y2="64" stroke="#FF6A86" stroke-width="6" stroke-linecap="round"/><line x1="100" y1="128" x2="100" y2="138" stroke="#FF6A86" stroke-width="6" stroke-linecap="round"/><rect x="83" y="64" width="34" height="64" rx="3" fill="#FF6A86"/><line x1="158" y1="102" x2="158" y2="112" stroke="#FF6A86" stroke-width="6" stroke-linecap="round"/><line x1="158" y1="184" x2="158" y2="196" stroke="#FF6A86" stroke-width="6" stroke-linecap="round"/><rect x="141" y="112" width="34" height="72" rx="3" fill="#FF6A86"/></svg></div><div><small>Triple candles</small><h3>Three black crows</h3><p>Three strong red candles, each closing lower. Steady selling.</p></div></article></div>
+</div></section>
+<section id="gold">
+<div class="panorama gold"><video data-film="gold" data-poster="stills/gold.webp" muted playsinline loop preload="none" disablepictureinpicture tabindex="-1" aria-hidden="true"></video><div class="bound caption"><div class="eyebrow">Gold · XAU/USD</div><h2>Read the <i>market.</i></h2></div></div>
 </section>
+<section id="history-tour">
+<div class="panorama dubai2"><video data-film="dubai2" data-poster="stills/dubai2.webp" muted playsinline loop preload="none" disablepictureinpicture tabindex="-1" aria-hidden="true"></video><div class="bound caption"><div class="eyebrow">7 January 2025 · XAU/USD</div><h2>Candles <i>talk.</i></h2></div></div>
+<div class="bound lesson-split">
+<div><p>Each candle captures five minutes of gold trading. Slide across the chart to see the open, high, low and close. Cyan closed higher. Pink closed lower.</p>
+<a class="quick-play ghost" href="#challenge"><svg viewBox="0 0 24 24"><use href="#game"/></svg>Try the challenge</a></div>
+<div id="inspect"><canvas id="points" aria-hidden="true"></canvas><input type="range" id="probe" min="0" max="14" value="10" aria-label="Inspect historical gold candles"><output for="probe" id="ohlc"></output></div>
+</div></section>
+<section id="levels-tour" aria-label="Support and resistance">
+<div class="panorama crystals"><video data-film="crystals" data-poster="stills/crystals.webp" muted playsinline loop preload="none" disablepictureinpicture tabindex="-1" aria-hidden="true"></video><div class="bound caption"><div class="eyebrow">Support & resistance</div><h2>Find the <i>levels.</i></h2></div></div>
+<div class="level-stage"><div class="bound">
+<div class="eyebrow">Gold · XAU/USD</div>
+<h2 id="level-title">Find the <i>floor.</i></h2>
+<div id="trace"><svg id="history" role="img" aria-label="Historical gold prices on 7 March 2025" preserveAspectRatio="none"></svg><div id="upper"></div><div id="lower"></div></div>
+<div class="level-foot"><div class="filters"><button aria-pressed="true">Support</button><button>Resistance</button><button>Both</button></div>
+<p id="lesson"></p></div><small>Historical five-minute candles · 7 March 2025 · XAU/USD</small>
+</div></div></section>
 
-<!-- 2. scroll sideways through the candles -->
-<section class="hs" id="patterns">
-  <div class="hs-head">
-    <div><p class="num">01 / SPOT THE PATTERN</p><h2>Every candle tells you <em class="ic">something.</em></h2></div>
-    <span class="count chip" id="count">01 / 20</span>
-  </div>
-  <div class="hs-track" id="track">
-      <article class="card glass"><div class="art"><svg viewBox="0 0 120 220" width="120" height="220" aria-hidden="true"><line x1="60" y1="12" x2="60" y2="106" stroke="#D7E6FF" stroke-width="6" stroke-linecap="round"/><line x1="60" y1="112" x2="60" y2="208" stroke="#D7E6FF" stroke-width="6" stroke-linecap="round"/><rect x="28" y="106" width="64" height="8" rx="3" fill="#D7E6FF"/></svg></div><div><h3>Doji</h3><p>Open and close almost equal. Buyers and sellers are tied.</p></div></article>
-      <article class="card glass"><div class="art"><svg viewBox="0 0 120 220" width="120" height="220" aria-hidden="true"><line x1="60" y1="46" x2="60" y2="206" stroke="#D7E6FF" stroke-width="6" stroke-linecap="round"/><rect x="28" y="40" width="64" height="8" rx="3" fill="#D7E6FF"/></svg></div><div><h3>Dragonfly doji</h3><p>Long lower wick, no upper wick. Sellers pushed down, buyers pushed all the way back.</p></div></article>
-      <article class="card glass"><div class="art"><svg viewBox="0 0 120 220" width="120" height="220" aria-hidden="true"><line x1="60" y1="14" x2="60" y2="172" stroke="#D7E6FF" stroke-width="6" stroke-linecap="round"/><rect x="28" y="172" width="64" height="8" rx="3" fill="#D7E6FF"/></svg></div><div><h3>Gravestone doji</h3><p>Long upper wick, no lower wick. Buyers pushed up, sellers pushed all the way back.</p></div></article>
-      <article class="card glass"><div class="art"><svg viewBox="0 0 120 220" width="120" height="220" aria-hidden="true"><line x1="60" y1="24" x2="60" y2="92" stroke="#3DFFB0" stroke-width="6" stroke-linecap="round"/><line x1="60" y1="130" x2="60" y2="196" stroke="#3DFFB0" stroke-width="6" stroke-linecap="round"/><rect x="38" y="92" width="44" height="38" rx="3" fill="#3DFFB0"/></svg></div><div><h3>Spinning top</h3><p>Small body with wicks on both sides. Nobody won the session.</p></div></article>
-      <article class="card glass"><div class="art"><svg viewBox="0 0 120 220" width="120" height="220" aria-hidden="true"><line x1="60" y1="20" x2="60" y2="46" stroke="#3DFFB0" stroke-width="6" stroke-linecap="round"/><line x1="60" y1="86" x2="60" y2="206" stroke="#3DFFB0" stroke-width="6" stroke-linecap="round"/><rect x="36" y="46" width="48" height="40" rx="3" fill="#3DFFB0"/></svg></div><div><h3>Hammer</h3><p>Long lower wick after a fall. Sellers pushed down, buyers pushed it back.</p></div></article>
-      <article class="card glass"><div class="art"><svg viewBox="0 0 120 220" width="120" height="220" aria-hidden="true"><line x1="60" y1="18" x2="60" y2="140" stroke="#3DFFB0" stroke-width="6" stroke-linecap="round"/><line x1="60" y1="180" x2="60" y2="190" stroke="#3DFFB0" stroke-width="6" stroke-linecap="round"/><rect x="36" y="140" width="48" height="40" rx="3" fill="#3DFFB0"/></svg></div><div><h3>Inverted hammer</h3><p>Long upper wick after a fall. Buyers are starting to test higher prices.</p></div></article>
-      <article class="card glass"><div class="art"><svg viewBox="0 0 120 220" width="120" height="220" aria-hidden="true"><line x1="60" y1="34" x2="60" y2="44" stroke="#FF6A86" stroke-width="6" stroke-linecap="round"/><line x1="60" y1="84" x2="60" y2="206" stroke="#FF6A86" stroke-width="6" stroke-linecap="round"/><rect x="36" y="44" width="48" height="40" rx="3" fill="#FF6A86"/></svg></div><div><h3>Hanging man</h3><p>Hammer shape after a rise. A warning that sellers may be waking up.</p></div></article>
-      <article class="card glass"><div class="art"><svg viewBox="0 0 120 220" width="120" height="220" aria-hidden="true"><line x1="60" y1="14" x2="60" y2="134" stroke="#FF6A86" stroke-width="6" stroke-linecap="round"/><line x1="60" y1="174" x2="60" y2="200" stroke="#FF6A86" stroke-width="6" stroke-linecap="round"/><rect x="36" y="134" width="48" height="40" rx="3" fill="#FF6A86"/></svg></div><div><h3>Shooting star</h3><p>Long upper wick after a rise. Buyers pushed up, sellers pushed it back.</p></div></article>
-      <article class="card glass"><div class="art"><svg viewBox="0 0 120 220" width="120" height="220" aria-hidden="true"><rect x="34" y="20" width="52" height="180" rx="3" fill="#3DFFB0"/></svg></div><div><h3>Bullish marubozu</h3><p>All body, no wicks. Buyers were in control from open to close.</p></div></article>
-      <article class="card glass"><div class="art"><svg viewBox="0 0 120 220" width="120" height="220" aria-hidden="true"><rect x="34" y="20" width="52" height="180" rx="3" fill="#FF6A86"/></svg></div><div><h3>Bearish marubozu</h3><p>All body, no wicks. Sellers were in control from open to close.</p></div></article>
-      <article class="card glass"><div class="art"><svg viewBox="0 0 170 220" width="170" height="220" aria-hidden="true"><line x1="52" y1="60" x2="52" y2="76" stroke="#FF6A86" stroke-width="6" stroke-linecap="round"/><line x1="52" y1="146" x2="52" y2="164" stroke="#FF6A86" stroke-width="6" stroke-linecap="round"/><rect x="34" y="76" width="36" height="70" rx="3" fill="#FF6A86"/><line x1="112" y1="26" x2="112" y2="42" stroke="#3DFFB0" stroke-width="6" stroke-linecap="round"/><line x1="112" y1="182" x2="112" y2="200" stroke="#3DFFB0" stroke-width="6" stroke-linecap="round"/><rect x="86" y="42" width="52" height="140" rx="3" fill="#3DFFB0"/></svg></div><div><h3>Bullish engulfing</h3><p>A big green body swallows the red one. Momentum flips to buyers.</p></div></article>
-      <article class="card glass"><div class="art"><svg viewBox="0 0 170 220" width="170" height="220" aria-hidden="true"><line x1="52" y1="60" x2="52" y2="76" stroke="#3DFFB0" stroke-width="6" stroke-linecap="round"/><line x1="52" y1="146" x2="52" y2="164" stroke="#3DFFB0" stroke-width="6" stroke-linecap="round"/><rect x="34" y="76" width="36" height="70" rx="3" fill="#3DFFB0"/><line x1="112" y1="26" x2="112" y2="42" stroke="#FF6A86" stroke-width="6" stroke-linecap="round"/><line x1="112" y1="182" x2="112" y2="200" stroke="#FF6A86" stroke-width="6" stroke-linecap="round"/><rect x="86" y="42" width="52" height="140" rx="3" fill="#FF6A86"/></svg></div><div><h3>Bearish engulfing</h3><p>A big red body swallows the green one. Momentum flips to sellers.</p></div></article>
-      <article class="card glass"><div class="art"><svg viewBox="0 0 170 220" width="170" height="220" aria-hidden="true"><line x1="56" y1="18" x2="56" y2="30" stroke="#FF6A86" stroke-width="6" stroke-linecap="round"/><line x1="56" y1="190" x2="56" y2="202" stroke="#FF6A86" stroke-width="6" stroke-linecap="round"/><rect x="30" y="30" width="52" height="160" rx="3" fill="#FF6A86"/><line x1="118" y1="80" x2="118" y2="92" stroke="#3DFFB0" stroke-width="6" stroke-linecap="round"/><line x1="118" y1="130" x2="118" y2="142" stroke="#3DFFB0" stroke-width="6" stroke-linecap="round"/><rect x="103" y="92" width="30" height="38" rx="3" fill="#3DFFB0"/></svg></div><div><h3>Bullish harami</h3><p>A small green body inside a big red one. Selling is losing steam.</p></div></article>
-      <article class="card glass"><div class="art"><svg viewBox="0 0 170 220" width="170" height="220" aria-hidden="true"><line x1="56" y1="18" x2="56" y2="30" stroke="#3DFFB0" stroke-width="6" stroke-linecap="round"/><line x1="56" y1="190" x2="56" y2="202" stroke="#3DFFB0" stroke-width="6" stroke-linecap="round"/><rect x="30" y="30" width="52" height="160" rx="3" fill="#3DFFB0"/><line x1="118" y1="80" x2="118" y2="92" stroke="#FF6A86" stroke-width="6" stroke-linecap="round"/><line x1="118" y1="130" x2="118" y2="142" stroke="#FF6A86" stroke-width="6" stroke-linecap="round"/><rect x="103" y="92" width="30" height="38" rx="3" fill="#FF6A86"/></svg></div><div><h3>Bearish harami</h3><p>A small red body inside a big green one. Buying is losing steam.</p></div></article>
-      <article class="card glass"><div class="art"><svg viewBox="0 0 170 220" width="170" height="220" aria-hidden="true"><line x1="56" y1="40" x2="56" y2="50" stroke="#FF6A86" stroke-width="6" stroke-linecap="round"/><line x1="56" y1="150" x2="56" y2="196" stroke="#FF6A86" stroke-width="6" stroke-linecap="round"/><rect x="36" y="50" width="40" height="100" rx="3" fill="#FF6A86"/><line x1="114" y1="48" x2="114" y2="60" stroke="#3DFFB0" stroke-width="6" stroke-linecap="round"/><line x1="114" y1="150" x2="114" y2="196" stroke="#3DFFB0" stroke-width="6" stroke-linecap="round"/><rect x="94" y="60" width="40" height="90" rx="3" fill="#3DFFB0"/></svg></div><div><h3>Tweezer bottom</h3><p>Two candles with the same low. Price tested a floor twice and held.</p></div></article>
-      <article class="card glass"><div class="art"><svg viewBox="0 0 170 220" width="170" height="220" aria-hidden="true"><line x1="56" y1="24" x2="56" y2="70" stroke="#3DFFB0" stroke-width="6" stroke-linecap="round"/><line x1="56" y1="170" x2="56" y2="180" stroke="#3DFFB0" stroke-width="6" stroke-linecap="round"/><rect x="36" y="70" width="40" height="100" rx="3" fill="#3DFFB0"/><line x1="114" y1="24" x2="114" y2="70" stroke="#FF6A86" stroke-width="6" stroke-linecap="round"/><line x1="114" y1="170" x2="114" y2="182" stroke="#FF6A86" stroke-width="6" stroke-linecap="round"/><rect x="94" y="70" width="40" height="100" rx="3" fill="#FF6A86"/></svg></div><div><h3>Tweezer top</h3><p>Two candles with the same high. Price tested a ceiling twice and failed.</p></div></article>
-      <article class="card glass"><div class="art"><svg viewBox="0 0 200 220" width="200" height="220" aria-hidden="true"><line x1="42" y1="20" x2="42" y2="30" stroke="#FF6A86" stroke-width="6" stroke-linecap="round"/><line x1="42" y1="130" x2="42" y2="142" stroke="#FF6A86" stroke-width="6" stroke-linecap="round"/><rect x="24" y="30" width="36" height="100" rx="3" fill="#FF6A86"/><line x1="100" y1="154" x2="100" y2="168" stroke="#D7E6FF" stroke-width="6" stroke-linecap="round"/><line x1="100" y1="176" x2="100" y2="196" stroke="#D7E6FF" stroke-width="6" stroke-linecap="round"/><rect x="85" y="168" width="30" height="8" rx="3" fill="#D7E6FF"/><line x1="158" y1="36" x2="158" y2="46" stroke="#3DFFB0" stroke-width="6" stroke-linecap="round"/><line x1="158" y1="140" x2="158" y2="152" stroke="#3DFFB0" stroke-width="6" stroke-linecap="round"/><rect x="140" y="46" width="36" height="94" rx="3" fill="#3DFFB0"/></svg></div><div><h3>Morning star</h3><p>Big red, small pause, big green. A three-candle turn up.</p></div></article>
-      <article class="card glass"><div class="art"><svg viewBox="0 0 200 220" width="200" height="220" aria-hidden="true"><line x1="42" y1="78" x2="42" y2="90" stroke="#3DFFB0" stroke-width="6" stroke-linecap="round"/><line x1="42" y1="190" x2="42" y2="200" stroke="#3DFFB0" stroke-width="6" stroke-linecap="round"/><rect x="24" y="90" width="36" height="100" rx="3" fill="#3DFFB0"/><line x1="100" y1="24" x2="100" y2="44" stroke="#D7E6FF" stroke-width="6" stroke-linecap="round"/><line x1="100" y1="52" x2="100" y2="66" stroke="#D7E6FF" stroke-width="6" stroke-linecap="round"/><rect x="85" y="44" width="30" height="8" rx="3" fill="#D7E6FF"/><line x1="158" y1="68" x2="158" y2="80" stroke="#FF6A86" stroke-width="6" stroke-linecap="round"/><line x1="158" y1="174" x2="158" y2="184" stroke="#FF6A86" stroke-width="6" stroke-linecap="round"/><rect x="140" y="80" width="36" height="94" rx="3" fill="#FF6A86"/></svg></div><div><h3>Evening star</h3><p>Big green, small pause, big red. A three-candle turn down.</p></div></article>
-      <article class="card glass"><div class="art"><svg viewBox="0 0 200 220" width="200" height="220" aria-hidden="true"><line x1="42" y1="130" x2="42" y2="140" stroke="#3DFFB0" stroke-width="6" stroke-linecap="round"/><line x1="42" y1="196" x2="42" y2="206" stroke="#3DFFB0" stroke-width="6" stroke-linecap="round"/><rect x="25" y="140" width="34" height="56" rx="3" fill="#3DFFB0"/><line x1="100" y1="82" x2="100" y2="92" stroke="#3DFFB0" stroke-width="6" stroke-linecap="round"/><line x1="100" y1="156" x2="100" y2="166" stroke="#3DFFB0" stroke-width="6" stroke-linecap="round"/><rect x="83" y="92" width="34" height="64" rx="3" fill="#3DFFB0"/><line x1="158" y1="24" x2="158" y2="36" stroke="#3DFFB0" stroke-width="6" stroke-linecap="round"/><line x1="158" y1="108" x2="158" y2="118" stroke="#3DFFB0" stroke-width="6" stroke-linecap="round"/><rect x="141" y="36" width="34" height="72" rx="3" fill="#3DFFB0"/></svg></div><div><h3>Three white soldiers</h3><p>Three strong green candles, each closing higher. Steady buying.</p></div></article>
-      <article class="card glass"><div class="art"><svg viewBox="0 0 200 220" width="200" height="220" aria-hidden="true"><line x1="42" y1="14" x2="42" y2="24" stroke="#FF6A86" stroke-width="6" stroke-linecap="round"/><line x1="42" y1="80" x2="42" y2="90" stroke="#FF6A86" stroke-width="6" stroke-linecap="round"/><rect x="25" y="24" width="34" height="56" rx="3" fill="#FF6A86"/><line x1="100" y1="54" x2="100" y2="64" stroke="#FF6A86" stroke-width="6" stroke-linecap="round"/><line x1="100" y1="128" x2="100" y2="138" stroke="#FF6A86" stroke-width="6" stroke-linecap="round"/><rect x="83" y="64" width="34" height="64" rx="3" fill="#FF6A86"/><line x1="158" y1="102" x2="158" y2="112" stroke="#FF6A86" stroke-width="6" stroke-linecap="round"/><line x1="158" y1="184" x2="158" y2="196" stroke="#FF6A86" stroke-width="6" stroke-linecap="round"/><rect x="141" y="112" width="34" height="72" rx="3" fill="#FF6A86"/></svg></div><div><h3>Three black crows</h3><p>Three strong red candles, each closing lower. Steady selling.</p></div></article>
-  </div>
-  <div class="swipe">
-    <button class="nav-b glass" id="prevC" type="button" aria-label="Previous candle"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button>
-    <span class="sw-t">SWIPE TO BROWSE</span>
-    <button class="nav-b glass" id="nextC" type="button" aria-label="Next candle"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button>
-  </div>
-</section>
-
-<!-- 3. the chart plays as you scroll -->
-<section class="lvx" id="levels-sec">
-  <canvas id="levels" role="img" aria-label="Chart you can swipe: price bouncing between support and resistance"></canvas>
-  <div class="lv-copy">
-    <p class="num">02 / KNOW YOUR LEVELS</p>
-    <p class="lv-line" data-a="0" data-b=".36">Support is the <em style="font-style:normal;color:var(--mint)">floor.</em></p>
-    <p class="lv-line" data-a=".38" data-b=".7">Resistance is the <em style="font-style:normal;color:var(--rose)">ceiling.</em></p>
-    <p class="lv-line" data-a=".72" data-b="1.01">Price <em style="font-style:normal;color:var(--ice)">remembers</em> both.</p>
-  </div>
-  <div class="lv-key">
-    <div class="key glass" id="keyS"><i style="background:var(--mint)"></i><div><b>Support <span>· the floor</span></b><small>Price fell to this level and bounced back up <em id="tS">0 times</em></small></div></div>
-    <div class="key glass" id="keyR"><i style="background:var(--rose)"></i><div><b>Resistance <span>· the ceiling</span></b><small>Price rose to this level and was pushed back down <em id="tR">0 times</em></small></div></div>
-  </div>
-  <div class="lv-scroll" id="lvScroll"><div class="lv-spacer"></div></div>
-  <div class="lv-ui">
-    <button class="nav-b glass" id="prevL" type="button" aria-label="Move the chart back"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button>
-    <span class="sw-t" id="lvHint">SWIPE THE CHART <span class="arr">→</span></span>
-    <button class="nav-b glass" id="nextL" type="button" aria-label="Move the chart forward"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button>
-  </div>
-</section>
-
-<!-- brokers and platforms -->
-<section class="sec" id="brokers">
-  <div style="max-width:1180px;margin:0 auto">
-    <p class="num">03 / WHERE WE TRADE</p>
-    <h2>Brokers and <em class="ic">platforms</em> we use in class.</h2>
-    <p class="sw-t" style="margin:22px 0 0">ROLLING · TOUCH TO PAUSE · SWIPE TO BROWSE</p>
-    <div class="marq">
-      <div class="mq" id="mqA"><div class="row" id="rowA">
-        <a class="logo" href="https://account.alchemymarkets.com/register?brd=1&amp;sidc=D037F675-FE13-4D23-9264-D6F46D9039B4"><img src="logos/alchemy-markets.png" alt="Alchemy Markets"></a>
-        <a class="logo" href="https://one.toexness.com/a/u7ri74yyki"><img src="logos/exness.png" alt="Exness"></a>
-        <a class="logo" href="https://trade.ambitiousfincorp.com/register?refcode=R3142067"><img src="logos/ambitious-fincorp.png" alt="Ambitious Fincorp"></a>
-        <a class="logo" href="https://portal.cptmarkets.com/user/register?inviteid=jTc85GWUB-MT4&amp;inviteType=1"><img src="logos/cpt-markets.png" alt="CPT Markets"></a>
-        <a class="logo" href="https://client.mhmarkets-asia.com/signup?partnerCode=A4CFMDIG"><img src="logos/mh-markets.png" alt="MH Markets"></a>
-      </div></div>
-      <div class="mq" id="mqB"><div class="row" id="rowB">
-        <span class="logo plat"><img src="logos/mt5-logo.png" alt=""><span>MetaTrader 5</span></span>
-        <span class="logo plat"><img src="logos/tradingview-logo.png" alt=""><span>TradingView</span></span>
-        <span class="logo plat"><img src="logos/mt5-logo.png" alt=""><span>MetaTrader 5</span></span>
-        <span class="logo plat"><img src="logos/tradingview-logo.png" alt=""><span>TradingView</span></span>
-      </div></div>
-    </div>
-    <p class="fine">Partner links. Check that a broker is regulated where you live before opening an account. Trading involves risk of loss.</p>
-  </div>
-</section>
-
-<!-- 4. try it -->
-<section class="sec" id="quiz">
-  <div class="wrap cx-wrap">
-    <div class="copy">
-      <p class="num">04 / BUILD A CANDLE</p>
-      <h2>Build a candle. Understand the <em class="ic">story.</em></h2>
-      <p>Move the sliders and watch the candle change. Tap the body or a wick to see what it means.</p>
+<section id="lab">
+<div class="panorama jet"><video data-film="jet" data-poster="stills/jet.webp" muted playsinline loop preload="none" disablepictureinpicture tabindex="-1" aria-hidden="true"></video><div class="bound caption"><div class="eyebrow">Candle lab</div><h2>Build a <i>candle.</i></h2></div></div>
+<div class="bound details"><div class="wrap cx-wrap">
+<div class="copy"><div class="eyebrow">Try it yourself</div>
+<h2>Who took <i>control?</i></h2>
+<p>Choose a shape or move the sliders. See how the battle between buyers and sellers changes the candle.</p>
       <div class="cx-presets" id="cxPresets" aria-label="Example candles"></div>
     </div>
     <div class="cx glass">
@@ -413,507 +141,46 @@ footer .risk{max-width:60ch}
       <p class="cx-note">Education only. One candle never guarantees what happens next.</p>
     </div>
   </div>
-</section>
+</div></section>
+<section id="challenge">
+<div class="panorama lamboC"><video data-film="lamboC" data-poster="stills/lamboC.webp" muted playsinline loop preload="none" disablepictureinpicture tabindex="-1" aria-hidden="true"></video><div class="bound caption"><div class="eyebrow">Five-round challenge</div><h2>Call the next <i>candle.</i></h2></div></div>
+<div class="bound details game-details">
+<p>Study the last 30 candles. Will the next one close above or below its own open?</p>
+<div class="arena glass">
+<div class="game-head"><h3 id="symbol"></h3><span id="round"></span></div>
+<div class="chart"><svg id="plot" role="img" aria-label="Historical five-minute candles"></svg><output id="price"></output></div>
+<div class="game-foot"><div><strong id="prompt" aria-live="polite"></strong><div id="date"></div></div><div id="options"><button class="up">Higher</button><button class="down">Lower</button><button class="btn" id="next" hidden>Next round</button></div></div>
+</div>
+<details id="levels"><summary>How do I spot support and resistance?</summary><p>Look for a price area where a fall has repeatedly stalled. That’s possible support. A level where rallies stall can act as resistance. Turn on the guides to mark the lowest low and highest high of the 30 visible candles. Look for repeated tests near those lines. Either level can break.</p><button class="outline" id="guides" aria-pressed="false">Show guides</button></details>
+<p class="fine">Dukascopy historical five-minute bid prices · January–September 2025. Practice only. One candle never guarantees the next move.</p>
+</div></section>
+<section id="tools">
+<div class="panorama dubai3"><video data-film="dubai3" data-poster="stills/dubai3.webp" muted playsinline loop preload="none" disablepictureinpicture tabindex="-1" aria-hidden="true"></video><div class="bound caption"><div class="eyebrow">In the classroom</div><h2>Brokers &amp; <i>platforms.</i></h2></div></div>
+<div class="bound details">
+<div class="row" id="rowA">
+        <a class="logo" href="https://account.alchemymarkets.com/register?brd=1&amp;sidc=D037F675-FE13-4D23-9264-D6F46D9039B4"><img src="logos/alchemy-markets.png" alt="Alchemy Markets"></a>
+        <a class="logo" href="https://one.toexness.com/a/u7ri74yyki"><img src="logos/exness.png" alt="Exness"></a>
+        <a class="logo" href="https://trade.ambitiousfincorp.com/register?refcode=R3142067"><img src="logos/ambitious-fincorp.png" alt="Ambitious Fincorp"></a>
+        <a class="logo" href="https://portal.cptmarkets.com/user/register?inviteid=jTc85GWUB-MT4&amp;inviteType=1"><img src="logos/cpt-markets.png" alt="CPT Markets"></a>
+        <a class="logo" href="https://client.mhmarkets-asia.com/signup?partnerCode=A4CFMDIG"><img src="logos/mh-markets.png" alt="MH Markets"></a>
 
-
-<!-- 4b. call the next candle: real historical five-minute prices -->
-<section class="sec" id="challenge">
-  <div class="wrap">
-    <div class="copy">
-      <p class="num">05 / FIVE-ROUND CHALLENGE</p>
-      <h2>Call the next <em class="ic">candle.</em></h2>
-      <p>Study the last 30 candles. Will the next one close higher or lower than it opens? Five rounds, real prices.</p>
-    </div>
-    <div class="arena glass">
-      <div class="g-top"><span id="gSym">XAUUSD · 5 min</span><span id="gRound">Round 1 / 5 · 0 right</span></div>
-      <svg id="gPlot" viewBox="0 0 320 180" preserveAspectRatio="none" role="img" aria-label="Real five-minute candles"></svg>
-      <p class="g-say" id="gSay" aria-live="polite">Higher or lower?</p>
-      <div class="g-btns" id="gBtns">
-        <button class="g up" data-v="1">▲ Higher</button><button class="g down" data-v="0">▼ Lower</button>
-      </div>
-      <button class="next" id="gNext" hidden>Next round →</button>
-      <p class="fine" id="gDate"></p>
-    </div>
-  </div>
-  <p class="fine g-fine">Real historical five-minute prices from 2025. Practice only. One candle never tells you for sure what comes next.</p>
-</section>
-
-<!-- 5. final call -->
-<section class="pin final" id="join" style="height:150vh">
-  <div class="stage">
-    <div>
-      <p class="big" id="big">Join <em>free.</em></p>
-      <div class="joins" id="joins">
-        <a class="join glass" href="https://whatsapp.com/channel/0029VbE7s6hDuMRfollXDG0P"><span class="k">WHATSAPP CHANNEL</span><span class="t">Ice Update</span><span class="go">Join free →</span></a>
-        <a class="join glass" href="https://t.me/iceupdate100"><span class="k">TELEGRAM</span><span class="t">@iceupdate100</span><span class="go">Join free →</span></a>
-      </div>
-    </div>
-  </div>
-</section>
-
-
-<!-- 6. follow Ice -->
-<section class="sec" id="follow">
-  <div class="fo">
-    <p class="num">MY SOCIALS</p>
-    <h2>Follow <em class="ic">Ice.</em></h2>
-    <div class="socials">
-      <a class="soc glass" href="https://t.me/iceupdate100" target="_blank" rel="noopener"><b class="dot tg">✈</b><span>Telegram<small>Free channel</small></span></a>
-      <a class="soc glass" href="https://whatsapp.com/channel/0029VbE7s6hDuMRfollXDG0P" target="_blank" rel="noopener"><b class="dot wa">✆</b><span>WhatsApp<small>Channel updates</small></span></a>
-      <a class="soc glass" href="https://www.instagram.com/nanayawasmahannan/" target="_blank" rel="noopener"><b class="dot ig">◎</b><span>Instagram<small>Reels &amp; daily life</small></span></a>
-      <a class="soc glass" href="https://www.tiktok.com/@nana.yaw.asmah.an" target="_blank" rel="noopener"><b class="dot tt">♪</b><span>TikTok<small>Short videos</small></span></a>
-      <a class="soc glass" href="https://www.youtube.com/@nanayawasmahannan" target="_blank" rel="noopener"><b class="dot yt">▶</b><span>YouTube<small>Video lessons</small></span></a>
-      <a class="soc glass" href="https://www.facebook.com/profile.php?id=61595902044097" target="_blank" rel="noopener"><b class="dot fb">f</b><span>Facebook<small>Community</small></span></a>
-    </div>
-  </div>
-</section>
+        <span class="logo plat"><img src="logos/mt5-logo.png" alt=""><span>MetaTrader 5</span></span>
+        <span class="logo plat"><img src="logos/tradingview-logo.png" alt=""><span>TradingView</span></span></div>
+<p class="fine">Some links are partner links. Check that a broker is regulated where you live before opening an account. Trading involves risk of loss.</p></div></section>
+<section id="city"><div class="panorama citytour"><video data-film="downtown" data-poster="stills/downtown.webp" muted playsinline loop preload="none" disablepictureinpicture tabindex="-1" aria-hidden="true"></video><div class="bound caption"><div class="eyebrow">Dubai · Local time</div><h2><time id="dubai-time">Dubai</time></h2></div></div></section>
+<section id="join"><div class="outro"><div class="skyline" aria-hidden="true"><img src="skyline.webp" alt=""><video data-film="dubai4" data-poster="stills/dubai4.webp" muted playsinline loop preload="none" disablepictureinpicture tabindex="-1" aria-hidden="true"></video></div><canvas id="sparks" aria-hidden="true"></canvas><div class="bound"><div class="eyebrow">My socials</div><h2>Follow <i>Ice.</i></h2>
+<div id="socials"><a class="network telegram" href="https://t.me/iceupdate100" target="_blank" rel="noopener noreferrer"><span class="logo-dot"><svg aria-hidden="true" viewBox="0 0 24 24"><path fill="currentColor" d="M11.944 0A12 12 0 0 0 0 12a12 12 0 0 0 12 12 12 12 0 0 0 12-12A12 12 0 0 0 12 0a12 12 0 0 0-.056 0zm4.962 7.224c.1-.002.321.023.465.14a.506.506 0 0 1 .171.325c.016.093.036.306.02.472-.18 1.898-.962 6.502-1.36 8.627-.168.9-.499 1.201-.82 1.23-.696.065-1.225-.46-1.9-.902-1.056-.693-1.653-1.124-2.678-1.8-1.185-.78-.417-1.21.258-1.91.177-.184 3.247-2.977 3.307-3.23.007-.032.014-.15-.056-.212s-.174-.041-.249-.024c-.106.024-1.793 1.14-5.061 3.345-.48.33-.913.49-1.302.48-.428-.008-1.252-.241-1.865-.44-.752-.245-1.349-.374-1.297-.789.027-.216.325-.437.893-.663 3.498-1.524 5.83-2.529 6.998-3.014 3.332-1.386 4.025-1.627 4.476-1.635z"/></svg></span><span>Telegram<small>Free channel</small></span></a>
+<a class="network whatsapp" href="https://whatsapp.com/channel/0029VbE7s6hDuMRfollXDG0P" target="_blank" rel="noopener noreferrer"><span class="logo-dot"><svg aria-hidden="true" viewBox="0 0 24 24"><path fill="currentColor" d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413Z"/></svg></span><span>WhatsApp<small>Channel updates</small></span></a>
+<a class="network instagram" href="https://www.instagram.com/nanayawasmahannan/" target="_blank" rel="noopener noreferrer"><span class="logo-dot"><svg aria-hidden="true" viewBox="0 0 24 24"><rect x="3.4" y="3.4" width="17.2" height="17.2" rx="5.2" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="12" cy="12" r="4" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="17.2" cy="6.8" r="1.2" fill="currentColor"/></svg></span><span>Instagram<small>Reels & daily life</small></span></a>
+<a class="network tiktok" href="https://www.tiktok.com/@nana.yaw.asmah.an" target="_blank" rel="noopener noreferrer"><span class="logo-dot"><svg aria-hidden="true" viewBox="0 0 24 24"><path fill="currentColor" d="M12.525.02c1.31-.02 2.61-.01 3.91-.02.08 1.53.63 3.09 1.75 4.17 1.12 1.11 2.7 1.62 4.24 1.79v4.03c-1.44-.05-2.89-.35-4.2-.97-.57-.26-1.1-.59-1.62-.93-.01 2.92.01 5.84-.02 8.75-.08 1.4-.54 2.79-1.35 3.94-1.31 1.92-3.58 3.17-5.91 3.21-1.43.08-2.86-.31-4.08-1.03-2.02-1.19-3.44-3.37-3.65-5.71-.02-.5-.03-1-.01-1.49.18-1.9 1.12-3.72 2.58-4.96 1.66-1.44 3.98-2.13 6.15-1.72.02 1.48-.04 2.96-.04 4.44-.99-.32-2.15-.23-3.02.37-.63.41-1.11 1.04-1.36 1.75-.21.51-.15 1.07-.14 1.61.24 1.64 1.82 3.02 3.5 2.87 1.12-.01 2.19-.66 2.77-1.61.19-.33.4-.67.41-1.06.1-1.79.06-3.57.07-5.36.01-4.03-.01-8.05.02-12.07z"/></svg></span><span>TikTok<small>Short videos</small></span></a>
+<a class="network youtube" href="https://www.youtube.com/@nanayawasmahannan" target="_blank" rel="noopener noreferrer"><span class="logo-dot"><svg aria-hidden="true" viewBox="0 0 24 24"><rect x="2.6" y="5.6" width="18.8" height="12.8" rx="4" fill="currentColor"/><path fill="#ff0000" d="M10 9.2v5.6l5-2.8z"/></svg></span><span>YouTube<small>Video lessons</small></span></a>
+<a class="network facebook" href="https://www.facebook.com/profile.php?id=61595902044097" target="_blank" rel="noopener noreferrer"><span class="logo-dot"><svg aria-hidden="true" viewBox="0 0 24 24"><path fill="currentColor" d="M9.101 23.691v-7.98H6.627v-3.667h2.474v-1.58c0-4.085 1.848-5.978 5.858-5.978.401 0 .955.042 1.468.103a8.68 8.68 0 0 1 1.141.195v3.325a8.623 8.623 0 0 0-.653-.036 26.805 26.805 0 0 0-.733-.009c-.707 0-1.259.096-1.675.309a1.686 1.686 0 0 0-.679.622c-.258.42-.374.995-.374 1.752v1.297h3.919l-.386 2.103-.287 1.564h-3.246v8.245C19.396 23.238 24 18.179 24 12.044c0-6.627-5.373-12-12-12s-12 5.373-12 12c0 5.628 3.874 10.35 9.101 11.647Z"/></svg></span><span>Facebook<small>Community</small></span></a>
+</div>
+<button id="celebrate"><svg viewBox="0 0 24 24" width="22" height="22" stroke="currentColor" fill="none" stroke-width="1.6"><path d="M11 3l2.5 6.5L20 12l-6.5 2.5L11 21l-2.5-6.5L2 12l6.5-2.5zM20 2v6m-3-3h6"/></svg>Light up Dubai</button>
+</div></div></section>
 </main>
-<footer>
-  <span>ICE UPDATE · iceupdate.com</span>
-  <span class="risk">Educational content only, not financial advice. Trading involves risk of loss.</span>
-</footer>
-
-<a class="stick" id="stick" href="https://whatsapp.com/channel/0029VbE7s6hDuMRfollXDG0P">Join free on WhatsApp</a>
-
-<script src="replays.js"></script>
-<script>
-(function(){
-"use strict";
-var reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
-function clamp(v,a,b){ return v < a ? a : v > b ? b : v; }
-function sm(a,b,v){ var x = clamp((v-a)/(b-a),0,1); return x*x*(3-2*x); }
-function prog(sec){ var r = sec.getBoundingClientRect(), span = r.height - innerHeight; return span > 0 ? clamp(-r.top/span,0,1) : 0; }
-function windowVis(a,b,p){ var f = .05; var vin = a <= 0 ? 1 : sm(a-f,a+f,p), vout = b >= 1 ? 1 : 1 - sm(b-f,b+f,p); return Math.min(vin,vout); }
-function phase(el,p){
-  var a = +el.dataset.a, b = +el.dataset.b, v = windowVis(a,b,p), dir = p < (a+b)/2 ? 1 : -1;
-  el.style.opacity = v.toFixed(3);
-  el.style.transform = "translateY(" + ((1-v)*40*dir).toFixed(1) + "px)";
-  el.style.filter = v < .99 ? "blur(" + ((1-v)*10).toFixed(1) + "px)" : "none";
-}
-
-/* ---------- 1. hero particles: 3D ice cube -> candle chart ---------- */
-var heroSec = document.getElementById("top"), cv = document.getElementById("field"), cx = cv.getContext("2d");
-var W = 0, H = 0, parts = [], t0 = performance.now(), A = null, ptr = {x:-9999,y:-9999};
-var C = [[.30,.36,.40,.27],[.36,.33,.41,.30],[.33,.42,.45,.31],[.42,.39,.47,.36],[.39,.48,.51,.37],[.48,.45,.53,.42],
-         [.45,.40,.47,.36],[.40,.47,.50,.38],[.47,.56,.59,.45],[.56,.52,.60,.49],[.52,.61,.65,.50],[.61,.58,.66,.55],
-         [.58,.68,.72,.56],[.68,.66,.73,.62],[.66,.76,.80,.64]];
-var SUP = .33, COL = ["170,215,255","92,219,255","61,255,176","255,120,150","210,235,255"];
-function hsize(){
-  var r = cv.getBoundingClientRect(), d = Math.min(2, devicePixelRatio||1);
-  W = r.width; H = r.height; cv.width = Math.round(W*d); cv.height = Math.round(H*d); cx.setTransform(d,0,0,d,0,0);
-  var wide = W > 900;
-  A = wide ? {x0:W*.40,x1:W*.95,y0:H*.14,y1:H*.62, cx:W*.68, cy:H*.40, s:Math.min(W,H)*.2}
-           : {x0:W*.06,x1:W*.94,y0:H*.13,y1:H*.50, cx:W*.5, cy:H*.32, s:Math.min(W,H)*.21};
-  build(); placeLabels(); makeFrost();
-}
-var fr = document.getElementById("frost"), fx = fr.getContext("2d");
-function makeFrost(){ return;
-  var r = fr.getBoundingClientRect(), d = Math.min(1.5, devicePixelRatio||1), w = r.width, h = r.height;
-  fr.width = Math.round(w*d); fr.height = Math.round(h*d); fx.setTransform(d,0,0,d,0,0); fx.clearRect(0,0,w,h);
-  fx.fillStyle = "rgba(205,232,255,.30)"; fx.fillRect(0,0,w,h);
-  var g = fx.createRadialGradient(w/2,h*.4,Math.min(w,h)*.15,w/2,h*.4,Math.max(w,h)*.75);
-  g.addColorStop(0,"rgba(230,245,255,0)"); g.addColorStop(1,"rgba(230,245,255,.55)"); fx.fillStyle = g; fx.fillRect(0,0,w,h);
-  for (var i = 0; i < 2600; i++){ fx.fillStyle = "rgba(255,255,255," + (Math.random()*.5).toFixed(2) + ")"; var s = Math.random()*1.6+.3; fx.fillRect(Math.random()*w, Math.random()*h, s, s); }
-  fx.strokeStyle = "rgba(255,255,255,.45)"; fx.lineCap = "round";
-  function branch(x, y, a, len, depth){
-    if (depth <= 0 || len < 3) return;
-    var x2 = x + Math.cos(a)*len, y2 = y + Math.sin(a)*len;
-    fx.lineWidth = Math.max(.4, depth*.35); fx.beginPath(); fx.moveTo(x,y); fx.lineTo(x2,y2); fx.stroke();
-    branch(x2, y2, a + (Math.random()-.5)*.5, len*.78, depth-1);
-    if (Math.random() < .7) branch(x2, y2, a + (Math.random() < .5 ? -1 : 1)*(.6 + Math.random()*.5), len*.55, depth-1);
-  }
-  for (var k = 0; k < 46; k++){
-    var edge = Math.floor(Math.random()*4), x = edge === 0 ? 0 : edge === 1 ? w : Math.random()*w, y = edge === 2 ? 0 : edge === 3 ? h : Math.random()*h;
-    var a = Math.atan2(h*.4 - y, w/2 - x) + (Math.random()-.5)*1.1;
-    branch(x, y, a, 26 + Math.random()*40, 7);
-  }
-}
-var bgin = document.getElementById("bgin"), dimEl = document.getElementById("dim"), heroMelt = 0;
-function videoFrost(p){
-  heroMelt = 1; return;
-  var melt = sm(0, .38, p); heroMelt = melt;
-  var mask = "radial-gradient(circle at 50% 40%, transparent " + (melt*130).toFixed(1) + "%, #000 " + (melt*130 + 22).toFixed(1) + "%)";
-  fr.style.webkitMaskImage = mask; fr.style.maskImage = mask; fr.style.opacity = (1 - sm(.28,.45,p)).toFixed(3);
-}
-function px(i){ return A.x0 + (i+.5)/C.length*(A.x1-A.x0); }
-function py(v){ return A.y1 - (v-.22)/.62*(A.y1-A.y0); }
-function build(){
-  var n = W > 900 ? 2600 : 1600, cw = (A.x1-A.x0)/C.length;
-  var wts = C.map(function(c){ return Math.abs(py(c[0])-py(c[1]))+16; }), tot = wts.reduce(function(a,b){return a+b},0);
-  parts = [];
-  for (var k = 0; k < n; k++){
-    var p = {free:0}, roll = Math.random();
-    /* cube point: on a face, edges denser */
-    var f = Math.floor(Math.random()*6), u = Math.random()*2-1, v = Math.random()*2-1;
-    if (Math.random() < .35){ if (Math.random() < .5) u = u < 0 ? -1 : 1; else v = v < 0 ? -1 : 1; }
-    var ax = f>>1, sgn = f&1 ? 1 : -1, q = [0,0,0]; q[ax] = sgn; q[(ax+1)%3] = u; q[(ax+2)%3] = v;
-    p.c3 = q; p.edge = (Math.abs(u) === 1 || Math.abs(v) === 1) ? 1 : 0;
-    if (roll < .08){ p.tx = A.x0 + Math.random()*(A.x1-A.x0); p.ty = py(SUP) + (Math.random()-.5)*2; p.col = 1; p.dl = .7; }
-    else if (roll < .17){ p.free = 1; p.tx = Math.random()*W; p.ty = Math.random()*H; p.col = 0; p.dl = 0; }
-    else {
-      var r = Math.random()*tot, ci = 0; while (ci < C.length-1 && r > wts[ci]){ r -= wts[ci]; ci++; }
-      var c = C[ci], x = px(ci), top = py(Math.max(c[0],c[1])), bot = py(Math.min(c[0],c[1]));
-      if (Math.random() < .78){ p.tx = x + (Math.random()-.5)*cw*.56; p.ty = top + Math.random()*Math.max(3,bot-top); }
-      else { var hi = py(c[2]), lo = py(c[3]); p.tx = x + (Math.random()-.5)*2; p.ty = hi + Math.random()*(lo-hi); }
-      p.col = c[1] >= c[0] ? (ci === C.length-1 ? 2 : 1) : 3; p.dl = ci/C.length;
-    }
-    p.x = Math.random()*W; p.y = H + Math.random()*H*.5; p.ph = Math.random()*6.28; p.a = .4 + Math.random()*.6; p.s = Math.random() < .1 ? 2.2 : 1.4;
-    parts.push(p);
-  }
-}
-var LBL = {}; [].forEach.call(document.querySelectorAll(".lbl"), function(el){ LBL[el.dataset.at] = el; });
-function placeLabels(){
-  var last = C.length-1;
-  pos(LBL.last, px(last) - 150, py(C[last][2]) - 30); pos(LBL.support, A.x0, py(SUP) + 12);
-  pos(LBL.top, px(3), py(.62) - 40); pos(LBL.first, px(0), py(C[0][2]) - 60);
-  function pos(el,x,y){ el.style.left = clamp(x, 12, W-170) + "px"; el.style.top = Math.max(60, y) + "px"; }
-}
-var phs = [].slice.call(document.querySelectorAll(".ph")), heroCta = document.getElementById("heroCta"), hint = document.getElementById("hint");
-function drawHero(t, p){
-  p = .72;   /* the chart is the start now: no cube, no scrolling to get there */
-  var intro = reduce ? 1 : sm(0, 1.4, t), m = sm(.16, .6, p), zoom = 1 + .16*sm(.62, 1, p);
-  var ay = (reduce ? 0 : t*.35) + p*6.2, axr = -.55, ca = Math.cos(ay), sa = Math.sin(ay), cb = Math.cos(axr), sb = Math.sin(axr);
-  var zx = (A.x0+A.x1)/2, zy = (A.y0+A.y1)/2;
-  cx.clearRect(0,0,W,H);
-  cx.globalCompositeOperation = "lighter";
-  for (var i = 0; i < parts.length; i++){
-    var P = parts[i], tx, ty, col, al;
-    if (P.free){ tx = P.tx + Math.sin(t*.6+P.ph)*8; ty = (P.ty - t*10) % H; if (ty < 0) ty += H; col = 0; al = .35; }
-    else {
-      var q = P.c3, x1 = q[0]*ca + q[2]*sa, z1 = -q[0]*sa + q[2]*ca, y1 = q[1]*cb - z1*sb, z2 = q[1]*sb + z1*cb;
-      var per = 3.4/(3.4 + z2), sx = A.cx + x1*A.s*per, sy = A.cy + y1*A.s*per;
-      var mi = sm(0, 1, (m - P.dl*.45)/.55);
-      var ex = zx + (P.tx - zx)*zoom, ey = zy + (P.ty - zy)*zoom;
-      tx = sx + (ex - sx)*mi; ty = sy + (ey - sy)*mi;
-      col = mi > .5 ? P.col : (P.edge ? 4 : 0);
-      al = mi > .5 ? 1 : (.45 + .55*(1 - (z2+1.8)/3.6)) * (P.edge ? 1.25 : .8);
-    }
-    var jit = reduce ? 0 : .8; tx += Math.sin(t*1.3+P.ph)*jit; ty += Math.cos(t*1.1+P.ph)*jit;
-    var k = intro < 1 ? .05 + intro*.2 : .32;
-    P.x += (tx - P.x)*k; P.y += (ty - P.y)*k;
-    var dx = P.x - ptr.x, dy = P.y - ptr.y, d2 = dx*dx + dy*dy;
-    if (d2 < 6400){ var fr = (6400-d2)/6400*9, dl = Math.sqrt(d2)||1; P.x += dx/dl*fr; P.y += dy/dl*fr; }
-    var tw = reduce ? 1 : .7 + .3*Math.sin(t*2.2+P.ph*3);
-    cx.fillStyle = "rgba(" + COL[col] + "," + Math.min(1, P.a*tw*al).toFixed(3) + ")";
-    cx.fillRect(P.x, P.y, P.s, P.s);
-  }
-  cx.globalCompositeOperation = "source-over";
-  videoFrost(p);
-  phs.forEach(function(el){ phase(el, p); });
-  var cta = 1;
-  heroCta.style.opacity = cta.toFixed(3); heroCta.style.pointerEvents = cta > .5 ? "auto" : "none";
-  heroCta.style.transform = "translateY(" + ((1-cta)*20).toFixed(1) + "px)";
-  hint.style.opacity = (1 - sm(.02,.08,p)).toFixed(3);
-  var lv = sm(.62,.72,p); for (var key in LBL) LBL[key].style.opacity = lv.toFixed(3);
-}
-var heroStage = document.getElementById("hero");
-heroStage.addEventListener("pointermove", function(e){ var r = cv.getBoundingClientRect(); ptr.x = e.clientX - r.left; ptr.y = e.clientY - r.top; });
-heroStage.addEventListener("pointerleave", function(){ ptr.x = ptr.y = -9999; });
-heroStage.addEventListener("touchend", function(){ ptr.x = ptr.y = -9999; }, {passive:true});
-
-/* ---------- shared: a sideways track you can swipe, drag or step through ---------- */
-function sideways(trackEl, prevBtn, nextBtn, countEl, onFocus){
-  var items = [].slice.call(trackEl.children), cur = 0, md = null;
-  function step(){ return items.length > 1 ? items[1].offsetLeft - items[0].offsetLeft : trackEl.clientWidth; }
-  function update(){
-    var mid = trackEl.scrollLeft + trackEl.clientWidth/2, best = 0, bd = 1e9;
-    items.forEach(function(el, i){
-      var c = el.offsetLeft + el.offsetWidth/2, d = (c - mid)/trackEl.clientWidth, ad = Math.min(Math.abs(d), .9);
-      if (Math.abs(c - mid) < bd){ bd = Math.abs(c - mid); best = i; }
-      el.style.transform = "scale(" + (1 - ad*.12).toFixed(3) + ")"; el.style.opacity = (1 - ad*.45).toFixed(3);
-      if (onFocus) onFocus(el, d);
-    });
-    items.forEach(function(el, i){ el.classList.toggle("cur", i === best); });
-    cur = best; countEl.textContent = String(best+1).padStart(2,"0") + " / " + String(items.length).padStart(2,"0");
-  }
-  function go(i){ i = clamp(i, 0, items.length-1); var el = items[i]; trackEl.scrollTo({left: el.offsetLeft + el.offsetWidth/2 - trackEl.clientWidth/2, behavior: reduce ? "auto" : "smooth"}); }
-  prevBtn.addEventListener("click", function(){ go(cur-1); });
-  nextBtn.addEventListener("click", function(){ go(cur+1); });
-  trackEl.addEventListener("scroll", update, {passive:true});
-  /* mouse drag on computers; phones use their own swipe */
-  trackEl.addEventListener("pointerdown", function(e){ if (e.pointerType !== "mouse" || e.target.closest("a,button")) return; md = {x:e.clientX, sl:trackEl.scrollLeft}; trackEl.classList.add("dragging"); });
-  addEventListener("pointermove", function(e){ if (md) trackEl.scrollLeft = md.sl - (e.clientX - md.x); });
-  addEventListener("pointerup", function(){ if (!md) return; md = null; trackEl.classList.remove("dragging"); update(); go(cur); });
-  addEventListener("resize", update); update();
-  return { cur: function(){ return cur; }, update: update };
-}
-
-/* ---------- 2. candle cards ---------- */
-var cardSec = document.getElementById("patterns"), track = document.getElementById("track");
-var cardsUI = sideways(track, document.getElementById("prevC"), document.getElementById("nextC"), document.getElementById("count"), function(el, d){
-  var svg = el.querySelector("svg"); if (svg) svg.style.transform = "rotate(" + (d*-16).toFixed(1) + "deg)";
-});
-
-/* ---------- 3. support & resistance: swipe the chart, page scroll passes by ---------- */
-var lvSec = document.getElementById("levels-sec"), lc = document.getElementById("levels"), lx = lc.getContext("2d"), LW = 0, LH = 0;
-var lvScroll = document.getElementById("lvScroll"), lvHint = document.getElementById("lvHint");
-var lvLines = [].slice.call(document.querySelectorAll(".lv-line")), tS = document.getElementById("tS"), tR = document.getElementById("tR");
-function lsize(){ var r = lc.getBoundingClientRect(), d = Math.min(2, devicePixelRatio||1); LW = r.width; LH = r.height; lc.width = LW*d; lc.height = LH*d; lx.setTransform(d,0,0,d,0,0); }
-var seq = [], pr = .45, dir = 1, rnd = (function(sd){ return function(){ sd = (sd*16807) % 2147483647; return sd/2147483647; }; })(7);
-for (var q = 0; q < 90; q++){ var o = pr; if (pr > .72) dir = -1; if (pr < .3) dir = 1; pr = clamp(pr + dir*(.02 + rnd()*.05) + (rnd()-.5)*.05, .2, .82); seq.push([o, pr, Math.max(o,pr) + rnd()*.03, Math.min(o,pr) - rnd()*.03]); }
-var RES = .76, SUPL = .28, monoFont = "500 11px " + getComputedStyle(document.documentElement).getPropertyValue("--mono");
-function lvP(){ var span = lvScroll.scrollWidth - lvScroll.clientWidth; return span > 0 ? clamp(lvScroll.scrollLeft/span, 0, 1) : 0; }
-function lvGo(p){ var span = lvScroll.scrollWidth - lvScroll.clientWidth; lvScroll.scrollTo({left: p*span, behavior: reduce ? "auto" : "smooth"}); }
-var STOPS = [.12, .54, .9];
-document.getElementById("nextL").addEventListener("click", function(){ var p = lvP(); for (var i = 0; i < STOPS.length; i++) if (STOPS[i] > p + .02) return lvGo(STOPS[i]); lvGo(1); });
-document.getElementById("prevL").addEventListener("click", function(){ var p = lvP(); for (var i = STOPS.length-1; i >= 0; i--) if (STOPS[i] < p - .02) return lvGo(STOPS[i]); lvGo(0); });
-var lvMd = null;
-lvScroll.addEventListener("pointerdown", function(e){ if (e.pointerType !== "mouse") return; lvMd = {x:e.clientX, sl:lvScroll.scrollLeft}; lvScroll.classList.add("dragging"); });
-addEventListener("pointermove", function(e){ if (lvMd) lvScroll.scrollLeft = lvMd.sl - (e.clientX - lvMd.x)*2.2; });
-addEventListener("pointerup", function(){ if (lvMd){ lvMd = null; lvScroll.classList.remove("dragging"); } });
-var lvTouched = false;
-lvScroll.addEventListener("scroll", function(){ if (!lvTouched && lvP() > .08){ lvTouched = true; lvHint.style.opacity = ".35"; } }, {passive:true});
-function drawLevels(p){
-  var n = Math.max(1, Math.round(4 + p*(seq.length-4))), vis = LW > 900 ? 40 : 22, start = Math.max(0, n - vis);
-  var mob = LW < 620, top = LH*(mob ? .30 : .32), bot = LH*(mob ? .56 : .66), cw = (LW - 40)/vis;
-  function Y(v){ return bot - v*(bot-top); }
-  lx.clearRect(0,0,LW,LH);
-  lx.strokeStyle = "rgba(150,205,255,.07)"; lx.lineWidth = 1;
-  for (var g = 0; g < 7; g++){ var gy = top + g*(bot-top)/6; lx.beginPath(); lx.moveTo(0,gy); lx.lineTo(LW,gy); lx.stroke(); }
-  var showS = sm(.0,.1,p), showR = sm(.36,.46,p);
-  [[SUPL, "61,255,176", "SUPPORT (FLOOR)", showS, 1], [RES, "255,106,134", "RESISTANCE (CEILING)", showR, -1]].forEach(function(z){
-    if (z[3] <= 0) return; var y = Y(z[0]), w = LW*z[3];
-    lx.fillStyle = "rgba(" + z[1] + ",.12)"; lx.fillRect(0, y-12, w, 24);
-    lx.strokeStyle = "rgba(" + z[1] + ",1)"; lx.setLineDash([8,6]); lx.lineWidth = 1.5; lx.beginPath(); lx.moveTo(0,y); lx.lineTo(w,y); lx.stroke(); lx.setLineDash([]);
-    lx.font = monoFont; var tw = lx.measureText(z[2]).width, tx = Math.max(10, w - tw - 16), ty = z[4] > 0 ? y + 28 : y - 18;
-    lx.fillStyle = "rgba(4,8,18,.75)"; lx.fillRect(tx - 6, ty - 13, tw + 12, 19);
-    lx.fillStyle = "rgba(" + z[1] + "," + z[3] + ")"; lx.fillText(z[2], tx, ty);
-  });
-  /* a touch = price reaching the zone after being away from it (each visit counts once) */
-  var ts = 0, tr = 0, inS = false, inR = false, marks = [];
-  for (var i = 0; i < n; i++){
-    var c = seq[i], nowS = c[3] <= SUPL + .035, nowR = c[2] >= RES - .035;
-    if (nowS && !inS){ ts++; marks.push([i, "S", ts]); } if (nowR && !inR){ tr++; marks.push([i, "R", tr]); }
-    inS = nowS; inR = nowR;
-    if (i < start) continue;
-    var x = 20 + (i - start + .5)*cw, up = c[1] >= c[0], col = up ? "#3DFFB0" : "#FF6A86";
-    lx.strokeStyle = col; lx.lineWidth = 2; lx.beginPath(); lx.moveTo(x, Y(c[2])); lx.lineTo(x, Y(c[3])); lx.stroke();
-    var a2 = Y(Math.max(c[0],c[1])), b2 = Y(Math.min(c[0],c[1])); lx.fillStyle = col; lx.fillRect(x - cw*.3, a2, cw*.6, Math.max(2, b2-a2));
-    if (i === n-1){ lx.fillStyle = "rgba(92,219,255,.95)"; lx.beginPath(); lx.arc(x, Y(c[1]), 5, 0, 6.3); lx.fill(); }
-  }
-  /* ring each touch on the chart with its number */
-  lx.font = "600 10px " + getComputedStyle(document.documentElement).getPropertyValue("--mono");
-  marks.forEach(function(m){
-    if (m[0] < start) return; var isS = m[1] === "S"; if ((isS ? showS : showR) < .5) return;
-    var c = seq[m[0]], x = 20 + (m[0] - start + .5)*cw, y = isS ? Y(c[3]) + 9 : Y(c[2]) - 9, rgb = isS ? "61,255,176" : "255,106,134";
-    lx.strokeStyle = "rgba(" + rgb + ",1)"; lx.lineWidth = 1.6; lx.beginPath(); lx.arc(x, y, 8, 0, 6.3); lx.stroke();
-    lx.fillStyle = "rgba(" + rgb + ",1)"; lx.textAlign = "center"; lx.fillText(String(m[2]), x, y + 3.5); lx.textAlign = "left";
-  });
-  tS.textContent = ts + (ts === 1 ? " time" : " times");
-  tR.textContent = (showR > .5 ? tr : 0) + ((showR > .5 ? tr : 0) === 1 ? " time" : " times");
-  document.getElementById("keyS").classList.toggle("off", showS < .5);
-  document.getElementById("keyR").classList.toggle("off", showR < .5);
-  lvLines.forEach(function(el){ phase(el, p); });
-}
-
-/* ---------- 5. final ---------- */
-var finSec = document.getElementById("join"), big = document.getElementById("big"), joins = document.getElementById("joins");
-function drawFinal(p){
-  var s = 1.8 - .8*sm(0,.4,p);
-  big.style.transform = "scale(" + s.toFixed(3) + ")"; big.style.opacity = (.35 + .65*sm(0,.3,p)).toFixed(3);
-  var j = sm(.2,.45,p); joins.style.opacity = j.toFixed(3); joins.style.transform = "translateY(" + ((1-j)*30).toFixed(1) + "px)"; joins.style.pointerEvents = j > .5 ? "auto" : "none";
-}
-
-/* ---------- 4. build a candle (explorer from the live site) ---------- */
-(function(){
-  function $(id){ return document.getElementById(id); }
-  var V = {o:40, h:82, l:22, c:68}, part = "";
-  var PRESETS = { "Bullish":{o:35,h:82,l:28,c:72}, "Bearish":{o:70,h:78,l:22,c:30}, "Hammer":{o:68,h:72,l:20,c:71}, "Shooting star":{o:33,h:86,l:30,c:30}, "Doji":{o:50,h:80,l:20,c:51}, "Marubozu":{o:25,h:76,l:24,c:75} };
-  var PART_TXT = {
-    body: "<b>The body</b> is the distance between the open and the close. A big body means one side was clearly in control. A small body means buyers and sellers were close to balanced.",
-    up: "<b>The upper wick</b> shows how high price travelled above the body before it was pushed back down. A long upper wick means higher prices were rejected.",
-    low: "<b>The lower wick</b> shows how low price travelled below the body before it was pushed back up. A long lower wick means lower prices were rejected."
-  };
-  function norm(){ var top = Math.max(V.o,V.c), bot = Math.min(V.o,V.c); V.h = Math.max(V.h, top); V.l = Math.min(V.l, bot); }
-  function describe(){
-    var top = Math.max(V.o,V.c), bot = Math.min(V.o,V.c), rng = Math.max(1, V.h - V.l), body = top - bot, up = V.h - top, lo = bot - V.l;
-    var b = Math.max(body, rng*.06), bull = V.c > V.o, bear = V.c < V.o, name;
-    if (body/rng > .8 && up + lo <= rng*.12) name = "Marubozu shape (almost no wicks)";
-    else if (lo >= 2*b && up <= b*.8 && body/rng < .4) name = "Hammer-type shape (long lower wick)";
-    else if (up >= 2*b && lo <= b*.8 && body/rng < .4) name = "Shooting-star-type shape (long upper wick)";
-    else if (body/rng < .1) name = "Doji shape (open and close almost equal)";
-    else name = (bull ? "Bullish" : bear ? "Bearish" : "Neutral") + " candle";
-    var t = [];
-    if (bull) t.push("Price closed higher than it opened (" + V.o + " → " + V.c + "): buyers had the upper hand in this period.");
-    else if (bear) t.push("Price closed lower than it opened (" + V.o + " → " + V.c + "): sellers had the upper hand in this period.");
-    else t.push("Price closed exactly where it opened: neither side won this period.");
-    if (lo > Math.max(body, rng*.25)) t.push("The long lower wick shows sellers pushed price down to " + V.l + ", but buyers brought it back up.");
-    if (up > Math.max(body, rng*.25)) t.push("The long upper wick shows buyers pushed price up to " + V.h + ", but sellers brought it back down.");
-    if (body/rng > .7 && up + lo < rng*.3) t.push("A big body with short wicks means one side dominated the whole period.");
-    if (body/rng < .15) t.push("A tiny body shows indecision.");
-    return {name:name, story:t.join(" ")};
-  }
-  function draw(){
-    var svg = $("cxSvg"), Y = function(p){ return 14 + (100-p)*2.5; }, top = Math.max(V.o,V.c), bot = Math.min(V.o,V.c);
-    var col = V.c > V.o ? "#3DFFB0" : V.c < V.o ? "#FF6A86" : "#D7E6FF", yb = Y(top), yt = Y(bot), bodyH = Math.max(3, yt - yb), cx = 76;
-    var labs = [{t:"High " + V.h, y:Y(V.h)}, {t:"Open " + V.o, y:Y(V.o)}, {t:"Close " + V.c, y:Y(V.c)}, {t:"Low " + V.l, y:Y(V.l)}];
-    var order = labs.slice().sort(function(a,b){ return a.y - b.y; }), pos = order.map(function(l){ return l.y; });
-    for (var i = 1; i < pos.length; i++) if (pos[i] < pos[i-1] + 17) pos[i] = pos[i-1] + 17;
-    var hl = function(p){ return part === p ? ' class="on"' : ""; };
-    var g = '<line x1="8" x2="212" y1="' + Y(100) + '" y2="' + Y(100) + '" class="grid"/><line x1="8" x2="212" y1="' + Y(0) + '" y2="' + Y(0) + '" class="grid"/>';
-    g += '<g' + hl("up") + '><line x1="' + cx + '" x2="' + cx + '" y1="' + Y(V.h) + '" y2="' + yb + '" stroke="' + col + '" stroke-width="4" stroke-linecap="round"/></g>';
-    g += '<g' + hl("low") + '><line x1="' + cx + '" x2="' + cx + '" y1="' + yt + '" y2="' + Y(V.l) + '" stroke="' + col + '" stroke-width="4" stroke-linecap="round"/></g>';
-    g += '<g' + hl("body") + '><rect x="' + (cx-28) + '" y="' + yb + '" width="56" height="' + bodyH + '" rx="4" fill="' + col + '" fill-opacity=".88" stroke="' + col + '" stroke-width="2"/></g>';
-    g += '<rect class="hit" data-part="up" x="' + (cx-22) + '" y="' + (Y(V.h)-4) + '" width="44" height="' + Math.max(18, yb - Y(V.h) + 4) + '"/>';
-    g += '<rect class="hit" data-part="low" x="' + (cx-22) + '" y="' + yt + '" width="44" height="' + Math.max(18, Y(V.l) - yt + 4) + '"/>';
-    g += '<rect class="hit" data-part="body" x="' + (cx-28) + '" y="' + yb + '" width="56" height="' + bodyH + '"/>';
-    order.forEach(function(l,k){ g += '<line x1="108" x2="128" y1="' + l.y + '" y2="' + pos[k] + '" class="lead"/><text x="132" y="' + (pos[k]+4) + '" class="lab">' + l.t + '</text>'; });
-    svg.innerHTML = g;
-    var d = describe(); $("cxName").textContent = d.name; $("cxStory").textContent = d.story;
-    $("cxPart").innerHTML = part ? PART_TXT[part] : "Tap the body or a wick on the candle to see what it means.";
-  }
-  function sync(){ ["o","h","l","c"].forEach(function(k){ $("cx-" + k).value = V[k]; $("cxv-" + k).textContent = V[k]; }); }
-  ["o","h","l","c"].forEach(function(k){ var r = $("cx-" + k); r.addEventListener("input", function(){ V[k] = +r.value; norm(); sync(); draw(); [].forEach.call(document.querySelectorAll("#cxPresets button"), function(x){ x.classList.remove("on"); }); }); });
-  $("cxSvg").addEventListener("click", function(e){ var t = e.target.closest("[data-part]"); if (!t) return; part = t.getAttribute("data-part"); draw(); });
-  var pr = $("cxPresets");
-  Object.keys(PRESETS).forEach(function(n){
-    var b = document.createElement("button"); b.type = "button"; b.textContent = n;
-    b.addEventListener("click", function(){ V = JSON.parse(JSON.stringify(PRESETS[n])); part = ""; sync(); draw(); [].forEach.call(pr.children, function(x){ x.classList.toggle("on", x === b); }); });
-    pr.appendChild(b);
-  });
-  sync(); draw();
-})();
-
-/* ---------- one loop drives everything ---------- */
-/* ---------- brokers: rolls on its own, pauses on touch, swipe or drag to browse ---------- */
-var MQ = [["mqA","rowA",.55],["mqB","rowB",-.45]].map(function(d){
-  var box = document.getElementById(d[0]), row = document.getElementById(d[1]);
-  row.innerHTML += row.innerHTML;
-  [].forEach.call(row.children, function(c,i){ if (i >= row.children.length/2){ c.setAttribute("aria-hidden","true"); c.setAttribute("tabindex","-1"); } });
-  var o = {box:box, row:row, sp:d[2], hold:0, pos:0, md:null};
-  function pause(){ o.hold = 1e12; } function resume(){ o.hold = performance.now() + 2200; o.pos = box.scrollLeft; }
-  box.addEventListener("touchstart", pause, {passive:true}); box.addEventListener("touchend", resume, {passive:true});
-  box.addEventListener("mouseenter", pause); box.addEventListener("mouseleave", function(){ if (!o.md) resume(); });
-  box.addEventListener("pointerdown", function(e){ if (e.pointerType !== "mouse") return; o.md = {x:e.clientX, sl:box.scrollLeft, moved:false}; box.classList.add("dragging"); pause(); });
-  addEventListener("pointermove", function(e){ if (!o.md) return; var dx = e.clientX - o.md.x; if (Math.abs(dx) > 4) o.md.moved = true; box.scrollLeft = o.md.sl - dx; });
-  addEventListener("pointerup", function(){ if (!o.md) return; box.classList.remove("dragging"); o.md = null; resume(); });
-  box.addEventListener("click", function(e){ if (o.md && o.md.moved) e.preventDefault(); }, true);
-  box.addEventListener("scroll", function(){ if (performance.now() < o.hold){ var half = row.scrollWidth/2; if (box.scrollLeft >= half) box.scrollLeft -= half; else if (box.scrollLeft <= 0) box.scrollLeft += half; } }, {passive:true});
-  return o;
-});
-function rollRows(){
-  if (reduce) return;
-  var r = brokSec.getBoundingClientRect(); if (r.bottom < 0 || r.top > innerHeight) return;
-  var now = performance.now();
-  MQ.forEach(function(o){
-    if (now < o.hold) return;
-    var half = o.row.scrollWidth/2; if (!o.pos) o.pos = o.box.scrollLeft || (o.sp < 0 ? half : 1);
-    o.pos += o.sp; if (o.pos >= half) o.pos -= half; if (o.pos <= 0) o.pos += half;
-    o.box.scrollLeft = o.pos;
-  });
-}
-
-/* ---------- background films: scroll picks the clip, your finger moves it ---------- */
-var VIDS = {}; [].forEach.call(document.querySelectorAll("#bgin video"), function(v){ VIDS[v.dataset.clip] = v; });
-/* warm up the other films one by one after the page has loaded */
-setTimeout(function(){ var order = ["dubai2","lamboA","lamboB","lamboC","crystals","gold","dubai3","dubai4"], k = 0;
-  (function nxt(){ if (k >= order.length) return; var v = VIDS[order[k++]]; if (v.preload !== "auto"){ v.preload = "auto"; try { v.load(); } catch(e){} } setTimeout(nxt, 900); })(); }, 1500);
-var curClip = null, rate = 1, lastY = scrollY, par = {x:0,y:0,tx:0,ty:0};
-function setClip(name){
-  if (curClip === name) return; var old = VIDS[curClip], nv = VIDS[name]; curClip = name;
-  if (!reduce){ try { nv.playbackRate = rate; } catch(e){} var pr = nv.play(); if (pr && pr.catch) pr.catch(function(){}); }
-  nv.classList.add("on");
-  if (old){ old.classList.remove("on"); setTimeout(function(){ if (VIDS[curClip] !== old) old.pause(); }, 900); }
-}
-addEventListener("pointermove", function(e){ par.tx = (e.clientX/innerWidth - .5); par.ty = (e.clientY/innerHeight - .5); }, {passive:true});
-addEventListener("touchstart", function(){ for (var k in VIDS) if (k === curClip){ var pr = VIDS[k].play(); if (pr && pr.catch) pr.catch(function(){}); } }, {passive:true});
-var brokSec = document.getElementById("brokers"), quizSec = document.getElementById("quiz"), gameSec = document.getElementById("challenge"), folSec = document.getElementById("follow");
-function scene(){
-  var mid = innerHeight/2, list = [[heroSec,"hero"],[cardSec,"cards"],[lvSec,"levels"],[brokSec,"brokers"],[quizSec,"quiz"],[gameSec,"game"],[finSec,"final"],[folSec,"follow"]];
-  for (var i = 0; i < list.length; i++){ var r = list[i][0].getBoundingClientRect(); if (r.top <= mid && r.bottom > mid) return [list[i][1], prog(list[i][0])]; }
-  return ["foot", 1];
-}
-function drawBg(){
-  var sc = scene(), name = sc[0], p = sc[1], clip = "arab", dim = .4, zoom = 1, blur = 0, bri = 1;
-  if (name === "hero"){ clip = "dubai1"; dim = .34; zoom = 1.04; }
-  else if (name === "cards"){ var cc = cardsUI.cur(); clip = cc < 7 ? "lamboA" : cc < 14 ? "lamboB" : "lamboC"; dim = .32; zoom = 1.05; }
-  else if (name === "levels"){ clip = "crystals"; dim = .55; zoom = 1.08; }
-  else if (name === "brokers"){ clip = "gold"; dim = .6; zoom = 1.06; }
-  else if (name === "quiz"){ clip = "dubai3"; dim = .66; zoom = 1.08; }
-  else if (name === "game"){ clip = "lamboC"; dim = .7; zoom = 1.06; }
-  else if (name === "follow"){ clip = "dubai4"; dim = .6; zoom = 1.04; }
-  else if (name === "final"){ clip = "dubai4"; dim = .25 + .2*sm(.45,.7,p); zoom = 1.12 - p*.1; }
-  else { dim = .85; }
-  setClip(clip);
-  dimEl.style.opacity = dim.toFixed(3);
-  par.x += (par.tx - par.x)*.06; par.y += (par.ty - par.y)*.06;
-  bgin.style.transform = "translate3d(" + (par.x*-26).toFixed(1) + "px," + (par.y*-18).toFixed(1) + "px,0) scale(" + zoom.toFixed(3) + ")";
-  bgin.style.filter = blur > .2 ? "blur(" + blur.toFixed(1) + "px) brightness(" + bri.toFixed(2) + ")" : "none";
-  var v = Math.abs(scrollY - lastY); lastY = scrollY;
-  if (!reduce){
-    rate += ((.8 + Math.min(2.2, v/22)) - rate)*.08;
-    var cv2 = VIDS[curClip]; if (cv2 && Math.abs(cv2.playbackRate - rate) > .05){ try { cv2.playbackRate = rate; } catch(e){} }
-  }
-}
-
-
-/* ---------- 4b. call the next candle (real 2025 five-minute prices, replays.js) ---------- */
-(function(){
-  var data = window.REPLAYS || [], plot = document.getElementById("gPlot"); if (!data.length || !plot) return;
-  var say = document.getElementById("gSay"), rnd = document.getElementById("gRound"), sym = document.getElementById("gSym"),
-      date = document.getElementById("gDate"), btns = [].slice.call(document.querySelectorAll("#gBtns .g")), nxt = document.getElementById("gNext");
-  var order = data.map(function(_, i){ return i; }).sort(function(){ return Math.random() - .5; }), round = 0, right = 0, cur;
-  function nice(s){ return s === "XAUUSD" ? "Gold (XAU/USD)" : s.slice(0,3) + "/" + s.slice(3); }
-  function draw(show){
-    var b = cur.b.slice(0, show ? 31 : 30), lo = Infinity, hi = -Infinity;
-    cur.b.forEach(function(k){ lo = Math.min(lo, k[2]); hi = Math.max(hi, k[1]); });
-    var pad = (hi - lo)*.08, W = 320, H = 180, n = 31, cw = W/n;
-    function y(v){ return H - (v - lo + pad)/(hi - lo + 2*pad)*H; }
-    var h = "";
-    b.forEach(function(k, i){
-      var up = k[3] >= k[0], c = i === 30 ? (up ? "#3DFFB0" : "#FF6A86") : (up ? "rgba(92,219,255,.9)" : "rgba(255,120,150,.85)"), x = i*cw + cw/2;
-      h += '<line x1="'+x+'" x2="'+x+'" y1="'+y(k[1]).toFixed(1)+'" y2="'+y(k[2]).toFixed(1)+'" stroke="'+c+'" stroke-width="1"/>';
-      var t = y(Math.max(k[0],k[3])), bt = y(Math.min(k[0],k[3]));
-      h += '<rect x="'+(x - cw*.32).toFixed(1)+'" y="'+t.toFixed(1)+'" width="'+(cw*.64).toFixed(1)+'" height="'+Math.max(1,bt-t).toFixed(1)+'" fill="'+c+'" rx=".6"/>';
-    });
-    if (!show) h += '<rect x="'+(30*cw+1)+'" y="4" width="'+(cw-2)+'" height="'+(H-8)+'" rx="2" fill="rgba(92,219,255,.12)" stroke="rgba(92,219,255,.6)" stroke-dasharray="3 3"/><text x="'+(30*cw+cw/2)+'" y="'+(H/2+4)+'" text-anchor="middle" font-size="11" fill="#5CDBFF">?</text>';
-    plot.innerHTML = h;
-  }
-  function start(){
-    cur = data[order[round % order.length]];
-    sym.textContent = nice(cur.sym) + " · 5 min";
-    rnd.textContent = "Round " + (round + 1) + " / 5 · " + right + " right";
-    var d = new Date(cur.t); date.textContent = d.toLocaleDateString(undefined, {day:"numeric", month:"long", year:"numeric"}) + " · real replay";
-    say.textContent = "Will the next candle close higher or lower than it opens?";
-    btns.forEach(function(b){ b.disabled = false; }); nxt.hidden = true; draw(false);
-  }
-  btns.forEach(function(b){ b.addEventListener("click", function(){
-    var k = cur.b[30], up = k[3] >= k[0], ok = (b.dataset.v === "1") === up;
-    if (ok) right++;
-    btns.forEach(function(x){ x.disabled = true; }); draw(true);
-    say.textContent = (ok ? "✅ Right! " : "❌ Not this time. ") + "It closed " + (up ? "higher" : "lower") + " than it opened.";
-    rnd.textContent = "Round " + (round + 1) + " / 5 · " + right + " right";
-    round++; nxt.hidden = false; nxt.textContent = round % 5 === 0 ? "Play again →" : "Next round →";
-    if (round % 5 === 0){ say.textContent += " You got " + right + " of 5. Learn to read them free on WhatsApp."; }
-  }); });
-  nxt.addEventListener("click", function(){ if (round % 5 === 0) right = 0; start(); });
-  start();
-})();
-
-var stick = document.getElementById("stick");
-function onScreen(sec){ var r = sec.getBoundingClientRect(); return r.bottom > 0 && r.top < innerHeight; }
-var lastNow = performance.now();
-function loop(now){
-  var t = (now - t0)/1000, dt = Math.min(.1, (now - lastNow)/1000); lastNow = now;
-  drawBg();
-  if (onScreen(heroSec)) drawHero(t, prog(heroSec));
-  if (onScreen(lvSec)) drawLevels(lvP());
-  rollRows();
-  if (onScreen(finSec)) drawFinal(prog(finSec));
-  var fr = finSec.getBoundingClientRect();
-  var qr = quizSec.getBoundingClientRect(), gr = gameSec.getBoundingClientRect(), inEx = (qr.top < innerHeight*.75 && qr.bottom > innerHeight*.25) || (gr.top < innerHeight*.75 && gr.bottom > innerHeight*.25);
-  stick.classList.toggle("show", scrollY > innerHeight*.9 && fr.top > innerHeight*.5 && !inEx);
-  document.documentElement.style.setProperty("--sy", (scrollY / Math.max(1, document.body.scrollHeight - innerHeight)).toFixed(4));
-  requestAnimationFrame(loop);
-}
-function sizeAll(){ hsize(); lsize(); var span = lvScroll.scrollWidth - lvScroll.clientWidth; if (!lvTouched) lvScroll.scrollLeft = span*.06; }
-sizeAll(); var rt; addEventListener("resize", function(){ clearTimeout(rt); rt = setTimeout(sizeAll, 150); });
-requestAnimationFrame(loop);
-})();
-</script>
-<script src="config.js"></script>
-<script src="assistant/answers.js" defer></script>
-<script src="assistant/answers2.js" defer></script>
-<script src="assistant/assistant.js" defer></script>
-</body>
-</html>
+<footer class="bound"><a class="brand" href="#top"><img src="ice-cube.png" width="32" height="32" alt="">ICE UPDATE</a><p>For education only. Trading involves risk of loss.</p><a href="https://iceupdate.com/preview/" id="compare" target="_blank" rel="noopener">Original preview</a></footer>
+<script>window.SITE={links:{whatsapp:"https://whatsapp.com/channel/0029VbE7s6hDuMRfollXDG0P",telegram:"https://t.me/iceupdate100"},assistant:{title:"Ask Ice",liveData:false,welcome:"What would you like to learn about trading?",quickPrompts:["Explain pips","What is leverage?","What is a stop-loss?"]}};</script>
+<script src="replays.js"></script><script src="candle.js"></script><script src="ice.js"></script><script src="entry.js"></script><script src="dubai.js?sky=10"></script>
+<script src="assistant/answers.js" defer></script><script src="assistant/answers2.js" defer></script><script src="assistant/assistant.js?entry=1" defer></script>
+</body></html>

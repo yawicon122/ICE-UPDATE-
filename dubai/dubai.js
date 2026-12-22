@@ -7,51 +7,34 @@ const phone=matchMedia('(max-width:740px),(max-aspect-ratio:4/5)');
 const clamp=n=>Math.min(1,Math.max(n,0));
 const mix=(a,b,f)=>a+(b-a)*f;
 function smooth(a,b,x){const t=clamp((x-a)/(b-a));return t*t*(3-2*t)}
-const lite=document.documentElement.classList.contains('lite');
-const saveData=!!navigator.connection?.saveData||['slow-2g','2g'].includes(navigator.connection?.effectiveType);
-let still=reduced.matches||saveData;
+let still=reduced.matches||!!navigator.connection?.saveData;
 let w,h,mobile,origin,raf=0,dirty=true,last=0,clock=0,seed=42;
 let width,height,geom=[],particles=[],readyAt=-1,oldFocus=-1;
 let inTop=false,inEnd=false,inGold=false;
 let cities=[],lastLaunch=-10;
-const track=one('#top'),[firstClip,secondClip]=all('#bgin video');
-let dustActive=false;
+const entry=previewEntry(stage),track=one('#top'),[firstClip,secondClip]=all('#bgin video');
+let entryProgress=0;
 const films=all('[data-film]'),seen=new Map(),active=new Set();
-if(!firstClip.paused)active.add(firstClip);
-let pendingClip=null,pendingTimer=0;
 function invalidate(){dirty=true;if(!raf&&!document.hidden)raf=requestAnimationFrame(paint)}
 // A frame from the actual clip fills each space before the film is ready.
 function syncFilms(){
- const visible=films.filter(v=>!v.hidden&&seen.get(v)>0).sort((a,b)=>seen.get(b)-seen.get(a));
- const next=still||document.hidden?[]:visible.slice(0,lite?1:2);
- if(pendingClip&&!next.includes(pendingClip)){
-   clearTimeout(pendingTimer);pendingClip=null;
- }
+ const visible=films.filter(v=>seen.get(v)>0).sort((a,b)=>seen.get(b)-seen.get(a));
+ const next=still||document.hidden?[]:visible.slice(0,2);
  for(const v of active)if(!next.includes(v)){v.pause();active.delete(v)}
  for(const v of next){
-   if(active.has(v)||pendingClip===v)continue;
-   // Don't start a download for every panel crossed by one quick swipe.
-   if(lite&&v!==firstClip&&!v.hasAttribute('src')){
-     pendingClip=v;
-     pendingTimer=setTimeout(()=>{pendingClip=null;playClip(v)},180)
-   }else playClip(v)
+   if(active.has(v))continue;
+   active.add(v);v.muted=true;v.defaultMuted=true;v.controls=false;
+   const source=v.src;
+   v.play().catch(()=>{if(v.src===source&&v.paused)active.delete(v)});
  }
 }
-function playClip(v){
- load(v);
- active.add(v);v.muted=true;v.defaultMuted=true;v.controls=false;
- const source=v.src;
- v.play().catch(()=>{if(v.src===source&&v.paused)active.delete(v)});
-}
-function load(v,near=false){
+function load(v){
   if(v.dataset.poster&&!v.hasAttribute('poster'))v.poster=v.dataset.poster;
-  if(v.hasAttribute('src')||still||near)return;
-  const small=lite||(v===firstClip&&innerWidth<=740);
-  v.preload='auto';
-  v.src=(small?'lite/':'')+v.dataset.film+'.mp4';
+  if(v.hasAttribute('src')||still)return;
+  v.preload='auto';v.src=v.dataset.film+'.mp4';
 }
 const nearby=new IntersectionObserver(entries=>{
- for(const {target,isIntersecting} of entries)if(isIntersecting)load(target,true);
+ for(const {target,isIntersecting} of entries)if(isIntersecting)load(target);
 },{rootMargin:'300px 0px'});
 const visible=new IntersectionObserver(entries=>{
  for(const {target,isIntersecting,intersectionRatio} of entries){
@@ -62,7 +45,7 @@ const visible=new IntersectionObserver(entries=>{
      if(!isIntersecting)inGold=false;
    }else{
      seen.set(target,isIntersecting?intersectionRatio:0);
-     if(isIntersecting)load(target,true);
+     if(isIntersecting)load(target);
    }
  }
  syncFilms();invalidate()
@@ -71,9 +54,9 @@ for(const v of films){nearby.observe(v);visible.observe(v)}
 for(const el of [stage,inspect,outro])visible.observe(el);
 document.documentElement.classList.toggle('still',still);
 reduced.addEventListener('change',e=>{
- still=e.matches||saveData;
+ still=e.matches||!!navigator.connection?.saveData;
  document.documentElement.classList.toggle('still',still);
- for(const v of films)if(seen.get(v)>0)load(v,true);
+ for(const v of films)if(seen.get(v)>0)load(v);
  cities=[];stopShow();syncFilms();oldFocus=-1;invalidate()
 });
 document.addEventListener('visibilitychange',()=>{
@@ -83,7 +66,7 @@ document.addEventListener('visibilitychange',()=>{
 });
 addEventListener('pointerdown',syncFilms,{passive:true});
 function buffer(canvas,width,height){
- const ratio=Math.min(devicePixelRatio,lite?1:mobile?1.6:1.32);
+ const ratio=Math.min(devicePixelRatio,mobile?1.6:1.32);
  canvas.width=Math.round(width*ratio);canvas.height=Math.round(height*ratio);
  canvas.getContext('2d').setTransform(ratio,0,0,ratio,0,0)
 }
@@ -112,6 +95,7 @@ function random(){seed=seed*16807%2147483647;return seed/2147483647}
 let sky;
 function size(){
  mobile=phone.matches;w=stage.clientWidth;h=stage.clientHeight;
+ entry.resize();
  buffer(dust,w,h);
  origin=w*(mobile?.5:.73);
  sky=city(outro,sparks);
@@ -227,7 +211,7 @@ function launch(owner,x,y,delay=0,instant=false,color){
  if(cities.length>=13)cities.shift();
  const base=owner===stage?{H:h,W:w,sh:h*(mobile?.62:1),sy:0,x:origin}:sky;
  const span=Math.min(base.sh,base.W*1.36);
- const radius=span*(.12+random()*.093),count=lite?48:mobile?96:126;
+ const radius=span*(.12+random()*.093),count=mobile?96:126;
  const hue=color||colors[Math.floor(random()*colors.length)];
  const startX=base.x+(random()-.5)*span*.21;
  const startY=Math.max(y+span*.19,base.sy+base.sh*.72);
@@ -297,7 +281,7 @@ function buildSign(owner){
  const {W,H,x}=owner===stage?{W:w,H:h,x:origin}:sky;
  const cx=mobile?W*.5:x;
  const ceiling=mobile?78:91;
- const available=mobile?(owner===stage?one('.welcome .lesson-copy'):one('.outro .bound')).getBoundingClientRect().top-owner.getBoundingClientRect().top:Math.min(H*.51,480);
+ const available=mobile?(owner===stage?one('#stage h1'):one('.outro .bound')).getBoundingClientRect().top-owner.getBoundingClientRect().top:Math.min(H*.51,480);
  const space=Math.max(82,available-ceiling);
  const span=Math.min(W*(mobile?.842:.412),space*2.05,670);
  const cy=ceiling+space*(mobile?.59:.63);
@@ -407,7 +391,7 @@ function fireAt(el,e){
 for(const el of [stage,outro])el.addEventListener('click',e=>fireAt(el,e));
 function ending(){
  fx.clearRect(0,0,sky.W,sky.H);
- if(!still&&!lite&&clock-lastLaunch>1.4){
+ if(!still&&clock-lastLaunch>1.4){
    launch(outro,sky.x+(.5-random())*sky.sh*.38,sky.sy+sky.sh*(.14+random()*.26));lastLaunch=clock
  }
  drawShow(fx,outro)
@@ -442,21 +426,20 @@ const entering=new IntersectionObserver(entries=>{
  for(const e of entries)e.target.querySelector('.panorama').classList.toggle('near',e.isIntersecting);
  invalidate()
 },{rootMargin:'12% 0px'});
-if(!lite)for(const p of panels)entering.observe(p.parentElement);
+for(const p of panels)entering.observe(p.parentElement);
 function layout(){
  const y=scrollY,viewport=innerHeight,travel=Math.max(1,document.documentElement.scrollHeight-viewport);
  const current=sections.filter(s=>s.getBoundingClientRect().top<viewport*.39).at(-1);
- const moves=lite?[]:panels.filter(el=>el.classList.contains('near')).map(el=>{
+ const moves=panels.filter(el=>el.classList.contains('near')).map(el=>{
    const rect=el.getBoundingClientRect();
    return [el,rect]
  });
  const bounds=track.getBoundingClientRect();
- const entryProgress=clamp(-bounds.top/Math.max(1,bounds.height-h));
+ entryProgress=clamp(-bounds.top/Math.max(1,bounds.height-h));
  document.body.classList.toggle('at-entry',bounds.bottom>h-1);
  // Blend the preview clips around the midpoint. Outside the dissolve,
  // hidden clips leave the observer and stop decoding.
- if(entryProgress>.12&&entryProgress<.53&&!secondClip.hasAttribute('poster'))load(secondClip,true);
- const blend=still||lite?Number(entryProgress>=.41):smooth(.34,.46,entryProgress);
+ const blend=still?Number(entryProgress>=.5):smooth(.44,.54,entryProgress);
  if(secondClip.hidden!==(blend===0))secondClip.hidden=blend===0;
  if(firstClip.hidden!==(blend===1))firstClip.hidden=blend===1;
  secondClip.style.opacity=blend;
@@ -468,21 +451,20 @@ function layout(){
 }
 function paint(now){
  raf=0;if(document.hidden)return;
- if(!dirty&&now-last<(lite?32:mobile?23:15.5)){raf=requestAnimationFrame(paint);return}
+ if(!dirty&&now-last<(mobile?23:15.5)){raf=requestAnimationFrame(paint);return}
  const dt=Math.min(.08,(now-last)/1000);last=now;
  if(!still)clock+=dt;
  if(dirty){layout();dirty=false}
  cities=cities.filter(b=>clock-b.born<b.flight+2);
- const fireworks=show?.owner===stage||cities.some(b=>b.owner===stage);
- if(inTop&&(fireworks||dustActive)){
+ if(inTop){
+   entry.draw(clock,entryProgress,still);
    ctx.clearRect(0,0,w,h);
-   if(fireworks)drawShow(ctx,stage);
-   dustActive=fireworks
+   drawShow(ctx,stage)
  }
- const elapsed=still||lite?2:clock-readyAt;
+ const elapsed=still?2:clock-readyAt;
  if(inGold&&(elapsed<1.95||oldFocus!==+probe.value))drawChartCloud(clock,elapsed);
  if(inEnd)ending();
- if(!raf&&!still&&((inTop&&fireworks)||(inEnd&&(!lite||show||cities.length))||(inGold&&elapsed<1.95)))raf=requestAnimationFrame(paint)
+ if(!raf&&!still&&(inTop||inEnd||(inGold&&elapsed<1.95)))raf=requestAnimationFrame(paint)
 }
 const memory=one('#memory');
 memory.onclick=()=>{

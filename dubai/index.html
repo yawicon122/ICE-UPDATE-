@@ -5,22 +5,20 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#04101f">
 <meta property="og:title" content="Ice Update · Dubai after dark">
-<meta property="og:description" content="Learn to read forex and gold charts for free, one candle at a time.">
-<meta property="og:image" content="https://iceupdate.com/dubai/read-the-market.jpg">
+<meta property="og:description" content="Read the market. Candles talk. Learn their language with Ice.">
+<meta property="og:image" content="https://iceupdate.com/dubai/candles-talk.jpg">
 <meta property="og:url" content="https://iceupdate.com/dubai/">
 <title>Ice Update · Read the market</title>
 <meta name="robots" content="noindex,nofollow">
 <meta name="description" content="Join Ice on Telegram for free trading lessons. Build a candle, explore 20 patterns and take a five-round challenge on real historical charts.">
 <link rel="icon" type="image/png" href="favicon.png">
-<link rel="preload" as="image" href="stills/tower.webp" fetchpriority="high">
+<link rel="preload" as="image" href="stills/dubai1.webp">
 <link rel="preload" as="font" href="type/geist.woff2" type="font/woff2" crossorigin>
-
-
-
+<link rel="preload" as="font" href="type/serif.woff2" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="assistant/assistant.css">
+<link rel="stylesheet" href="candle.css">
 <link rel="stylesheet" href="ice.css">
-<link rel="stylesheet" href="candle.css" media="print" onload="this.media='all'">
-<link rel="stylesheet" href="assistant/assistant.css" media="print" onload="this.media='all'">
-<link rel="stylesheet" href="dubai.css?sky=11">
+<link rel="stylesheet" href="dubai.css?sky=10">
 </head>
 <body class="at-entry">
 <svg class="defs" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
@@ -30,7 +28,7 @@
 </svg>
 <header id="header">
 <nav class="bound">
-<a class="brand" href="#top"><img width="38" height="38" src="ice-cube.png" alt="" loading="lazy" fetchpriority="low">ICE UPDATE</a>
+<a class="brand" href="#top"><img width="38" height="38" src="ice-cube.png" alt="">ICE UPDATE</a>
 <div id="links"><a href="#top" class="active">Home</a><a href="#patterns">Patterns</a><a href="#gold">Gold</a><a href="#levels-tour">Levels</a><a href="#lab">Candle lab</a><a href="#challenge">Challenge</a><a href="#tools">Tools</a></div>
 <a class="join-btn" href="#join">Socials</a>
 <button class="ask" aria-label="Ask Ice about trading" title="Ask Ice"><svg viewBox="0 0 24 24"><path d="M21 11a9 9 0 0 1-9 9q-2 0-4-1L3 21l1-5Q3 14 3 11a9 9 0 0 1 18 0Z"/><path d="M8 11h.1m3.9 0h.1m3.9 0h.1"/></svg></button><button class="menu ring" aria-controls="links" aria-expanded="false" aria-label="Toggle navigation"><svg viewBox="0 0 24 24"><path d="M4 8h16M4 16h16"/></svg></button>
@@ -39,79 +37,40 @@
 <div id="journey" aria-hidden="true"></div>
 <main>
 <section id="top" aria-label="Introduction">
+<span id="candles-talk" aria-hidden="true"></span>
+<div id="stage">
+<div class="opening" aria-hidden="true"><div id="bgin"><video data-film="dubai1" poster="stills/dubai1.webp" muted playsinline loop preload="none" disablepictureinpicture tabindex="-1" aria-hidden="true"></video><video hidden data-film="dubai2" poster="stills/dubai2.webp" muted playsinline loop preload="none" disablepictureinpicture tabindex="-1" aria-hidden="true"></video></div><div id="dim"></div></div>
+    <canvas class="frost" id="frost" aria-hidden="true"></canvas>
+    <div class="shade" aria-hidden="true"></div>
+    <canvas id="field" aria-hidden="true"></canvas>
+    <div aria-hidden="true">
+      <span class="lbl" data-at="last">EURUSD <b>1.0918</b> ▲</span>
+      <span class="lbl" data-at="support">SUPPORT <b>1.0800</b></span>
+      <span class="lbl" data-at="top">RSI 14 <b>58.4</b></span>
+      <span class="lbl" data-at="first">SESSION <b>LONDON</b></span>
+    </div>
+    <h1 aria-label="Read the market. Candles talk. Learn their language." class="ph" data-a="0" data-b=".3">Read the <em>market.</em></h1>
+    <p class="ph" data-a=".34" data-b=".63" aria-hidden="true">Candles <em>talk.</em></p>
+    <p class="ph" data-a=".67" data-b="1.01" aria-hidden="true">Learn their <em>language.</em></p>
+<canvas id="dust" aria-hidden="true"></canvas>
 <nav class="entry-nav" aria-label="Introduction">
-  <a class="entry-brand" href="#top">ICE&nbsp;UPDATE<span class="tag">PREVIEW</span></a>
+  <a class="entry-brand" href="#top"><img src="ice-cube.png" alt="" width="24" height="24">ICE&nbsp;UPDATE<span class="tag">PREVIEW</span></a>
   <a class="pill" target="_blank" rel="noopener noreferrer" href="https://whatsapp.com/channel/0029VbE7s6hDuMRfollXDG0P">Join free</a>
 </nav>
-<div id="stage">
-<div class="opening" aria-hidden="true"><div id="bgin"><video data-film="dubai1" poster="stills/tower.webp" muted playsinline loop preload="none" disablepictureinpicture tabindex="-1" aria-hidden="true"></video><video hidden data-film="dubai2" data-poster="stills/dubai2.webp" muted playsinline loop preload="none" disablepictureinpicture tabindex="-1" aria-hidden="true"></video></div><div id="dim"></div></div>
-<script>
-/* Start the first film without waiting for the lesson scripts or assistant. */
-(()=>{
- const net=navigator.connection;
- const still=matchMedia('(prefers-reduced-motion: reduce)').matches||net?.saveData||['slow-2g','2g'].includes(net?.effectiveType);
- const light=still||net?.effectiveType==='3g'||net?.downlink<2||navigator.deviceMemory<=4||navigator.hardwareConcurrency<=4;
- document.documentElement.classList.toggle('lite',light);
- if(still||document.hidden||(location.hash&&location.hash!=='#top'))return;
- const v=document.querySelector('#bgin video');
- v.muted=true;v.preload='auto';v.src=(light||innerWidth<=740?'lite/':'')+'dubai1.mp4';
- v.play().catch(()=>{});
-})();
-</script>
-<div class="shade" aria-hidden="true"></div>
-<canvas id="dust" aria-hidden="true"></canvas>
-
-</div>
-<div class="entry-story">
-<div class="chapter welcome">
-<div class="lesson-copy">
-<div class="chapter-label">Why Ice Update exists</div>
-<h1>Read the <em>market.</em></h1>
-<p>We started Ice Update to teach trading for free. Learn to read charts, understand risk and make your own decisions.</p>
-</div>
 <div id="arrival">
 <div class="actions"><a class="btn tg-primary" href="https://t.me/iceupdate100" target="_blank" rel="noopener noreferrer"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" stroke="none" d="M2 10.2 21 2.9c1.3-.5 1.9.2 1.6 1.6l-3.2 15.1c-.3 1.2-1 1.5-2 .9L12 16.4l-2.7 2.5c-.4.4-.6.6-1.1.6l.4-5.6L19 4.8 6.7 12.7 2 11.3c-1.1-.4-1.1-.7 0-1.1Z"/></svg>Join Telegram</a>
 <button class="outline" id="ignite"><svg width="24" height="24" viewBox="0 0 26 26" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round"><path d="M12 3v5m5-3-2 3m-6 2L5 7m3 6H2m7 3-4 4m7-3v6m3-7 3 4m-2-7h5M19 4h5m-2.5-2.5v5M21 20h4m-2-2v4"/><circle cx="12" cy="13" r="1" fill="currentColor"/></svg>Light up Dubai</button></div>
 </div>
-<div class="bound rail">
-<a class="scene-link" href="#patterns" aria-label="Lamborghini and pattern library"><img src="stills/lamboA-thumb.webp" alt=""><span>Lambo</span></a>
-<a href="#candles-talk" class="scroll" id="continue"><b>Scroll to learn</b><span aria-hidden="true"></span></a>
-<a class="scene-link" href="#gold" aria-label="Gold lesson"><span>Gold</span><img src="stills/gold-thumb.webp" alt=""></a>
-</div>
-</div>
-<div class="chapter" id="candles-talk">
-<svg class="example" viewBox="0 0 330 172" aria-hidden="true">
-  <path d="M165 14V158" stroke="#87f4ff" stroke-width="2"/>
-  <rect x="145" y="43" width="40" height="83" rx="3" fill="#5ce8fa"/>
-  <path d="M187 43h35M108 126h35" stroke="#c1eeff" stroke-dasharray="3 3"/>
-  <text x="230" y="48">Close 103</text><text x="100" y="131" text-anchor="end">Open 100</text>
-</svg>
-<div class="lesson-copy">
-<div class="chapter-label">01 · The body</div>
-<h2>Candles <em>talk.</em></h2>
-<p>The body connects the opening and closing prices. This candle opened at 100 and closed at 103. Price rose by 3.</p>
-</div>
 <a class="entry-join" target="_blank" rel="noopener noreferrer" href="https://whatsapp.com/channel/0029VbE7s6hDuMRfollXDG0P">Join free on WhatsApp</a>
+<div class="bound rail">
+<a class="scene-link" href="#patterns" aria-label="Lamborghini and pattern library"><img src="stills/lamboA.webp" alt=""><span>Lambo</span></a>
+<a href="#candles-talk" class="scroll" id="continue"><b>Scroll to explore</b><span aria-hidden="true"></span></a>
+<a class="scene-link" href="#gold" aria-label="Gold lesson"><span>Gold</span><img src="stills/gold.webp" alt=""></a>
 </div>
-<div class="chapter" id="wicks">
-<svg class="example" viewBox="0 0 330 172" aria-hidden="true">
-  <path d="M165 14V158" stroke="#87f4ff" stroke-width="3"/>
-  <rect x="145" y="43" width="40" height="83" rx="3" fill="#5ce8fa" fill-opacity=".45"/>
-  <path d="M169 14h48M112 158h49" stroke="#c1eeff" stroke-dasharray="3 3"/>
-  <text x="225" y="19">High 104</text><text x="104" y="163" text-anchor="end">Low 99</text>
-</svg>
-<div class="lesson-copy">
-<div class="chapter-label">02 · The wicks</div>
-<h2>Read the <em>range.</em></h2>
-<p>The thin lines show the extremes. Price dipped to 99 and reached 104. That’s a range of 5, even though the body is only 3.</p>
-</div>
-<a class="next-lesson" href="#descent">Next · Spot a trend ↓</a>
-</div>
-</div>
-</section>
-<section id="descent"><div class="panorama dive"><video data-film="burj-dive" data-poster="stills/burj-dive.webp" muted playsinline loop preload="none" disablepictureinpicture tabindex="-1" aria-hidden="true"></video><div class="bound caption"><div class="eyebrow">Burj Khalifa · 828 m</div><h2>Spot the <i>trend.</i></h2><p class="film-lesson"><span>03 · Trend</span>Compare the last two highs and lows. If both are lower than before, the price is moving in a downtrend.</p></div></div></section>
+</div></section>
+<section id="descent"><div class="panorama dive"><video data-film="burj-dive" data-poster="stills/burj-dive.webp" muted playsinline loop preload="none" disablepictureinpicture tabindex="-1" aria-hidden="true"></video><div class="bound caption"><div class="eyebrow">Burj Khalifa · 828 m</div><h2>Straight <i>down.</i></h2></div></div></section>
 <section id="patterns">
-<div class="panorama lamboA"><video data-film="lamboA" data-poster="stills/lamboA.webp" muted playsinline loop preload="none" disablepictureinpicture tabindex="-1" aria-hidden="true"></video><div class="bound caption"><div class="eyebrow">Pattern library</div><h2>Spot the <i>pattern.</i></h2><p class="film-lesson"><span>04 · Patterns</span>A long lower wick tells you price recovered from its low. Look at the candles before it. Did it appear after a fall?</p></div></div>
+<div class="panorama lamboA"><video data-film="lamboA" data-poster="stills/lamboA.webp" muted playsinline loop preload="none" disablepictureinpicture tabindex="-1" aria-hidden="true"></video><div class="bound caption"><div class="eyebrow">Pattern library</div><h2>Spot the <i>pattern.</i></h2></div></div>
 <div class="bound details">
 <div class="heading"><p>Swipe through 20 patterns. Hide the names to test yourself.</p>
 <div class="stepper"><output id="count"></output><button class="ring back" aria-label="Previous patterns"><svg viewBox="0 0 24 24"><use href="#chev"/></svg></button><button class="ring forward" aria-label="Next patterns"><svg viewBox="0 0 24 24"><use href="#chev"/></svg></button></div></div>
@@ -138,17 +97,17 @@
 <article class="card" data-type="Triple"><div class="art"><svg viewBox="0 0 200 220" width="200" height="220" aria-hidden="true"><line x1="42" y1="14" x2="42" y2="24" stroke="#FF6A86" stroke-width="6" stroke-linecap="round"/><line x1="42" y1="80" x2="42" y2="90" stroke="#FF6A86" stroke-width="6" stroke-linecap="round"/><rect x="25" y="24" width="34" height="56" rx="3" fill="#FF6A86"/><line x1="100" y1="54" x2="100" y2="64" stroke="#FF6A86" stroke-width="6" stroke-linecap="round"/><line x1="100" y1="128" x2="100" y2="138" stroke="#FF6A86" stroke-width="6" stroke-linecap="round"/><rect x="83" y="64" width="34" height="64" rx="3" fill="#FF6A86"/><line x1="158" y1="102" x2="158" y2="112" stroke="#FF6A86" stroke-width="6" stroke-linecap="round"/><line x1="158" y1="184" x2="158" y2="196" stroke="#FF6A86" stroke-width="6" stroke-linecap="round"/><rect x="141" y="112" width="34" height="72" rx="3" fill="#FF6A86"/></svg></div><div><small>Triple candles</small><h3>Three black crows</h3><p>Three strong red candles, each closing lower. Steady selling.</p></div></article></div>
 </div></section>
 <section id="gold">
-<div class="panorama gold"><video data-film="gold" data-poster="stills/gold.webp" muted playsinline loop preload="none" disablepictureinpicture tabindex="-1" aria-hidden="true"></video><div class="bound caption"><div class="eyebrow">Gold · XAU/USD</div><h2>What is <i>XAU?</i></h2><p class="film-lesson"><span>05 · Gold</span>XAU/USD is the price of one troy ounce of gold in US dollars. A move from 2,650 to 2,655 is a $5 rise per ounce.</p></div></div>
+<div class="panorama gold"><video data-film="gold" data-poster="stills/gold.webp" muted playsinline loop preload="none" disablepictureinpicture tabindex="-1" aria-hidden="true"></video><div class="bound caption"><div class="eyebrow">Gold · XAU/USD</div><h2>Read the <i>market.</i></h2></div></div>
 </section>
 <section id="history-tour">
-<div class="panorama dubai2"><video data-film="dubai2" data-poster="stills/dubai2.webp" muted playsinline loop preload="none" disablepictureinpicture tabindex="-1" aria-hidden="true"></video><div class="bound caption"><div class="eyebrow">7 January 2025 · XAU/USD</div><h2>Candles <i>talk.</i></h2><p class="film-lesson"><span>06 · Time frames</span>Each bar below covers five minutes. Slide across the chart and compare the closing price of one bar with the opening price of the next.</p></div></div>
+<div class="panorama dubai2"><video data-film="dubai2" data-poster="stills/dubai2.webp" muted playsinline loop preload="none" disablepictureinpicture tabindex="-1" aria-hidden="true"></video><div class="bound caption"><div class="eyebrow">7 January 2025 · XAU/USD</div><h2>Candles <i>talk.</i></h2></div></div>
 <div class="bound lesson-split">
 <div><p>Each candle captures five minutes of gold trading. Slide across the chart to see the open, high, low and close. Cyan closed higher. Pink closed lower.</p>
 <a class="quick-play ghost" href="#challenge"><svg viewBox="0 0 24 24"><use href="#game"/></svg>Try the challenge</a></div>
 <div id="inspect"><canvas id="points" aria-hidden="true"></canvas><input type="range" id="probe" min="0" max="14" value="10" aria-label="Inspect historical gold candles"><output for="probe" id="ohlc"></output></div>
 </div></section>
 <section id="levels-tour" aria-label="Support and resistance">
-<div class="panorama crystals"><video data-film="crystals" data-poster="stills/crystals.webp" muted playsinline loop preload="none" disablepictureinpicture tabindex="-1" aria-hidden="true"></video><div class="bound caption"><div class="eyebrow">Support & resistance</div><h2>Find the <i>levels.</i></h2><p class="film-lesson"><span>07 · Levels</span>Mark an area where price bounced twice. That’s possible support. Watch what happens when price returns.</p></div></div>
+<div class="panorama crystals"><video data-film="crystals" data-poster="stills/crystals.webp" muted playsinline loop preload="none" disablepictureinpicture tabindex="-1" aria-hidden="true"></video><div class="bound caption"><div class="eyebrow">Support & resistance</div><h2>Find the <i>levels.</i></h2></div></div>
 <div class="level-stage"><div class="bound">
 <div class="eyebrow">Gold · XAU/USD</div>
 <h2 id="level-title">Find the <i>floor.</i></h2>
@@ -158,7 +117,7 @@
 </div></div></section>
 
 <section id="lab">
-<div class="panorama jet"><video data-film="jet" data-poster="stills/jet.webp" muted playsinline loop preload="none" disablepictureinpicture tabindex="-1" aria-hidden="true"></video><div class="bound caption"><div class="eyebrow">Candle lab</div><h2>Build a <i>candle.</i></h2><p class="film-lesson"><span>08 · Practice</span>Set the open and close to the same price. You’ve made a doji. Now change the high and see which part grows.</p></div></div>
+<div class="panorama jet"><video data-film="jet" data-poster="stills/jet.webp" muted playsinline loop preload="none" disablepictureinpicture tabindex="-1" aria-hidden="true"></video><div class="bound caption"><div class="eyebrow">Candle lab</div><h2>Build a <i>candle.</i></h2></div></div>
 <div class="bound details"><div class="wrap cx-wrap">
 <div class="copy"><div class="eyebrow">Try it yourself</div>
 <h2>Who took <i>control?</i></h2>
@@ -185,7 +144,7 @@
   </div>
 </div></section>
 <section id="challenge">
-<div class="panorama lamboC"><video data-film="lamboC" data-poster="stills/lamboC.webp" muted playsinline loop preload="none" disablepictureinpicture tabindex="-1" aria-hidden="true"></video><div class="bound caption"><div class="eyebrow">Five-round challenge</div><h2>Call the next <i>candle.</i></h2><p class="film-lesson"><span>09 · Uncertainty</span>Before each guess, find one reason you might be wrong. Even a familiar pattern can fail.</p></div></div>
+<div class="panorama lamboC"><video data-film="lamboC" data-poster="stills/lamboC.webp" muted playsinline loop preload="none" disablepictureinpicture tabindex="-1" aria-hidden="true"></video><div class="bound caption"><div class="eyebrow">Five-round challenge</div><h2>Call the next <i>candle.</i></h2></div></div>
 <div class="bound details game-details">
 <p>Study the last 30 candles. Will the next one close above or below its own open?</p>
 <div class="arena glass">
@@ -197,20 +156,20 @@
 <p class="fine">Dukascopy historical five-minute bid prices · January–September 2025. Practice only. One candle never guarantees the next move.</p>
 </div></section>
 <section id="tools">
-<div class="panorama dubai3"><video data-film="dubai3" data-poster="stills/dubai3.webp" muted playsinline loop preload="none" disablepictureinpicture tabindex="-1" aria-hidden="true"></video><div class="bound caption"><div class="eyebrow">In the classroom</div><h2>Brokers &amp; <i>platforms.</i></h2><p class="film-lesson"><span>10 · Costs</span>If you can buy at 100.20 and sell at 100.00, the gap is 0.20. That gap is the spread. Check it before a trade.</p></div></div>
+<div class="panorama dubai3"><video data-film="dubai3" data-poster="stills/dubai3.webp" muted playsinline loop preload="none" disablepictureinpicture tabindex="-1" aria-hidden="true"></video><div class="bound caption"><div class="eyebrow">In the classroom</div><h2>Brokers &amp; <i>platforms.</i></h2></div></div>
 <div class="bound details">
 <div class="row" id="rowA">
-        <a class="logo" href="https://account.alchemymarkets.com/register?brd=1&amp;sidc=D037F675-FE13-4D23-9264-D6F46D9039B4"><img loading="lazy" decoding="async" src="logos/alchemy-markets.png" alt="Alchemy Markets"></a>
-        <a class="logo" href="https://one.toexness.com/a/u7ri74yyki"><img loading="lazy" decoding="async" src="logos/exness.png" alt="Exness"></a>
-        <a class="logo" href="https://trade.ambitiousfincorp.com/register?refcode=R3142067"><img loading="lazy" decoding="async" src="logos/ambitious-fincorp.png" alt="Ambitious Fincorp"></a>
-        <a class="logo" href="https://portal.cptmarkets.com/user/register?inviteid=jTc85GWUB-MT4&amp;inviteType=1"><img loading="lazy" decoding="async" src="logos/cpt-markets.png" alt="CPT Markets"></a>
-        <a class="logo" href="https://client.mhmarkets-asia.com/signup?partnerCode=A4CFMDIG"><img loading="lazy" decoding="async" src="logos/mh-markets.png" alt="MH Markets"></a>
+        <a class="logo" href="https://account.alchemymarkets.com/register?brd=1&amp;sidc=D037F675-FE13-4D23-9264-D6F46D9039B4"><img src="logos/alchemy-markets.png" alt="Alchemy Markets"></a>
+        <a class="logo" href="https://one.toexness.com/a/u7ri74yyki"><img src="logos/exness.png" alt="Exness"></a>
+        <a class="logo" href="https://trade.ambitiousfincorp.com/register?refcode=R3142067"><img src="logos/ambitious-fincorp.png" alt="Ambitious Fincorp"></a>
+        <a class="logo" href="https://portal.cptmarkets.com/user/register?inviteid=jTc85GWUB-MT4&amp;inviteType=1"><img src="logos/cpt-markets.png" alt="CPT Markets"></a>
+        <a class="logo" href="https://client.mhmarkets-asia.com/signup?partnerCode=A4CFMDIG"><img src="logos/mh-markets.png" alt="MH Markets"></a>
 
-        <span class="logo plat"><img loading="lazy" decoding="async" src="logos/mt5-logo.png" alt=""><span>MetaTrader 5</span></span>
-        <span class="logo plat"><img loading="lazy" decoding="async" src="logos/tradingview-logo.png" alt=""><span>TradingView</span></span></div>
+        <span class="logo plat"><img src="logos/mt5-logo.png" alt=""><span>MetaTrader 5</span></span>
+        <span class="logo plat"><img src="logos/tradingview-logo.png" alt=""><span>TradingView</span></span></div>
 <p class="fine">Some links are partner links. Check that a broker is regulated where you live before opening an account. Trading involves risk of loss.</p></div></section>
-<section id="city"><div class="panorama citytour"><video data-film="downtown" data-poster="stills/downtown.webp" muted playsinline loop preload="none" disablepictureinpicture tabindex="-1" aria-hidden="true"></video><div class="bound caption"><div class="eyebrow">Dubai · Local time</div><h2><time id="dubai-time">Dubai</time></h2><p class="film-lesson"><span>11 · Risk</span>With a $100 practice balance, 1% is $1. Before you trade, work out how much you could lose if the price moves against you.</p></div></div></section>
-<section id="join"><div class="outro"><div class="skyline" aria-hidden="true"><img loading="lazy" src="skyline.webp" alt=""><video data-film="dubai4" data-poster="stills/dubai4.webp" muted playsinline loop preload="none" disablepictureinpicture tabindex="-1" aria-hidden="true"></video></div><canvas id="sparks" aria-hidden="true"></canvas><div class="bound"><div class="eyebrow">My socials</div><h2>Follow <i>Ice.</i></h2>
+<section id="city"><div class="panorama citytour"><video data-film="downtown" data-poster="stills/downtown.webp" muted playsinline loop preload="none" disablepictureinpicture tabindex="-1" aria-hidden="true"></video><div class="bound caption"><div class="eyebrow">Dubai · Local time</div><h2><time id="dubai-time">Dubai</time></h2></div></div></section>
+<section id="join"><div class="outro"><div class="skyline" aria-hidden="true"><img src="skyline.webp" alt=""><video data-film="dubai4" data-poster="stills/dubai4.webp" muted playsinline loop preload="none" disablepictureinpicture tabindex="-1" aria-hidden="true"></video></div><canvas id="sparks" aria-hidden="true"></canvas><div class="bound"><div class="eyebrow">My socials</div><h2>Follow <i>Ice.</i></h2>
 <div id="socials"><a class="network telegram" href="https://t.me/iceupdate100" target="_blank" rel="noopener noreferrer"><span class="logo-dot"><svg aria-hidden="true" viewBox="0 0 24 24"><path fill="currentColor" d="M11.944 0A12 12 0 0 0 0 12a12 12 0 0 0 12 12 12 12 0 0 0 12-12A12 12 0 0 0 12 0a12 12 0 0 0-.056 0zm4.962 7.224c.1-.002.321.023.465.14a.506.506 0 0 1 .171.325c.016.093.036.306.02.472-.18 1.898-.962 6.502-1.36 8.627-.168.9-.499 1.201-.82 1.23-.696.065-1.225-.46-1.9-.902-1.056-.693-1.653-1.124-2.678-1.8-1.185-.78-.417-1.21.258-1.91.177-.184 3.247-2.977 3.307-3.23.007-.032.014-.15-.056-.212s-.174-.041-.249-.024c-.106.024-1.793 1.14-5.061 3.345-.48.33-.913.49-1.302.48-.428-.008-1.252-.241-1.865-.44-.752-.245-1.349-.374-1.297-.789.027-.216.325-.437.893-.663 3.498-1.524 5.83-2.529 6.998-3.014 3.332-1.386 4.025-1.627 4.476-1.635z"/></svg></span><span>Telegram<small>Free channel</small></span></a>
 <a class="network whatsapp" href="https://whatsapp.com/channel/0029VbE7s6hDuMRfollXDG0P" target="_blank" rel="noopener noreferrer"><span class="logo-dot"><svg aria-hidden="true" viewBox="0 0 24 24"><path fill="currentColor" d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413Z"/></svg></span><span>WhatsApp<small>Channel updates</small></span></a>
 <a class="network instagram" href="https://www.instagram.com/nanayawasmahannan/" target="_blank" rel="noopener noreferrer"><span class="logo-dot"><svg aria-hidden="true" viewBox="0 0 24 24"><rect x="3.4" y="3.4" width="17.2" height="17.2" rx="5.2" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="12" cy="12" r="4" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="17.2" cy="6.8" r="1.2" fill="currentColor"/></svg></span><span>Instagram<small>Reels & daily life</small></span></a>
@@ -221,8 +180,8 @@
 <button id="celebrate"><svg viewBox="0 0 24 24" width="22" height="22" stroke="currentColor" fill="none" stroke-width="1.6"><path d="M11 3l2.5 6.5L20 12l-6.5 2.5L11 21l-2.5-6.5L2 12l6.5-2.5zM20 2v6m-3-3h6"/></svg>Light up Dubai</button>
 </div></div></section>
 </main>
-<footer class="bound"><a class="brand" href="#top"><img src="ice-cube.png" loading="lazy" width="32" height="32" alt="">ICE UPDATE</a><p>For education only. Trading involves risk of loss.</p><a href="https://iceupdate.com/preview/" id="compare" target="_blank" rel="noopener">Original preview</a></footer>
+<footer class="bound"><a class="brand" href="#top"><img src="ice-cube.png" width="32" height="32" alt="">ICE UPDATE</a><p>For education only. Trading involves risk of loss.</p><a href="https://iceupdate.com/preview/" id="compare" target="_blank" rel="noopener">Original preview</a></footer>
 <script>window.SITE={links:{whatsapp:"https://whatsapp.com/channel/0029VbE7s6hDuMRfollXDG0P",telegram:"https://t.me/iceupdate100"},assistant:{title:"Ask Ice",liveData:false,welcome:"What would you like to learn about trading?",quickPrompts:["Explain pips","What is leverage?","What is a stop-loss?"]}};</script>
-<script src="replays.js"></script><script src="candle.js"></script><script src="ice.js?sky=11"></script><script src="dubai.js?sky=11"></script>
-<script fetchpriority="low" src="assistant/answers.js" defer></script><script fetchpriority="low" src="assistant/answers2.js" defer></script><script fetchpriority="low" src="assistant/assistant.js?entry=2" defer></script>
+<script src="replays.js"></script><script src="candle.js"></script><script src="ice.js"></script><script src="entry.js"></script><script src="dubai.js?sky=10"></script>
+<script src="assistant/answers.js" defer></script><script src="assistant/answers2.js" defer></script><script src="assistant/assistant.js?entry=1" defer></script>
 </body></html>

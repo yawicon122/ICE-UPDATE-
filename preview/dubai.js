@@ -417,7 +417,7 @@ let minuteTimer;
 function updateTime(){
  clearTimeout(minuteTimer);
  if(document.hidden)return;
- one('#dubai-time').textContent=dubaiTime.format(new Date());
+ const dt=one('#dubai-time');if(!dt)return;dt.textContent=dubaiTime.format(new Date());
  minuteTimer=setTimeout(updateTime,60000-Date.now()%60000);
 }
 updateTime();

@@ -110,8 +110,8 @@ function position(p){
   for(var key in LBL)LBL[key].style.opacity=lv;
   var blur=reduce?0:(1-heroMelt)*12;
   bgin.style.filter=blur>.2?"blur("+blur.toFixed(1)+"px) brightness("+(.6+.4*heroMelt).toFixed(2)+")":"none";
-  bgin.style.transform=reduce?"none":"scale(1.04)";
-  dimEl.style.opacity=.34;
+  bgin.style.transform="none";
+  dimEl.style.opacity=.2;
 }
 function drawHero(t, p){
   var intro = reduce ? 1 : sm(0, 1.4, t), m = sm(.16, .6, p), zoom = 1 + .16*sm(.62, 1, p);

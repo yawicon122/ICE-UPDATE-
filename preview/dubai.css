@@ -469,9 +469,9 @@ body.at-entry #iu-assistant .pa-launch{bottom:calc(78px + env(safe-area-inset-bo
 .panorama.near .cinema video{transform:none!important}
 #bgin video{object-fit:cover;width:100%;height:100%}
 
-/* 23 Dec 2026 (Ice): the bear is a plain picture standing still in the bottom-left corner, on top of everything, always */
-#iceBear{position:fixed!important;left:10px;bottom:calc(10px + env(safe-area-inset-bottom));z-index:2147483000;width:46px;height:auto;padding:0;margin:0;border:0;background:none;cursor:pointer;display:block!important;visibility:visible!important;opacity:1!important;transform:none!important;animation:none!important;filter:drop-shadow(0 4px 8px #0008);-webkit-tap-highlight-color:transparent}
-#iceBear img{display:block;width:100%;height:auto;pointer-events:none}
-html.pa-open #iceBear{display:none!important}
-body #iu-assistant .pa-launch,body.at-entry #iu-assistant .pa-launch,body.at-entry:has(#stage.mid-entry) #iu-assistant .pa-launch,body.at-entry #iu-assistant:not(.open) .pa-launch{visibility:hidden!important;opacity:0!important;pointer-events:none!important}
+/* 23 Dec 2026 (Ice): the bear lives in the bottom-left corner on every part of the page, on top of everything, and does its stunts there */
+html body:not(.no-bear) #iu-assistant:not(.open),body #iu-assistant .pa-launch,.pa .pa-launch,body.at-entry #iu-assistant .pa-launch,body.at-entry:has(#stage.mid-entry) #iu-assistant .pa-launch{visibility:visible!important}
+body #iu-assistant .pa-launch,body.at-entry #iu-assistant .pa-launch,body.at-entry:has(#stage.mid-entry) #iu-assistant .pa-launch{position:fixed!important;left:12px!important;right:auto!important;bottom:calc(10px + env(safe-area-inset-bottom))!important;z-index:2147483000!important;opacity:1!important;transform:none!important}
+body #iu-assistant .pa-launch .pa-bear{margin-left:-62px!important}
+body #iu-assistant.open .pa-launch{visibility:hidden!important}
 #stage .rail .scene-link[href="#patterns"]{visibility:hidden}

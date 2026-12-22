@@ -934,7 +934,6 @@
     window.addEventListener("scroll", function () {
       var y = window.scrollY, now = performance.now() / 1000, dy = y - lastY, dt = Math.max(.008, now - lastT);
       lastY = y; lastT = now;
-      return;   /* the bear stands still: no stunts while scrolling */
       var cv = document.querySelector("#iu-assistant .pa-launch .pa-bear"); if (!cv || root.classList.contains("open")) return;
       var B = bstate(cv);
       if (Math.abs(dy) < 2) return;
@@ -947,7 +946,6 @@
     // it notices you: wave when the mouse comes close
     var lastSeen = 0;
     document.addEventListener("pointermove", function (e) {
-      return;   /* the bear stands still: no waving either */
       var cv = document.querySelector("#iu-assistant .pa-launch .pa-bear"); if (!cv) return;
       var B = bstate(cv), now = performance.now() / 1000; B.seen = now;
       var r = cv.getBoundingClientRect(), d = Math.hypot(e.clientX - (r.left + r.width / 2), e.clientY - (r.top + r.height / 2));

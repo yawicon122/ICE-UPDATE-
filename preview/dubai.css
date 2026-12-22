@@ -468,3 +468,10 @@ body.at-entry #iu-assistant .pa-launch{bottom:calc(78px + env(safe-area-inset-bo
 .panorama.near .cinema{transform:none!important;opacity:1!important}
 .panorama.near .cinema video{transform:none!important}
 #bgin video{object-fit:cover;width:100%;height:100%}
+
+/* 23 Dec 2026 (Ice): the bear stands still in one place, always visible, on every part of the page */
+#iu-assistant:not(.open),#iu-assistant .pa-launch,.pa .pa-launch{visibility:visible!important}
+#iu-assistant .pa-launch,body.at-entry #iu-assistant .pa-launch,body.at-entry:has(#stage.mid-entry) #iu-assistant .pa-launch{position:fixed!important;right:10px!important;bottom:calc(10px + env(safe-area-inset-bottom))!important;opacity:1!important;transform:none!important;transition:none!important}
+#iu-assistant .pa-launch *{animation:none!important}
+#iu-assistant.open .pa-launch{visibility:hidden!important}
+#stage .rail .scene-link[href="#gold"]{visibility:hidden}

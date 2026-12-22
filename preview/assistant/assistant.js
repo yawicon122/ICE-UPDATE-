@@ -912,9 +912,7 @@
     var now = performance.now() / 1000;
     if (!document.hidden) {
       // The preview shows the launcher even on narrow screens.
-      if (!root.classList.contains("open") && !document.body.classList.contains("at-entry") && (!document.body.classList.contains("past") || innerWidth <= 880)) {
-        setTimeout(bearLoop, 240); return;
-      }
+      /* 23 Dec 2026 (Ice): the bear is always there, standing still in one place */
       var list = root.querySelectorAll(".pa-bear:not(.pa-bear-mini)");
       for (var i = 0; i < list.length; i++) {
         var inHead = list[i].closest(".pa-head");
@@ -936,9 +934,9 @@
     window.addEventListener("scroll", function () {
       var y = window.scrollY, now = performance.now() / 1000, dy = y - lastY, dt = Math.max(.008, now - lastT);
       lastY = y; lastT = now;
+      return;   /* the bear stands still: no stunts while scrolling */
       var cv = document.querySelector("#iu-assistant .pa-launch .pa-bear"); if (!cv || root.classList.contains("open")) return;
       var B = bstate(cv);
-      /* preview: the bear stays on the ground and shows off a stunt while you scroll (no flying) */
       if (Math.abs(dy) < 2) return;
       if (B.act && B.act.name !== "wander" && B.act.name !== "look") return;
       if (now - (B.lastStunt || 0) < 1.4) return;
@@ -949,6 +947,7 @@
     // it notices you: wave when the mouse comes close
     var lastSeen = 0;
     document.addEventListener("pointermove", function (e) {
+      return;   /* the bear stands still: no waving either */
       var cv = document.querySelector("#iu-assistant .pa-launch .pa-bear"); if (!cv) return;
       var B = bstate(cv), now = performance.now() / 1000; B.seen = now;
       var r = cv.getBoundingClientRect(), d = Math.hypot(e.clientX - (r.left + r.width / 2), e.clientY - (r.top + r.height / 2));

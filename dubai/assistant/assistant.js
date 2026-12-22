@@ -35,7 +35,7 @@
     email: (A.email || "").trim(),
   };
   var KEY_LOG = "iu_pa_log_v1", KEY_SEEN = "iu_pa_seen_v1", KEY_COUNT = "iu_pa_n_v1";
-  var reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  var reduce = matchMedia("(prefers-reduced-motion: reduce)").matches || document.documentElement.classList.contains("lite");
   function ss(k, v) { try { if (v === undefined) return sessionStorage.getItem(k); sessionStorage.setItem(k, v); } catch (e) { return null; } }
   function ls(k, v) { try { if (v === undefined) return localStorage.getItem(k); localStorage.setItem(k, v); } catch (e) { return null; } }
   function safeUrl(u) { return /^https:\/\//i.test(u || "") ? u : ""; }
@@ -267,10 +267,15 @@
   var ATL = BD.atlas.map(function (fn) { return { fn: fn, img: null, ok: false }; });
   function loadAtlas(i) {
     var a = ATL[i]; if (!a || a.img) return;
-    var im = new Image(); im.decoding = "async"; im.onload = function () { a.ok = true; }; im.src = BASE + a.fn + "?v=" + BV; a.img = im;
+    var im = new Image(); im.fetchPriority = "low"; im.decoding = "async"; im.onload = function () { a.ok = true; }; im.src = BASE + a.fn + "?v=" + BV; a.img = im;
   }
-  loadAtlas(0); loadAtlas(5);                                                     // idle, walk, waving: needed straight away
-  setTimeout(function () { [3, 2, 1, 4].forEach(function (i, n) { setTimeout(function () { loadAtlas(i); }, n * 350); }); }, 1200);
+  // Idle and chat share one sheet. Fetch extra gestures only on interaction.
+  loadAtlas(0);
+  if (!reduce) document.addEventListener("pointerdown",function warm(e){
+    if (!e.target.closest(".pa-launch,.ask")) return;
+    document.removeEventListener("pointerdown",warm);
+    [5,1,3].forEach(loadAtlas);
+  },{passive:true});
   function has(n) { var d = BD.f[n]; return !!(d && ATL[d[0]].ok); }
   function sheetReady(sh) { return has(sh + (sh === "push" ? 4 : 0)); }
 
@@ -629,7 +634,7 @@
   /* the "cash gatling" bear: a cut-out animation (no background box) that takes over the launcher for a few seconds.
      The bear is drawn from the sprite sheet; the money is live particles on a full-screen layer, so it flies freely up into the sky. */
   var CASH = { ok: false, img: null, seq: [0, 1, 2, 3, 4, 5, 6, 7, 8, 7, 6, 5, 4, 3, 2, 3, 4, 5, 6, 7, 8, 7, 6, 5, 4, 3, 2, 1, 0], fw: 250, fh: 225, k: .41, bx: 33, by: 8, busy: false, bills: [], fx: null };
-  setTimeout(function () { var im = new Image(); im.onload = function () { CASH.img = im; CASH.ok = true; }; im.src = BASE + "bear-cash.webp"; var gi = new Image(); gi.onload = function () { CASH.gun = gi; }; gi.src = BASE + "bear-gun.webp"; }, 3500);
+  if (!reduce && document.documentElement.getAttribute("data-bear-idle") !== "off") setTimeout(function () { var im = new Image(); im.onload = function () { CASH.img = im; CASH.ok = true; }; im.src = BASE + "bear-cash.webp"; var gi = new Image(); gi.onload = function () { CASH.gun = gi; }; gi.src = BASE + "bear-gun.webp"; }, 3500);
   function billSprite() {   // one bill drawn once, reused for every particle
     var c = document.createElement("canvas"), w = 64, h = 32; c.width = w + 4; c.height = h + 4; var g = c.getContext("2d");
     function rr(x, y, ww, hh, r) { g.beginPath(); g.moveTo(x + r, y); g.arcTo(x + ww, y, x + ww, y + hh, r); g.arcTo(x + ww, y + hh, x, y + hh, r); g.arcTo(x, y + hh, x, y, r); g.arcTo(x, y, x + ww, y, r); g.closePath(); }
@@ -926,7 +931,7 @@
       for (var j = 0; j < minis.length; j++) { var ok = ATL[0].ok; drawBearCanvas(minis[j], 0, null); if (ok && minis[j].clientWidth) minis[j].setAttribute("data-done", "1"); }
     }
     fxDraw(now, Math.min(.05, now - (fxPrev || now))); fxPrev = now;   // after the bear, so the stream starts exactly at its mouth
-    if (!reduce) requestAnimationFrame(bearLoop); else setTimeout(bearLoop, 500);
+    setTimeout(bearLoop, reduce ? 500 : 40);
   }
   /* scrolling down lifts the bear off the ground — the faster you scroll, the higher it goes; scroll fast enough and it
      disappears off the top, then falls from the sky when you stop */

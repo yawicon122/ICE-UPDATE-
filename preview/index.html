@@ -40,6 +40,11 @@ a{color:inherit}
 #field{position:absolute;inset:0;width:100%;height:100%;display:block}
 .ph{position:absolute;left:var(--gut);right:var(--gut);bottom:clamp(180px,28vh,270px);margin:0;font-weight:300;font-size:clamp(58px,13.5vw,160px);line-height:.9;letter-spacing:-.055em;text-wrap:balance;will-change:opacity,transform,filter}
 .ph em{font-style:normal;color:var(--ice)}
+.hl{position:absolute;left:var(--gut);right:var(--gut);bottom:clamp(150px,22vh,240px);animation:rise .7s cubic-bezier(.2,.8,.2,1) both}
+.hl h1{margin:0;font-weight:300;font-size:clamp(56px,13vw,150px);line-height:.9;letter-spacing:-.055em}
+.hl h1 em{font-style:normal;background:linear-gradient(100deg,#5CDBFF 20%,#F2FCFF 45%,#5CDBFF 70%);background-size:220% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;animation:shine 5s ease-in-out infinite}
+.hl .sub{margin:16px 0 0;font-size:clamp(17px,2.4vw,22px);color:var(--text);opacity:.85;max-width:30ch}
+@keyframes rise{from{opacity:0;transform:translateY(18px)}to{opacity:1;transform:none}}
 .hero-cta{position:absolute;left:var(--gut);right:var(--gut);bottom:clamp(70px,11vh,110px);display:flex;flex-wrap:wrap;align-items:center;gap:14px 22px}
 .btn{display:inline-flex;align-items:center;gap:10px;text-decoration:none;font-weight:600;font-size:17px;color:var(--bg);background:var(--ice);border-radius:999px;padding:16px 26px;min-height:52px;box-shadow:0 0 40px rgba(92,219,255,.35)}
 .btn:hover{box-shadow:0 0 60px rgba(92,219,255,.6)}
@@ -114,6 +119,30 @@ h2{font-weight:300;font-size:clamp(34px,6vw,76px);line-height:.95;letter-spacing
 .next{font:inherit;font-size:15px;font-weight:600;color:var(--text);background:transparent;border:1px solid var(--line);border-radius:999px;padding:10px 18px;min-height:44px;cursor:pointer}
 .next:hover{border-color:var(--ice)}
 
+
+/* 4b. call the next candle */
+.ic{font-style:italic;font-family:Georgia,"Times New Roman",serif;font-weight:400;color:var(--ice);letter-spacing:-.02em}
+.arena{border-radius:22px;padding:18px;display:grid;gap:14px}
+.g-top{display:flex;justify-content:space-between;gap:10px;font-family:var(--mono);font-size:12px;letter-spacing:.06em;color:var(--dim)}
+#gPlot{width:100%;height:clamp(170px,26vh,240px);display:block;border-radius:14px;background:rgba(0,0,0,.25)}
+.g-say{margin:0;font-size:19px;font-weight:500;min-height:1.4em}
+.g-btns{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.g{font:inherit;font-size:17px;font-weight:600;border-radius:14px;padding:14px;min-height:54px;cursor:pointer;border:1px solid var(--line);color:var(--text);background:rgba(255,255,255,.06)}
+.g.up{border-color:rgba(61,255,176,.5)}.g.down{border-color:rgba(255,106,134,.5)}
+.g.up:hover{background:rgba(61,255,176,.14)}.g.down:hover{background:rgba(255,106,134,.12)}
+.g:disabled{opacity:.45;cursor:default}
+.g-fine{max-width:1180px;margin:22px auto 0}
+/* 6. follow Ice */
+.fo{max-width:760px;margin:0 auto;text-align:center}
+.fo h2{margin:8px 0 26px}
+.socials{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;text-align:left}
+@media (min-width:760px){.socials{grid-template-columns:repeat(3,minmax(0,1fr))}}
+.soc{display:flex;align-items:center;gap:12px;padding:14px;border-radius:18px;text-decoration:none;color:var(--text);font-weight:600;font-size:16px}
+.soc small{display:block;font-weight:400;font-size:12.5px;color:var(--dim);margin-top:2px}
+.soc:hover{border-color:rgba(92,219,255,.55)}
+.dot{flex:none;width:38px;height:38px;border-radius:12px;display:grid;place-items:center;font-size:18px;color:#fff}
+.dot.tg{background:#229ED9}.dot.wa{background:#25D366}.dot.ig{background:linear-gradient(45deg,#F58529,#DD2A7B,#8134AF)}
+.dot.tt{background:#111;box-shadow:inset 0 0 0 1px rgba(255,255,255,.2)}.dot.yt{background:#FF0000}.dot.fb{background:#1877F2;font-family:Georgia,serif;font-weight:700}
 /* 5. final call */
 .final .stage{display:grid;place-items:center;text-align:center}
 .big{margin:0;font-weight:300;font-size:clamp(70px,17vw,230px);line-height:.85;letter-spacing:-.06em;will-change:transform,opacity}
@@ -252,10 +281,10 @@ footer .risk{max-width:60ch}
 </div></div>
 <div id="dim" aria-hidden="true"></div>
 <main>
-<!-- 1. hero: the ice cube of particles turns into a candle chart as you scroll -->
-<section class="pin" id="top" style="height:340vh">
+<!-- 1. hero: the candle chart forms in a second; words and buttons are there at once (no ice cube, no long scroll) -->
+<section class="pin" id="top" style="height:100vh;height:100svh">
   <div class="stage" id="hero">
-    <canvas class="frost" id="frost" aria-hidden="true"></canvas>
+    <canvas class="frost" id="frost" aria-hidden="true" style="display:none"></canvas>
     <div class="shade" aria-hidden="true"></div>
     <canvas id="field" aria-hidden="true"></canvas>
     <div aria-hidden="true">
@@ -264,21 +293,22 @@ footer .risk{max-width:60ch}
       <span class="lbl" data-at="top">RSI 14 <b>58.4</b></span>
       <span class="lbl" data-at="first">SESSION <b>LONDON</b></span>
     </div>
-    <h1 class="ph" data-a="0" data-b=".3">Read the <em>market.</em></h1>
-    <p class="ph" data-a=".34" data-b=".63" aria-hidden="true">Candles <em>talk.</em></p>
-    <p class="ph" data-a=".67" data-b="1.01" aria-hidden="true">Learn their <em>language.</em></p>
+    <div class="hl">
+      <h1>Read the <em>market.</em></h1>
+      <p class="sub">Candles talk. Learn their language, free.</p>
+    </div>
     <div class="hero-cta" id="heroCta">
       <a class="btn" href="https://whatsapp.com/channel/0029VbE7s6hDuMRfollXDG0P">Start learning free <span aria-hidden="true">→</span></a>
       <a class="ghost" href="https://t.me/iceupdate100">Or join on Telegram</a>
     </div>
-    <div class="hint" id="hint" aria-hidden="true">Scroll to explore<svg width="22" height="14" viewBox="0 0 22 14" fill="none" stroke="#5CDBFF" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M2 2l9 9 9-9"/></svg></div>
+    <div class="hint" id="hint" aria-hidden="true" style="display:none">Scroll<svg width="22" height="14" viewBox="0 0 22 14" fill="none" stroke="#5CDBFF" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M2 2l9 9 9-9"/></svg></div>
   </div>
 </section>
 
 <!-- 2. scroll sideways through the candles -->
 <section class="hs" id="patterns">
   <div class="hs-head">
-    <div><p class="num">01 / SPOT THE PATTERN</p><h2>Every candle tells you something.</h2></div>
+    <div><p class="num">01 / SPOT THE PATTERN</p><h2>Every candle tells you <em class="ic">something.</em></h2></div>
     <span class="count chip" id="count">01 / 20</span>
   </div>
   <div class="hs-track" id="track">
@@ -335,7 +365,7 @@ footer .risk{max-width:60ch}
 <section class="sec" id="brokers">
   <div style="max-width:1180px;margin:0 auto">
     <p class="num">03 / WHERE WE TRADE</p>
-    <h2>Brokers and platforms we use in class.</h2>
+    <h2>Brokers and <em class="ic">platforms</em> we use in class.</h2>
     <p class="sw-t" style="margin:22px 0 0">ROLLING · TOUCH TO PAUSE · SWIPE TO BROWSE</p>
     <div class="marq">
       <div class="mq" id="mqA"><div class="row" id="rowA">
@@ -361,7 +391,7 @@ footer .risk{max-width:60ch}
   <div class="wrap cx-wrap">
     <div class="copy">
       <p class="num">04 / BUILD A CANDLE</p>
-      <h2>Build a candle. Understand the story.</h2>
+      <h2>Build a candle. Understand the <em class="ic">story.</em></h2>
       <p>Move the sliders and watch the candle change. Tap the body or a wick to see what it means.</p>
       <div class="cx-presets" id="cxPresets" aria-label="Example candles"></div>
     </div>
@@ -385,8 +415,31 @@ footer .risk{max-width:60ch}
   </div>
 </section>
 
+
+<!-- 4b. call the next candle: real historical five-minute prices -->
+<section class="sec" id="challenge">
+  <div class="wrap">
+    <div class="copy">
+      <p class="num">05 / FIVE-ROUND CHALLENGE</p>
+      <h2>Call the next <em class="ic">candle.</em></h2>
+      <p>Study the last 30 candles. Will the next one close higher or lower than it opens? Five rounds, real prices.</p>
+    </div>
+    <div class="arena glass">
+      <div class="g-top"><span id="gSym">XAUUSD · 5 min</span><span id="gRound">Round 1 / 5 · 0 right</span></div>
+      <svg id="gPlot" viewBox="0 0 320 180" preserveAspectRatio="none" role="img" aria-label="Real five-minute candles"></svg>
+      <p class="g-say" id="gSay" aria-live="polite">Higher or lower?</p>
+      <div class="g-btns" id="gBtns">
+        <button class="g up" data-v="1">▲ Higher</button><button class="g down" data-v="0">▼ Lower</button>
+      </div>
+      <button class="next" id="gNext" hidden>Next round →</button>
+      <p class="fine" id="gDate"></p>
+    </div>
+  </div>
+  <p class="fine g-fine">Real historical five-minute prices from 2025. Practice only. One candle never tells you for sure what comes next.</p>
+</section>
+
 <!-- 5. final call -->
-<section class="pin final" id="join" style="height:220vh">
+<section class="pin final" id="join" style="height:150vh">
   <div class="stage">
     <div>
       <p class="big" id="big">Join <em>free.</em></p>
@@ -398,6 +451,22 @@ footer .risk{max-width:60ch}
   </div>
 </section>
 
+
+<!-- 6. follow Ice -->
+<section class="sec" id="follow">
+  <div class="fo">
+    <p class="num">MY SOCIALS</p>
+    <h2>Follow <em class="ic">Ice.</em></h2>
+    <div class="socials">
+      <a class="soc glass" href="https://t.me/iceupdate100" target="_blank" rel="noopener"><b class="dot tg">✈</b><span>Telegram<small>Free channel</small></span></a>
+      <a class="soc glass" href="https://whatsapp.com/channel/0029VbE7s6hDuMRfollXDG0P" target="_blank" rel="noopener"><b class="dot wa">✆</b><span>WhatsApp<small>Channel updates</small></span></a>
+      <a class="soc glass" href="https://www.instagram.com/nanayawasmahannan/" target="_blank" rel="noopener"><b class="dot ig">◎</b><span>Instagram<small>Reels &amp; daily life</small></span></a>
+      <a class="soc glass" href="https://www.tiktok.com/@nana.yaw.asmah.an" target="_blank" rel="noopener"><b class="dot tt">♪</b><span>TikTok<small>Short videos</small></span></a>
+      <a class="soc glass" href="https://www.youtube.com/@nanayawasmahannan" target="_blank" rel="noopener"><b class="dot yt">▶</b><span>YouTube<small>Video lessons</small></span></a>
+      <a class="soc glass" href="https://www.facebook.com/profile.php?id=61595902044097" target="_blank" rel="noopener"><b class="dot fb">f</b><span>Facebook<small>Community</small></span></a>
+    </div>
+  </div>
+</section>
 </main>
 <footer>
   <span>ICE UPDATE · iceupdate.com</span>
@@ -406,6 +475,7 @@ footer .risk{max-width:60ch}
 
 <a class="stick" id="stick" href="https://whatsapp.com/channel/0029VbE7s6hDuMRfollXDG0P">Join free on WhatsApp</a>
 
+<script src="replays.js"></script>
 <script>
 (function(){
 "use strict";
@@ -437,7 +507,7 @@ function hsize(){
   build(); placeLabels(); makeFrost();
 }
 var fr = document.getElementById("frost"), fx = fr.getContext("2d");
-function makeFrost(){
+function makeFrost(){ return;
   var r = fr.getBoundingClientRect(), d = Math.min(1.5, devicePixelRatio||1), w = r.width, h = r.height;
   fr.width = Math.round(w*d); fr.height = Math.round(h*d); fx.setTransform(d,0,0,d,0,0); fx.clearRect(0,0,w,h);
   fx.fillStyle = "rgba(205,232,255,.30)"; fx.fillRect(0,0,w,h);
@@ -460,6 +530,7 @@ function makeFrost(){
 }
 var bgin = document.getElementById("bgin"), dimEl = document.getElementById("dim"), heroMelt = 0;
 function videoFrost(p){
+  heroMelt = 1; return;
   var melt = sm(0, .38, p); heroMelt = melt;
   var mask = "radial-gradient(circle at 50% 40%, transparent " + (melt*130).toFixed(1) + "%, #000 " + (melt*130 + 22).toFixed(1) + "%)";
   fr.style.webkitMaskImage = mask; fr.style.maskImage = mask; fr.style.opacity = (1 - sm(.28,.45,p)).toFixed(3);
@@ -499,6 +570,7 @@ function placeLabels(){
 }
 var phs = [].slice.call(document.querySelectorAll(".ph")), heroCta = document.getElementById("heroCta"), hint = document.getElementById("hint");
 function drawHero(t, p){
+  p = .72;   /* the chart is the start now: no cube, no scrolling to get there */
   var intro = reduce ? 1 : sm(0, 1.4, t), m = sm(.16, .6, p), zoom = 1 + .16*sm(.62, 1, p);
   var ay = (reduce ? 0 : t*.35) + p*6.2, axr = -.55, ca = Math.cos(ay), sa = Math.sin(ay), cb = Math.cos(axr), sb = Math.sin(axr);
   var zx = (A.x0+A.x1)/2, zy = (A.y0+A.y1)/2;
@@ -528,7 +600,7 @@ function drawHero(t, p){
   cx.globalCompositeOperation = "source-over";
   videoFrost(p);
   phs.forEach(function(el){ phase(el, p); });
-  var cta = Math.max(1 - sm(.14,.24,p), sm(.8,.9,p));
+  var cta = 1;
   heroCta.style.opacity = cta.toFixed(3); heroCta.style.pointerEvents = cta > .5 ? "auto" : "none";
   heroCta.style.transform = "translateY(" + ((1-cta)*20).toFixed(1) + "px)";
   hint.style.opacity = (1 - sm(.02,.08,p)).toFixed(3);
@@ -637,9 +709,9 @@ function drawLevels(p){
 /* ---------- 5. final ---------- */
 var finSec = document.getElementById("join"), big = document.getElementById("big"), joins = document.getElementById("joins");
 function drawFinal(p){
-  var s = 2.4 - 1.4*sm(0,.55,p);
-  big.style.transform = "scale(" + s.toFixed(3) + ")"; big.style.opacity = (.25 + .75*sm(0,.4,p)).toFixed(3);
-  var j = sm(.45,.7,p); joins.style.opacity = j.toFixed(3); joins.style.transform = "translateY(" + ((1-j)*30).toFixed(1) + "px)"; joins.style.pointerEvents = j > .5 ? "auto" : "none";
+  var s = 1.8 - .8*sm(0,.4,p);
+  big.style.transform = "scale(" + s.toFixed(3) + ")"; big.style.opacity = (.35 + .65*sm(0,.3,p)).toFixed(3);
+  var j = sm(.2,.45,p); joins.style.opacity = j.toFixed(3); joins.style.transform = "translateY(" + ((1-j)*30).toFixed(1) + "px)"; joins.style.pointerEvents = j > .5 ? "auto" : "none";
 }
 
 /* ---------- 4. build a candle (explorer from the live site) ---------- */
@@ -745,19 +817,21 @@ function setClip(name){
 }
 addEventListener("pointermove", function(e){ par.tx = (e.clientX/innerWidth - .5); par.ty = (e.clientY/innerHeight - .5); }, {passive:true});
 addEventListener("touchstart", function(){ for (var k in VIDS) if (k === curClip){ var pr = VIDS[k].play(); if (pr && pr.catch) pr.catch(function(){}); } }, {passive:true});
-var brokSec = document.getElementById("brokers"), quizSec = document.getElementById("quiz");
+var brokSec = document.getElementById("brokers"), quizSec = document.getElementById("quiz"), gameSec = document.getElementById("challenge"), folSec = document.getElementById("follow");
 function scene(){
-  var mid = innerHeight/2, list = [[heroSec,"hero"],[cardSec,"cards"],[lvSec,"levels"],[brokSec,"brokers"],[quizSec,"quiz"],[finSec,"final"]];
+  var mid = innerHeight/2, list = [[heroSec,"hero"],[cardSec,"cards"],[lvSec,"levels"],[brokSec,"brokers"],[quizSec,"quiz"],[gameSec,"game"],[finSec,"final"],[folSec,"follow"]];
   for (var i = 0; i < list.length; i++){ var r = list[i][0].getBoundingClientRect(); if (r.top <= mid && r.bottom > mid) return [list[i][1], prog(list[i][0])]; }
   return ["foot", 1];
 }
 function drawBg(){
   var sc = scene(), name = sc[0], p = sc[1], clip = "arab", dim = .4, zoom = 1, blur = 0, bri = 1;
-  if (name === "hero"){ clip = p < .5 ? "dubai1" : "dubai2"; dim = .1 + .32*sm(.55,1,p); zoom = 1 + p*.16; blur = (1-heroMelt)*12; bri = .6 + .4*heroMelt; }
+  if (name === "hero"){ clip = "dubai1"; dim = .34; zoom = 1.04; }
   else if (name === "cards"){ var cc = cardsUI.cur(); clip = cc < 7 ? "lamboA" : cc < 14 ? "lamboB" : "lamboC"; dim = .32; zoom = 1.05; }
   else if (name === "levels"){ clip = "crystals"; dim = .55; zoom = 1.08; }
   else if (name === "brokers"){ clip = "gold"; dim = .6; zoom = 1.06; }
   else if (name === "quiz"){ clip = "dubai3"; dim = .66; zoom = 1.08; }
+  else if (name === "game"){ clip = "lamboC"; dim = .7; zoom = 1.06; }
+  else if (name === "follow"){ clip = "dubai4"; dim = .6; zoom = 1.04; }
   else if (name === "final"){ clip = "dubai4"; dim = .25 + .2*sm(.45,.7,p); zoom = 1.12 - p*.1; }
   else { dim = .85; }
   setClip(clip);
@@ -772,6 +846,50 @@ function drawBg(){
   }
 }
 
+
+/* ---------- 4b. call the next candle (real 2025 five-minute prices, replays.js) ---------- */
+(function(){
+  var data = window.REPLAYS || [], plot = document.getElementById("gPlot"); if (!data.length || !plot) return;
+  var say = document.getElementById("gSay"), rnd = document.getElementById("gRound"), sym = document.getElementById("gSym"),
+      date = document.getElementById("gDate"), btns = [].slice.call(document.querySelectorAll("#gBtns .g")), nxt = document.getElementById("gNext");
+  var order = data.map(function(_, i){ return i; }).sort(function(){ return Math.random() - .5; }), round = 0, right = 0, cur;
+  function nice(s){ return s === "XAUUSD" ? "Gold (XAU/USD)" : s.slice(0,3) + "/" + s.slice(3); }
+  function draw(show){
+    var b = cur.b.slice(0, show ? 31 : 30), lo = Infinity, hi = -Infinity;
+    cur.b.forEach(function(k){ lo = Math.min(lo, k[2]); hi = Math.max(hi, k[1]); });
+    var pad = (hi - lo)*.08, W = 320, H = 180, n = 31, cw = W/n;
+    function y(v){ return H - (v - lo + pad)/(hi - lo + 2*pad)*H; }
+    var h = "";
+    b.forEach(function(k, i){
+      var up = k[3] >= k[0], c = i === 30 ? (up ? "#3DFFB0" : "#FF6A86") : (up ? "rgba(92,219,255,.9)" : "rgba(255,120,150,.85)"), x = i*cw + cw/2;
+      h += '<line x1="'+x+'" x2="'+x+'" y1="'+y(k[1]).toFixed(1)+'" y2="'+y(k[2]).toFixed(1)+'" stroke="'+c+'" stroke-width="1"/>';
+      var t = y(Math.max(k[0],k[3])), bt = y(Math.min(k[0],k[3]));
+      h += '<rect x="'+(x - cw*.32).toFixed(1)+'" y="'+t.toFixed(1)+'" width="'+(cw*.64).toFixed(1)+'" height="'+Math.max(1,bt-t).toFixed(1)+'" fill="'+c+'" rx=".6"/>';
+    });
+    if (!show) h += '<rect x="'+(30*cw+1)+'" y="4" width="'+(cw-2)+'" height="'+(H-8)+'" rx="2" fill="rgba(92,219,255,.12)" stroke="rgba(92,219,255,.6)" stroke-dasharray="3 3"/><text x="'+(30*cw+cw/2)+'" y="'+(H/2+4)+'" text-anchor="middle" font-size="11" fill="#5CDBFF">?</text>';
+    plot.innerHTML = h;
+  }
+  function start(){
+    cur = data[order[round % order.length]];
+    sym.textContent = nice(cur.sym) + " · 5 min";
+    rnd.textContent = "Round " + (round + 1) + " / 5 · " + right + " right";
+    var d = new Date(cur.t); date.textContent = d.toLocaleDateString(undefined, {day:"numeric", month:"long", year:"numeric"}) + " · real replay";
+    say.textContent = "Will the next candle close higher or lower than it opens?";
+    btns.forEach(function(b){ b.disabled = false; }); nxt.hidden = true; draw(false);
+  }
+  btns.forEach(function(b){ b.addEventListener("click", function(){
+    var k = cur.b[30], up = k[3] >= k[0], ok = (b.dataset.v === "1") === up;
+    if (ok) right++;
+    btns.forEach(function(x){ x.disabled = true; }); draw(true);
+    say.textContent = (ok ? "✅ Right! " : "❌ Not this time. ") + "It closed " + (up ? "higher" : "lower") + " than it opened.";
+    rnd.textContent = "Round " + (round + 1) + " / 5 · " + right + " right";
+    round++; nxt.hidden = false; nxt.textContent = round % 5 === 0 ? "Play again →" : "Next round →";
+    if (round % 5 === 0){ say.textContent += " You got " + right + " of 5. Learn to read them free on WhatsApp."; }
+  }); });
+  nxt.addEventListener("click", function(){ if (round % 5 === 0) right = 0; start(); });
+  start();
+})();
+
 var stick = document.getElementById("stick");
 function onScreen(sec){ var r = sec.getBoundingClientRect(); return r.bottom > 0 && r.top < innerHeight; }
 var lastNow = performance.now();
@@ -783,7 +901,7 @@ function loop(now){
   rollRows();
   if (onScreen(finSec)) drawFinal(prog(finSec));
   var fr = finSec.getBoundingClientRect();
-  var qr = quizSec.getBoundingClientRect(), inEx = qr.top < innerHeight*.75 && qr.bottom > innerHeight*.25;
+  var qr = quizSec.getBoundingClientRect(), gr = gameSec.getBoundingClientRect(), inEx = (qr.top < innerHeight*.75 && qr.bottom > innerHeight*.25) || (gr.top < innerHeight*.75 && gr.bottom > innerHeight*.25);
   stick.classList.toggle("show", scrollY > innerHeight*.9 && fr.top > innerHeight*.5 && !inEx);
   document.documentElement.style.setProperty("--sy", (scrollY / Math.max(1, document.body.scrollHeight - innerHeight)).toFixed(4));
   requestAnimationFrame(loop);

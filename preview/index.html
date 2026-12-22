@@ -15,12 +15,13 @@
 <link rel="preload" as="image" href="stills/dubai1.webp">
 <link rel="preload" as="font" href="type/geist.woff2" type="font/woff2" crossorigin>
 <link rel="preload" as="font" href="type/serif.woff2" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="assistant/assistant.css">
+<link rel="stylesheet" href="assistant/assistant.css?v=bear3">
 <link rel="stylesheet" href="candle.css">
-<link rel="stylesheet" href="ice.css">
-<link rel="stylesheet" href="dubai.css?sky=10">
+<link rel="stylesheet" href="ice.css?v=bear3">
+<link rel="stylesheet" href="dubai.css?v=bear3">
 </head>
 <body class="at-entry">
+<button id="iceBear" type="button" aria-label="Ask Ice"><img src="assistant/bear-still.webp" alt=""></button>
 <svg class="defs" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
 <symbol id="chev" viewBox="0 0 24 24"><path d="m9 5 7 7-7 7"/></symbol>
 <symbol id="bars" viewBox="0 0 24 24"><path d="M6 4v4m0 8v4m12-18v3m0 9v4M3 8h6v8H3zm12-3h6v9h-6z"/></symbol>
@@ -181,6 +182,7 @@
 </main>
 <footer class="bound"><a class="brand" href="#top"><img src="ice-cube.png" width="32" height="32" alt="">ICE UPDATE</a><p>For education only. Trading involves risk of loss.</p></footer>
 <script>window.SITE={links:{whatsapp:"https://whatsapp.com/channel/0029VbE7s6hDuMRfollXDG0P",telegram:"https://t.me/iceupdate100"},assistant:{title:"Ask Ice",liveData:false,welcome:"What would you like to learn about trading?",quickPrompts:["Explain pips","What is leverage?","What is a stop-loss?"]}};</script>
-<script src="replays.js"></script><script src="candle.js"></script><script src="ice.js"></script><script src="entry.js"></script><script src="dubai.js?sky=10"></script>
-<script src="assistant/answers.js" defer></script><script src="assistant/answers2.js" defer></script><script src="assistant/assistant.js?entry=1" defer></script>
+<script src="replays.js"></script><script src="candle.js"></script><script src="ice.js"></script><script src="entry.js?v=bear3"></script><script src="dubai.js?v=bear3"></script>
+<script src="assistant/answers.js" defer></script><script src="assistant/answers2.js" defer></script><script src="assistant/assistant.js?v=bear3" defer></script>
+<script>document.getElementById("iceBear").addEventListener("click",function(){var b=document.querySelector("#iu-assistant .pa-launch");if(b)b.click();});</script>
 </body></html>

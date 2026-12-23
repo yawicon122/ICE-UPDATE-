@@ -4,49 +4,93 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Ice Update · Pocket gold</title>
-<meta name="claude:search" content="Product-style landing page sample for Ice Update, a free trading school: a 3D phone floats over a soft pastel gradient, spins as you scroll, then opens into an exploded view of its layers: a live replay of real gold candles, a daily lesson card and an Ask Ice card.">
+<meta name="claude:search" content="Product-style landing page sample for Ice Update, a free trading school. A 3D phone rises with a spring and spins as you scroll. It opens into an exploded view with labels drawn to each layer: a live replay of real gold candles, a lesson card and an Ask Ice card. Then the 8 trusted brokers fly out of the phone into a 3D carousel, each pointed out in turn.">
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;800&family=Instrument+Serif:ital@0;1&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="../../studio/vendor/lenis.css">
 <link rel="stylesheet" href="common.css">
 <style>
 :root{color-scheme:light;--bg:#f6f4fa;--ink:#17132a;--dim:#5f5a75;--acc:#6a4cff;--accInk:#fff;--card:rgba(255,255,255,.72);--line:#17132a14;--btn:#17132a;--btnInk:#fff}
+.stage{height:860svh}
 .hl i{color:var(--acc)}
+.hl h1,.hl h2{overflow:visible}
 .sl{position:absolute;backface-visibility:visible}
 .ly{position:absolute;transform-style:preserve-3d}
 .scr{background:linear-gradient(170deg,#11162a,#0a0d1a 60%,#121a33);color:#e9edff;font:600 11px/1.3 Inter,sans-serif;overflow:hidden}
+.pg{position:absolute;inset:0}
+.glare,.glow{position:absolute;inset:0;pointer-events:none;border-radius:inherit}
+.glow{background:radial-gradient(circle at 50% 40%,#fff,#b9a8ff 40%,transparent 75%);opacity:0;mix-blend-mode:screen}
 .cardx{border-radius:14px;background:rgba(255,255,255,.96);color:#17132a;box-shadow:0 10px 30px rgba(20,10,60,.25);font:600 11px/1.35 Inter,sans-serif;padding:10px 12px;display:flex;gap:10px;align-items:center}
 .cardx .ic{flex:none;width:30px;height:30px;border-radius:10px;display:grid;place-items:center;color:#fff;font-size:14px}
 .cardx small{display:block;color:#6a6480;font-weight:500}
 .bar2{height:4px;border-radius:4px;background:#ece9f7;margin-top:5px;overflow:hidden}.bar2 i{display:block;height:100%;width:62%;background:var(--acc)}
+.mini{display:grid;grid-template-columns:1fr 1fr;gap:6%;padding:0 8%}
+.mini img{width:100%;aspect-ratio:5/3;object-fit:cover;border-radius:8px;display:block}
+#lines{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;overflow:visible}
+#lines line{stroke:var(--acc);stroke-width:1.2}
+#lines circle{fill:#fff;stroke:var(--acc);stroke-width:2}
+.bkc{position:absolute;left:0;top:0;display:block;border-radius:14px;overflow:hidden;background:#fff;box-shadow:0 14px 34px rgba(30,15,80,.28);visibility:hidden;will-change:transform}
+.bkc img{width:100%;height:100%;object-fit:cover;display:block}
+#bk{position:absolute;left:0;right:0;bottom:13svh;text-align:center;opacity:0;pointer-events:none}
+#bk b{display:block;font:400 clamp(30px,8vw,56px)/1 "Instrument Serif",Georgia,serif}
+#bk span{font-size:13px;color:var(--dim)}
+.pulse{position:absolute;left:50%;top:47%;border:2px solid var(--acc);opacity:0;pointer-events:none}
+.bgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,150px),1fr));gap:12px;margin-top:26px}
+.bgrid a{display:block;border-radius:16px;overflow:hidden;box-shadow:0 6px 20px rgba(30,15,80,.12);transition:transform .25s}
+.bgrid a:hover{transform:translateY(-3px)}
+.bgrid img{width:100%;aspect-ratio:5/3;object-fit:cover;display:block}
+.mag{display:inline-block;will-change:transform}
 </style>
 </head>
 <body>
-<nav><b>❄ Ice Update</b><a href="https://t.me/iceupdate100" target="_blank" rel="noopener">Join free</a></nav>
+<nav><b>❄ Ice Update</b><a class="mag" href="https://t.me/iceupdate100" target="_blank" rel="noopener">Join free</a></nav>
 <section class="stage" id="stage" aria-label="Pocket gold">
   <div class="view">
     <canvas class="bg" id="bg" aria-hidden="true"></canvas>
+    <div class="pulse" id="pulse"></div>
     <div class="scene" id="scene"></div>
+    <svg id="lines" aria-hidden="true"></svg>
     <div class="hl top" id="h-a"><h1 class="serif">Pocket <i>gold.</i></h1><p>Lessons, gold updates and answers from Ice. Free, on your phone.</p></div>
     <div class="hl bot" id="h-b"><h2 class="serif">Everything you need, <i>one place.</i></h2></div>
     <div class="call l1" id="c1"><b>Ask Ice anything</b>Stuck on a word? Just ask.</div>
     <div class="call r1" id="c2"><b>A lesson a day</b>Short videos, step by step.</div>
     <div class="call l2" id="c3"><b>Real gold prices</b>Learn on real charts, not made-up ones.</div>
+    <div class="hl top" id="h-d" style="opacity:0"><h2 class="serif">Ready? Pick a <i>trusted broker.</i></h2><p>Practise on a demo account first.</p></div>
+    <div id="bk"><b id="bkn">Exness</b><span>Tap the card to open an account</span></div>
     <div class="hl bot" id="h-c"><h2 class="serif">Start learning <i>today.</i></h2><p>Free on Telegram and WhatsApp.</p></div>
     <div class="hint" id="hint">Scroll</div>
     <div class="prog"><i id="prog"></i></div>
   </div>
 </section>
 <section class="band" id="band"></section>
+<section class="band" style="padding-top:0">
+  <h2 class="serif">Trusted <i style="color:var(--acc)">brokers</i></h2>
+  <p>Tap a logo to open the broker. Start on a demo account, and only trade money you can afford to lose.</p>
+  <div class="bgrid" id="bgrid"></div>
+</section>
 
 <script src="../../studio/vendor/gsap.min.js"></script>
 <script src="../../studio/vendor/ScrollTrigger.min.js"></script>
+<script src="../../studio/vendor/SplitText.min.js"></script>
 <script src="../../studio/vendor/lenis.min.js"></script>
 <script src="../../preview/replays.js"></script>
 <script src="common.js"></script>
 <script>
 {
-  const { ease, lerp, seg, $, show, win, ptr, still } = P;
+  const { ease, lerp, seg, back, clamp, $, show, win, ptr, still } = P;
   P.smooth(); P.band();
+  const LOGOS = "logos/";
+  const BROKERS = [
+    ["Exness", "exness", "https://one.toexness.com/a/u7ri74yyki"],
+    ["TMGM", "tmgm", "https://portal.tmgm.com/register?r_code=IB1750392878A"],
+    ["Alchemy Markets", "alchemy-markets", "https://account.alchemymarkets.com/register?brd=1&sidc=D037F675-FE13-4D23-9264-D6F46D9039B4"],
+    ["GIFX Prime", "gifx-prime", "https://secure.gifxprime.com/register?refcode=G8033308"],
+    ["MH Markets", "mh-markets", "https://client.mhmarkets-asia.com/signup?partnerCode=A4CFMDIG"],
+    ["CPT Markets", "cpt-markets", "https://portal.cptmarkets.com/user/register?inviteid=jTc85GWUB-MT4&inviteType=1"],
+    ["Sthirix", "sthirix", "https://crm.sthirix.com/signup?type=client&referral=SXSEK7HZ3S4J"],
+    ["Ambitious Fincorp", "ambitious-fincorp", "https://trade.ambitiousfincorp.com/register?refcode=R3142067"]
+  ];
+  const img = s => `${LOGOS}${s}.jpg`;
+  $("bgrid").innerHTML = BROKERS.map(([n, s, u]) => `<a href="${u}" target="_blank" rel="noopener sponsored" aria-label="${n}"><img src="${img(s)}" alt="${n}" loading="lazy"></a>`).join("");
 
   /* soft moving pastel light, with fine grain */
   const draw = P.shader($("bg"), `
@@ -62,79 +106,194 @@
     col+=(fract(sin(dot(gl_FragCoord.xy,vec2(12.9898,78.233)))*43758.5453)-.5)*.03;
     gl_FragColor=vec4(col,1.);}`);
 
-  /* the phone: thin slices for its metal edge, a back plate, and the screen split into layers for the exploded view */
+  /* the phone: metal edge slices, back plate, and the screen split into layers for the exploded view */
   const scene = $("scene"), ph = document.createElement("div"); ph.className = "p3"; scene.appendChild(ph);
-  let PW, PH, layers = [], cv, ctx, k;
+  let PW, PH, k, layers = [], cards = [], cv, ctx, CW, CH, RR;
   function build() {
     k = Math.min(innerWidth / 390, innerHeight / 800, 1.6); PW = 172 * k; PH = 356 * k;
-    const r = 30 * k, Z = 1.3 * k, L = (x, y, w, h, html, cls = "", style = "") => `<div class="ly ${cls}" style="left:${-PW / 2 + x}px;top:${-PH / 2 + y}px;width:${w}px;height:${h}px;${style}">${html}</div>`;
+    const r = 30 * k, Z = 1.3 * k, L = (x, y, w, h, html, style = "") => `<div class="ly" style="left:${-PW / 2 + x}px;top:${-PH / 2 + y}px;width:${w}px;height:${h}px;${style}">${html}</div>`;
     let html = "";
     for (let i = 1; i <= 9; i++) html += `<div class="sl" style="left:${-PW / 2}px;top:${-PH / 2}px;width:${PW}px;height:${PH}px;border-radius:${r}px;background:linear-gradient(90deg,#8d93a6,#e9ecf3 30%,#b9bfcd 70%,#8d93a6);transform:translateZ(${-i * Z}px)"></div>`;
     html += `<div class="f" style="left:${-PW / 2}px;top:${-PH / 2}px;width:${PW}px;height:${PH}px;border-radius:${r}px;background:linear-gradient(140deg,#dcdfe8,#b7bccb 45%,#eef0f5 70%,#a9afc0);transform:rotateY(180deg) translateZ(${10 * Z}px)">
       <div style="position:absolute;left:${12 * k}px;top:${12 * k}px;width:${70 * k}px;height:${70 * k}px;border-radius:${22 * k}px;background:#c6cad6;box-shadow:inset 0 0 0 1px #fff8,0 2px 6px #0003">
         ${[[14, 14], [40, 14], [14, 40]].map(([x, y]) => `<i style="position:absolute;left:${x * k}px;top:${y * k}px;width:${18 * k}px;height:${18 * k}px;border-radius:50%;background:radial-gradient(circle at 40% 35%,#4a5577,#0b0e18 60%);box-shadow:0 0 0 ${2 * k}px #9aa0b2"></i>`).join("")}</div>
       <div style="position:absolute;inset:0;display:grid;place-items:center;font-size:${40 * k}px;color:#8d93a6">❄</div></div>`;
-    // layer 0: the screen
-    html += L(0, 0, PW, PH, `<div style="position:absolute;inset:${5 * k}px;border-radius:${r - 5 * k}px;overflow:hidden" class="scr">
-        <div style="display:flex;justify-content:space-between;padding:${12 * k}px ${16 * k}px 0;font-size:${10 * k}px;opacity:.8"><span>Ice Update</span><span>❄</span></div>
-        <div style="padding:${14 * k}px ${16 * k}px 0;font-size:${10 * k}px;opacity:.7">Gold · XAUUSD</div>
-        <div style="padding:${2 * k}px ${16 * k}px 0;font:800 ${22 * k}px/1.1 Inter,sans-serif" id="px">—</div>
-        <div style="padding:0 ${16 * k}px;font-size:${10 * k}px" id="chg"></div>
-        <div style="position:absolute;left:${16 * k}px;bottom:${10 * k}px;font-size:${8 * k}px;opacity:.55" id="dt"></div></div>`, "", "border-radius:" + r + "px;background:#05060c;box-shadow:0 30px 60px rgba(30,20,80,.25)");
-    // layer 1: the chart
+    const pad = `padding:0 ${16 * k}px`;
+    // layer 0: the screen, with two pages (gold, brokers), a glare that follows the turn and a switch-on glow
+    html += L(0, 0, PW, PH, `<div style="position:absolute;inset:${5 * k}px;border-radius:${r - 5 * k}px" class="scr">
+        <div id="scrOn" style="position:absolute;inset:0">
+          <div class="pg" id="pgGold">
+            <div style="display:flex;justify-content:space-between;padding:${12 * k}px ${16 * k}px 0;font-size:${10 * k}px;opacity:.8"><span>Ice Update</span><span>❄</span></div>
+            <div style="${pad};padding-top:${14 * k}px;font-size:${10 * k}px;opacity:.7">Gold · XAUUSD</div>
+            <div style="${pad};padding-top:${2 * k}px;font:800 ${22 * k}px/1.1 Inter,sans-serif" id="px">—</div>
+            <div style="${pad};font-size:${10 * k}px" id="chg"></div>
+            <div style="position:absolute;left:${16 * k}px;bottom:${10 * k}px;font-size:${8 * k}px;opacity:.55" id="dt"></div>
+          </div>
+          <div class="pg" id="pgBro" style="opacity:0">
+            <div style="display:flex;justify-content:space-between;padding:${12 * k}px ${16 * k}px 0;font-size:${10 * k}px;opacity:.8"><span>Ice Update</span><span>❄</span></div>
+            <div style="${pad};padding-top:${14 * k}px;font:800 ${20 * k}px/1.1 Inter,sans-serif">Brokers</div>
+            <div style="${pad};padding-bottom:${12 * k}px;font-size:${10 * k}px;opacity:.7">8 trusted brokers</div>
+            <div class="mini" id="mini">${BROKERS.map(b => `<img src="${img(b[1])}" alt="">`).join("")}</div>
+          </div>
+        </div>
+        <div class="glare" id="glare"></div><div class="glow" id="glow"></div></div>`, `border-radius:${r}px;background:#05060c;box-shadow:0 30px 60px rgba(30,20,80,.25)`);
     html += L(10 * k, 102 * k, PW - 20 * k, 118 * k, `<canvas id="cv" style="width:100%;height:100%;display:block"></canvas>`);
-    // layer 2: lesson card
     html += L(12 * k, 232 * k, PW - 24 * k, 50 * k, `<div class="cardx" style="height:100%;font-size:${10 * k}px"><span class="ic" style="background:#6a4cff">▶</span><div style="flex:1">Lesson 12<small>Support and resistance</small><div class="bar2"><i></i></div></div></div>`);
-    // layer 3: Ask Ice card
     html += L(12 * k, 290 * k, PW - 24 * k, 50 * k, `<div class="cardx" style="height:100%;font-size:${10 * k}px"><span class="ic" style="background:#17132a">❄</span><div>Ask Ice<small>"Why did gold go up today?"</small></div></div>`);
     ph.innerHTML = html;
     layers = [...ph.querySelectorAll(".ly")];
     cv = $("cv"); const d = Math.min(2, devicePixelRatio || 1); cv.width = (PW - 20 * k) * d; cv.height = 118 * k * d; ctx = cv.getContext("2d"); ctx.scale(d, d);
-    chart();
+    // the broker cards that fly out of the phone
+    cards.forEach(c => c.el.remove()); cards = [];
+    CW = 116 * k; CH = CW * .6; RR = Math.min(140 * k, innerWidth * .33);
+    BROKERS.forEach(([n, s, u], i) => {
+      const a = document.createElement("a"); a.className = "bkc"; a.href = u; a.target = "_blank"; a.rel = "noopener sponsored"; a.setAttribute("aria-label", n);
+      a.style.cssText = `width:${CW}px;height:${CH}px;left:${-CW / 2}px;top:${-CH / 2}px`;
+      a.innerHTML = `<img src="${img(s)}" alt="${n}">`;
+      scene.appendChild(a); cards.push({ el: a, i, n });
+    });
+    const pu = $("pulse"); pu.style.cssText += `;width:${PW}px;height:${PH}px;margin:${-PH / 2}px 0 0 ${-PW / 2}px;border-radius:${r}px`;
+    chart(1);
   }
 
-  /* a replay of real gold days, one 5-minute candle at a time */
-  const days = P.goldDays(); let di = 0, bi = 6;
-  function chart() {
+  /* a replay of real gold days: each new candle grows up from the bottom and the price counts up */
+  const days = P.goldDays(); let di = 0, bi = 6, grow = 1, shown = null;
+  function chart(g) {
     const d = days[di]; if (!d || !ctx) return;
     const W = PW - 20 * k, H = 118 * k, bars = d.b.slice(0, bi), n = d.b.length;
     let lo = Infinity, hi = -Infinity; d.b.forEach(b => { lo = Math.min(lo, b[2]); hi = Math.max(hi, b[1]); });
     const y = v => 6 + (hi - v) / (hi - lo) * (H - 12), sp = W / n;
     ctx.clearRect(0, 0, W, H);
     ctx.strokeStyle = "rgba(255,255,255,.07)"; ctx.lineWidth = 1;
-    for (let g = 1; g < 4; g++) { ctx.beginPath(); ctx.moveTo(0, H * g / 4); ctx.lineTo(W, H * g / 4); ctx.stroke(); }
+    for (let q = 1; q < 4; q++) { ctx.beginPath(); ctx.moveTo(0, H * q / 4); ctx.lineTo(W, H * q / 4); ctx.stroke(); }
     bars.forEach(([o, h, l, c], i) => {
-      const x = sp * i + sp / 2, col = c >= o ? "#3ee6a4" : "#ff6a86";
-      ctx.strokeStyle = ctx.fillStyle = col; ctx.beginPath(); ctx.moveTo(x, y(h)); ctx.lineTo(x, y(l)); ctx.stroke();
-      ctx.fillRect(x - sp * .32, y(Math.max(o, c)), sp * .64, Math.max(1.5, Math.abs(y(o) - y(c))));
+      const last = i === bars.length - 1, s = last ? g : 1, x = sp * i + sp / 2, col = c >= o ? "#3ee6a4" : "#ff6a86";
+      const bot = y(Math.min(o, c)), top = y(Math.max(o, c)), wl = y(l), wh = y(h);
+      ctx.globalAlpha = last ? .4 + .6 * s : 1;
+      ctx.strokeStyle = ctx.fillStyle = col; ctx.beginPath(); ctx.moveTo(x, wl); ctx.lineTo(x, wl - (wl - wh) * s); ctx.stroke();
+      const bh = Math.max(1.5, bot - top) * s; ctx.fillRect(x - sp * .32, bot - bh, sp * .64, bh);
+      ctx.globalAlpha = 1;
     });
     const last = bars[bars.length - 1][3], open = d.b[0][0], ch = last - open;
     ctx.setLineDash([3, 3]); ctx.strokeStyle = "rgba(255,255,255,.35)"; ctx.beginPath(); ctx.moveTo(0, y(last)); ctx.lineTo(W, y(last)); ctx.stroke(); ctx.setLineDash([]);
-    $("px").textContent = "$" + last.toFixed(2);
+    const from = shown == null ? last : shown, now = from + (last - from) * ease(g);
+    $("px").textContent = "$" + now.toFixed(2); if (g >= 1) shown = last;
     $("chg").textContent = (ch >= 0 ? "▲ +" : "▼ ") + ch.toFixed(2) + " today"; $("chg").style.color = ch >= 0 ? "#3ee6a4" : "#ff6a86";
     $("dt").textContent = "Replay of real gold · " + P.dateOf(d.t);
   }
   build();
-  setInterval(() => { if (++bi > days[di].b.length) { di = (di + 1) % days.length; bi = 6; } chart(); }, still ? 4000 : 450);
-  let rt; addEventListener("resize", () => { clearTimeout(rt); rt = setTimeout(build, 200); });
+  let gt0 = 0;
+  setInterval(() => { if (++bi > days[di].b.length) { di = (di + 1) % days.length; bi = 6; shown = null; } gt0 = performance.now(); grow = 0; }, still ? 4000 : 700);
 
-  const stage = $("stage"), Z0 = [0, 1, 2, 3];
+  /* headings come in letter by letter (SplitText) each time they appear */
+  const heads = ["h-a", "h-b", "h-d", "h-c"].map(id => {
+    const el = $(id).querySelector("h1,h2");
+    let chars = [];
+    if (window.SplitText && !still) { try { chars = new SplitText(el, { type: "words,chars" }).chars; } catch (e) {} }
+    return { id, chars, on: false };
+  });
+  const playHead = h => h.chars.length && gsap.fromTo(h.chars, { yPercent: 70, opacity: 0, rotateX: -60 }, { yPercent: 0, opacity: 1, rotateX: 0, duration: .7, stagger: .022, ease: "power3.out", overwrite: true });
+
+  /* Join buttons lean toward your finger */
+  const mags = [...document.querySelectorAll(".mag,.cta a")];
+  mags.forEach(m => m.classList.add("mag"));
+  if (!still) addEventListener("pointermove", e => mags.forEach(m => {
+    const r = m.getBoundingClientRect(), dx = e.clientX - (r.left + r.width / 2), dy = e.clientY - (r.top + r.height / 2), d = Math.hypot(dx, dy);
+    const on = d < 100; gsap.to(m, { x: on ? dx * .3 : 0, y: on ? dy * .3 : 0, duration: .5, ease: "power3.out" });
+  }), { passive: true });
+
+  /* label lines: from each callout to the layer it talks about, and from the broker name to the card in front */
+  const svg = $("lines"), NS = "http://www.w3.org/2000/svg";
+  const mkLine = () => { const g = document.createElementNS(NS, "g"), l = document.createElementNS(NS, "line"), c = document.createElementNS(NS, "circle"); c.setAttribute("r", 3.5); g.append(l, c); svg.appendChild(g); return { g, l, c }; };
+  const LN = [mkLine(), mkLine(), mkLine(), mkLine()];
+  function link(L, from, to, o) {
+    L.g.style.opacity = o; if (o < .01) return;
+    L.l.setAttribute("x1", from[0]); L.l.setAttribute("y1", from[1]); L.l.setAttribute("x2", to[0]); L.l.setAttribute("y2", to[1]);
+    L.c.setAttribute("cx", to[0]); L.c.setAttribute("cy", to[1]);
+  }
+  const near = (r, x, y) => [clamp(x, r.left + 8, r.right - 8), clamp(y, r.top + 6, r.bottom - 6)];
+
+  const stage = $("stage"), t0 = performance.now() / 1000, glare = () => $("glare");
+  let wasOpen = 0, front = -1;
   P.loop(t => {
-    const p = P.prog(stage);
-    const spin = ease(seg(p, .16, .38)), iso = ease(seg(p, .38, .48)) * (1 - ease(seg(p, .76, .86))), ex = ease(seg(p, .44, .56)) * (1 - ease(seg(p, .72, .8))), end = ease(seg(p, .8, .92));
+    const p = P.prog(stage), vh = innerHeight;
+    // the chart's newest candle growing
+    if (grow < 1) { grow = clamp((performance.now() - gt0) / 380, 0, 1); chart(grow); }
+    // 1. entrance: the phone rises on a spring, the screen switches on
+    const ent = still ? 1 : clamp((t - t0) / 1.8, 0, 1), rise = 1 - Math.exp(-6 * ent) * Math.cos(9 * ent);
+    $("scrOn").style.opacity = still ? 1 : seg(ent, .35, .6);
+    $("glow").style.opacity = still ? 0 : Math.sin(Math.PI * seg(ent, .35, .8)) * .7;
+    // 2. spin · 3. exploded view · 4. brokers · 5. end
+    const spin = ease(seg(p, .05, .19));
+    const iso = ease(seg(p, .2, .27)) * (1 - ease(seg(p, .46, .52)));
+    const bro = ease(seg(p, .53, .58)) * (1 - ease(seg(p, .82, .87)));
+    const end = ease(seg(p, .87, .93));
     const float = still ? 0 : Math.sin(t * 1.1) * 7;
-    let ry = -24 + (still ? 0 : Math.sin(t * .6) * 10) + (p < .38 ? spin * 360 : 0), rx = 8, rz = 0;
-    ry = lerp(ry, 0, Math.max(iso, end)); rx = lerp(rx, 54, iso) - ptr.y * 10; rz = lerp(0, -32, iso); ry += ptr.x * 24;
-    const sc = lerp(1, .9, iso) * lerp(1, 1.12, end);
-    ph.style.transform = `translate3d(0,${float + iso * 10}px,0) rotateX(${rx}deg) rotateZ(${rz}deg) rotateY(${ry}deg) scale(${sc})`;
-    layers.forEach((l, i) => l.style.transform = `translateZ(${Z0[i] + ex * i * 62 * k}px)`);
+    let ry = -24 + (still ? 0 : Math.sin(t * .6) * 10) + (p < .19 ? spin * 360 : 0);
+    ry = lerp(ry, 0, Math.max(iso, bro, end)); let rx = lerp(8, 54, iso) - ptr.y * 10; const rz = lerp(0, -32, iso); ry += ptr.x * 24 * (1 - bro);
+    rx = lerp(rx, 4, bro);
+    const sc = lerp(1, .9, iso) * lerp(1, .6, bro) * lerp(1, 1.12, end);
+    ph.style.transform = `translate3d(0,${float + iso * 10 - bro * vh * .05 + (1 - rise) * vh * .7}px,0) rotateX(${rx}deg) rotateZ(${rz}deg) rotateY(${ry}deg) scale(${sc})`;
+    const sw = ((ry % 360) + 360) % 360 / 360;
+    glare().style.background = `linear-gradient(115deg,transparent ${sw * 140 - 30}%,rgba(255,255,255,.2) ${sw * 140 - 20}%,transparent ${sw * 140 - 8}%)`;
 
-    P.show("h-a", 1 - ease(seg(p, .06, .16)), -30);
-    P.show("h-b", win(p, .2, .38));
-    P.show("c1", win(p, .5, .74)); P.show("c2", win(p, .53, .74)); P.show("c3", win(p, .56, .75));
-    P.show("h-c", ease(seg(p, .88, .95)));
-    $("hint").style.opacity = p < .02 ? 1 : 0; $("prog").style.width = (p * 100).toFixed(1) + "%";
-    draw(t, ex);
+    // layers open one after another with a springy overshoot, shadows soften as they float, then snap shut
+    let open = 0;
+    layers.forEach((l, i) => {
+      const e = p < .4 ? back(seg(p, .27 + i * .014, .33 + i * .014)) : 1 - ease(seg(p, .45, .49));
+      if (i === 3) open = e;
+      l.style.transform = `translateZ(${i + Math.max(0, e) * i * 62 * k}px)`;
+      if (i >= 2) l.firstChild.style.boxShadow = `0 ${10 + e * 26}px ${30 + e * 44}px rgba(20,10,60,${.25 - e * .1})`;
+    });
+    const pz = seg(p, .49, .55), pu = $("pulse"); pu.style.opacity = pz > 0 && pz < 1 ? (1 - pz) * .7 : 0; pu.style.transform = `scale(${(1 + pz * .5) * sc})`;
+    wasOpen = open;
+
+    // the screen switches to the brokers page; the cards fly out into a ring and turn so each one gets pointed out
+    const scrB = ease(seg(p, .53, .56)) * (1 - ease(seg(p, .85, .88)));
+    $("pgGold").style.opacity = 1 - scrB; $("pgBro").style.opacity = scrB;
+    for (let i = 1; i < 4; i++) layers[i].style.opacity = 1 - scrB;
+    const outAll = seg(p, .58, .66), inAll = ease(seg(p, .8, .85));
+    $("mini").style.opacity = 1 - ease(seg(p, .58, .62)) + inAll;
+    const rot = ease(seg(p, .65, .8)) * 315, live = p > .575 && p < .86;
+    let best = -1, bestZ = -1e9;
+    cards.forEach(c => {
+      c.el.style.visibility = live ? "visible" : "hidden";
+      if (!live) return;
+      const a = (c.i * 45 - rot) * Math.PI / 180, e = (still ? 1 : back(seg(outAll, c.i * .06, c.i * .06 + .5))) * (1 - inAll);
+      const x = Math.sin(a) * RR, z = Math.cos(a) * RR, y = Math.cos(a) * RR * .42 + 10 * k;
+      const f = Math.max(0, Math.cos(a)) ** 4;
+      c.el.style.transform = `translate3d(${x * e}px,${y * e - (1 - e) * vh * .02}px,${z * e}px) rotateY(${-Math.sin(a) * 25 * e}deg) scale(${lerp(.25, 1 + f * .18, e)})`;
+      c.el.style.opacity = lerp(.2, .55 + .45 * f, clamp(e, 0, 1));
+      c.el.style.zIndex = Math.round(z + 500);
+      if (z * e > bestZ) { bestZ = z * e; best = c.i; }
+    });
+    const bkV = win(p, .64, .82, .02);
+    $("bk").style.opacity = bkV;
+    if (bkV > 0 && best !== front) {
+      front = best; $("bkn").textContent = cards[best].n;
+      if (!still) gsap.fromTo("#bkn", { y: 14, opacity: 0 }, { y: 0, opacity: 1, duration: .45, ease: "power3.out", overwrite: true });
+    }
+
+    // texts
+    show("h-a", 1 - ease(seg(p, .04, .1)), -30);
+    show("h-b", win(p, .08, .19));
+    show("c1", win(p, .32, .46)); show("c2", win(p, .34, .46)); show("c3", win(p, .36, .47));
+    show("h-d", win(p, .56, .84), -16);
+    show("h-c", ease(seg(p, .91, .96)));
+    heads.forEach(h => { const o = +$(h.id).style.opacity; if (o > .05 && !h.on) { h.on = true; playHead(h); } else if (o < .01) h.on = false; });
+
+    // lines
+    [["c1", 3, 0], ["c2", 2, 1], ["c3", 1, 0]].forEach(([id, li, right], n) => {
+      const o = +$(id).style.opacity, cr = $(id).getBoundingClientRect(), from = [right ? cr.right - 34 : cr.left + 34, cr.top];
+      link(LN[n], from, near(layers[li].getBoundingClientRect(), from[0], from[1]), o);
+    });
+    if (bkV > .01 && best >= 0) {
+      const br = $("bk").getBoundingClientRect(), cr = cards[best].el.getBoundingClientRect();
+      link(LN[3], [innerWidth / 2, br.top - 6], [cr.left + cr.width / 2, cr.bottom + 4], bkV);
+    } else link(LN[3], [0, 0], [0, 0], 0);
+
+    $("hint").style.opacity = p < .02 && ent > .9 ? 1 : 0; $("prog").style.width = (p * 100).toFixed(1) + "%";
+    draw(t, Math.max(open, bro));
   });
 }
 </script>

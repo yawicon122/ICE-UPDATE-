@@ -1,7 +1,7 @@
-# Product-style samples (Ice chose these 2)
+# Product-style samples (Ice chose these 2: #2 coin and #3 phone)
 
-- `gold-bar/`: a 3D gold bar over blue water ripples. It turns as you scroll, then breaks into real gold candles that build a chart.
 - `gold-coin/`: a 3D Ice Update coin over liquid-gold smoke. It is tossed as you scroll ("Heads: buy? Tails: sell? That's gambling"), then coins fall into stacks that follow a real gold morning.
+- `phone/`: a 3D phone over soft pastel light, showing a live replay of real gold candles. It spins as you scroll, then opens into layers (chart, Lesson card, Ask Ice card) and closes again.
 
 ## Task for the next helper (ChatGPT / Astra)
 

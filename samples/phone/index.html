@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Ice Update · Pocket gold</title>
+<meta name="claude:search" content="Product-style landing page sample for Ice Update, a free trading school: a 3D phone floats over a soft pastel gradient, spins as you scroll, then opens into an exploded view of its layers: a live replay of real gold candles, a daily lesson card and an Ask Ice card.">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;800&family=Instrument+Serif:ital@0;1&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../studio/vendor/lenis.css">
+<link rel="stylesheet" href="common.css">
+<style>
+:root{color-scheme:light;--bg:#f6f4fa;--ink:#17132a;--dim:#5f5a75;--acc:#6a4cff;--accInk:#fff;--card:rgba(255,255,255,.72);--line:#17132a14;--btn:#17132a;--btnInk:#fff}
+.hl i{color:var(--acc)}
+.sl{position:absolute;backface-visibility:visible}
+.ly{position:absolute;transform-style:preserve-3d}
+.scr{background:linear-gradient(170deg,#11162a,#0a0d1a 60%,#121a33);color:#e9edff;font:600 11px/1.3 Inter,sans-serif;overflow:hidden}
+.cardx{border-radius:14px;background:rgba(255,255,255,.96);color:#17132a;box-shadow:0 10px 30px rgba(20,10,60,.25);font:600 11px/1.35 Inter,sans-serif;padding:10px 12px;display:flex;gap:10px;align-items:center}
+.cardx .ic{flex:none;width:30px;height:30px;border-radius:10px;display:grid;place-items:center;color:#fff;font-size:14px}
+.cardx small{display:block;color:#6a6480;font-weight:500}
+.bar2{height:4px;border-radius:4px;background:#ece9f7;margin-top:5px;overflow:hidden}.bar2 i{display:block;height:100%;width:62%;background:var(--acc)}
+</style>
+</head>
+<body>
+<nav><b>❄ Ice Update</b><a href="https://t.me/iceupdate100" target="_blank" rel="noopener">Join free</a></nav>
+<section class="stage" id="stage" aria-label="Pocket gold">
+  <div class="view">
+    <canvas class="bg" id="bg" aria-hidden="true"></canvas>
+    <div class="scene" id="scene"></div>
+    <div class="hl top" id="h-a"><h1 class="serif">Pocket <i>gold.</i></h1><p>Lessons, gold updates and answers from Ice. Free, on your phone.</p></div>
+    <div class="hl bot" id="h-b"><h2 class="serif">Everything you need, <i>one place.</i></h2></div>
+    <div class="call l1" id="c1"><b>Ask Ice anything</b>Stuck on a word? Just ask.</div>
+    <div class="call r1" id="c2"><b>A lesson a day</b>Short videos, step by step.</div>
+    <div class="call l2" id="c3"><b>Real gold prices</b>Learn on real charts, not made-up ones.</div>
+    <div class="hl bot" id="h-c"><h2 class="serif">Start learning <i>today.</i></h2><p>Free on Telegram and WhatsApp.</p></div>
+    <div class="hint" id="hint">Scroll</div>
+    <div class="prog"><i id="prog"></i></div>
+  </div>
+</section>
+<section class="band" id="band"></section>
+
+<script src="../../studio/vendor/gsap.min.js"></script>
+<script src="../../studio/vendor/ScrollTrigger.min.js"></script>
+<script src="../../studio/vendor/lenis.min.js"></script>
+<script src="../../preview/replays.js"></script>
+<script src="common.js"></script>
+<script>
+{
+  const { ease, lerp, seg, $, show, win, ptr, still } = P;
+  P.smooth(); P.band();
+
+  /* soft moving pastel light, with fine grain */
+  const draw = P.shader($("bg"), `
+  void main(){vec2 uv=gl_FragCoord.xy/uV;float a=uV.x/uV.y;vec2 p=uv*vec2(a,1.);
+    vec3 col=vec3(.975,.97,.99);
+    vec2 c1=vec2(a*(.22+.12*sin(uT*.31)),.8+.1*cos(uT*.27));
+    vec2 c2=vec2(a*(.8+.1*cos(uT*.23)),.6+.12*sin(uT*.35));
+    vec2 c3=vec2(a*(.5+.22*sin(uT*.19+1.)),.2+.08*cos(uT*.29));
+    col=mix(col,vec3(1.,.8,.68),exp(-dot(p-c1,p-c1)*4.)*.9);
+    col=mix(col,vec3(.78,.73,1.),exp(-dot(p-c2,p-c2)*3.5)*.9);
+    col=mix(col,vec3(.7,.95,.86),exp(-dot(p-c3,p-c3)*4.)*.8);
+    vec2 m=p-vec2(a*.5,.52);col=mix(col,vec3(.86,.8,1.),exp(-dot(m,m)*8.)*uA*.7);
+    col+=(fract(sin(dot(gl_FragCoord.xy,vec2(12.9898,78.233)))*43758.5453)-.5)*.03;
+    gl_FragColor=vec4(col,1.);}`);
+
+  /* the phone: thin slices for its metal edge, a back plate, and the screen split into layers for the exploded view */
+  const scene = $("scene"), ph = document.createElement("div"); ph.className = "p3"; scene.appendChild(ph);
+  let PW, PH, layers = [], cv, ctx, k;
+  function build() {
+    k = Math.min(innerWidth / 390, innerHeight / 800, 1.6); PW = 172 * k; PH = 356 * k;
+    const r = 30 * k, Z = 1.3 * k, L = (x, y, w, h, html, cls = "", style = "") => `<div class="ly ${cls}" style="left:${-PW / 2 + x}px;top:${-PH / 2 + y}px;width:${w}px;height:${h}px;${style}">${html}</div>`;
+    let html = "";
+    for (let i = 1; i <= 9; i++) html += `<div class="sl" style="left:${-PW / 2}px;top:${-PH / 2}px;width:${PW}px;height:${PH}px;border-radius:${r}px;background:linear-gradient(90deg,#8d93a6,#e9ecf3 30%,#b9bfcd 70%,#8d93a6);transform:translateZ(${-i * Z}px)"></div>`;
+    html += `<div class="f" style="left:${-PW / 2}px;top:${-PH / 2}px;width:${PW}px;height:${PH}px;border-radius:${r}px;background:linear-gradient(140deg,#dcdfe8,#b7bccb 45%,#eef0f5 70%,#a9afc0);transform:rotateY(180deg) translateZ(${10 * Z}px)">
+      <div style="position:absolute;left:${12 * k}px;top:${12 * k}px;width:${70 * k}px;height:${70 * k}px;border-radius:${22 * k}px;background:#c6cad6;box-shadow:inset 0 0 0 1px #fff8,0 2px 6px #0003">
+        ${[[14, 14], [40, 14], [14, 40]].map(([x, y]) => `<i style="position:absolute;left:${x * k}px;top:${y * k}px;width:${18 * k}px;height:${18 * k}px;border-radius:50%;background:radial-gradient(circle at 40% 35%,#4a5577,#0b0e18 60%);box-shadow:0 0 0 ${2 * k}px #9aa0b2"></i>`).join("")}</div>
+      <div style="position:absolute;inset:0;display:grid;place-items:center;font-size:${40 * k}px;color:#8d93a6">❄</div></div>`;
+    // layer 0: the screen
+    html += L(0, 0, PW, PH, `<div style="position:absolute;inset:${5 * k}px;border-radius:${r - 5 * k}px;overflow:hidden" class="scr">
+        <div style="display:flex;justify-content:space-between;padding:${12 * k}px ${16 * k}px 0;font-size:${10 * k}px;opacity:.8"><span>Ice Update</span><span>❄</span></div>
+        <div style="padding:${14 * k}px ${16 * k}px 0;font-size:${10 * k}px;opacity:.7">Gold · XAUUSD</div>
+        <div style="padding:${2 * k}px ${16 * k}px 0;font:800 ${22 * k}px/1.1 Inter,sans-serif" id="px">—</div>
+        <div style="padding:0 ${16 * k}px;font-size:${10 * k}px" id="chg"></div>
+        <div style="position:absolute;left:${16 * k}px;bottom:${10 * k}px;font-size:${8 * k}px;opacity:.55" id="dt"></div></div>`, "", "border-radius:" + r + "px;background:#05060c;box-shadow:0 30px 60px rgba(30,20,80,.25)");
+    // layer 1: the chart
+    html += L(10 * k, 102 * k, PW - 20 * k, 118 * k, `<canvas id="cv" style="width:100%;height:100%;display:block"></canvas>`);
+    // layer 2: lesson card
+    html += L(12 * k, 232 * k, PW - 24 * k, 50 * k, `<div class="cardx" style="height:100%;font-size:${10 * k}px"><span class="ic" style="background:#6a4cff">▶</span><div style="flex:1">Lesson 12<small>Support and resistance</small><div class="bar2"><i></i></div></div></div>`);
+    // layer 3: Ask Ice card
+    html += L(12 * k, 290 * k, PW - 24 * k, 50 * k, `<div class="cardx" style="height:100%;font-size:${10 * k}px"><span class="ic" style="background:#17132a">❄</span><div>Ask Ice<small>"Why did gold go up today?"</small></div></div>`);
+    ph.innerHTML = html;
+    layers = [...ph.querySelectorAll(".ly")];
+    cv = $("cv"); const d = Math.min(2, devicePixelRatio || 1); cv.width = (PW - 20 * k) * d; cv.height = 118 * k * d; ctx = cv.getContext("2d"); ctx.scale(d, d);
+    chart();
+  }
+
+  /* a replay of real gold days, one 5-minute candle at a time */
+  const days = P.goldDays(); let di = 0, bi = 6;
+  function chart() {
+    const d = days[di]; if (!d || !ctx) return;
+    const W = PW - 20 * k, H = 118 * k, bars = d.b.slice(0, bi), n = d.b.length;
+    let lo = Infinity, hi = -Infinity; d.b.forEach(b => { lo = Math.min(lo, b[2]); hi = Math.max(hi, b[1]); });
+    const y = v => 6 + (hi - v) / (hi - lo) * (H - 12), sp = W / n;
+    ctx.clearRect(0, 0, W, H);
+    ctx.strokeStyle = "rgba(255,255,255,.07)"; ctx.lineWidth = 1;
+    for (let g = 1; g < 4; g++) { ctx.beginPath(); ctx.moveTo(0, H * g / 4); ctx.lineTo(W, H * g / 4); ctx.stroke(); }
+    bars.forEach(([o, h, l, c], i) => {
+      const x = sp * i + sp / 2, col = c >= o ? "#3ee6a4" : "#ff6a86";
+      ctx.strokeStyle = ctx.fillStyle = col; ctx.beginPath(); ctx.moveTo(x, y(h)); ctx.lineTo(x, y(l)); ctx.stroke();
+      ctx.fillRect(x - sp * .32, y(Math.max(o, c)), sp * .64, Math.max(1.5, Math.abs(y(o) - y(c))));
+    });
+    const last = bars[bars.length - 1][3], open = d.b[0][0], ch = last - open;
+    ctx.setLineDash([3, 3]); ctx.strokeStyle = "rgba(255,255,255,.35)"; ctx.beginPath(); ctx.moveTo(0, y(last)); ctx.lineTo(W, y(last)); ctx.stroke(); ctx.setLineDash([]);
+    $("px").textContent = "$" + last.toFixed(2);
+    $("chg").textContent = (ch >= 0 ? "▲ +" : "▼ ") + ch.toFixed(2) + " today"; $("chg").style.color = ch >= 0 ? "#3ee6a4" : "#ff6a86";
+    $("dt").textContent = "Replay of real gold · " + P.dateOf(d.t);
+  }
+  build();
+  setInterval(() => { if (++bi > days[di].b.length) { di = (di + 1) % days.length; bi = 6; } chart(); }, still ? 4000 : 450);
+  let rt; addEventListener("resize", () => { clearTimeout(rt); rt = setTimeout(build, 200); });
+
+  const stage = $("stage"), Z0 = [0, 1, 2, 3];
+  P.loop(t => {
+    const p = P.prog(stage);
+    const spin = ease(seg(p, .16, .38)), iso = ease(seg(p, .38, .48)) * (1 - ease(seg(p, .76, .86))), ex = ease(seg(p, .44, .56)) * (1 - ease(seg(p, .72, .8))), end = ease(seg(p, .8, .92));
+    const float = still ? 0 : Math.sin(t * 1.1) * 7;
+    let ry = -24 + (still ? 0 : Math.sin(t * .6) * 10) + (p < .38 ? spin * 360 : 0), rx = 8, rz = 0;
+    ry = lerp(ry, 0, Math.max(iso, end)); rx = lerp(rx, 54, iso) - ptr.y * 10; rz = lerp(0, -32, iso); ry += ptr.x * 24;
+    const sc = lerp(1, .9, iso) * lerp(1, 1.12, end);
+    ph.style.transform = `translate3d(0,${float + iso * 10}px,0) rotateX(${rx}deg) rotateZ(${rz}deg) rotateY(${ry}deg) scale(${sc})`;
+    layers.forEach((l, i) => l.style.transform = `translateZ(${Z0[i] + ex * i * 62 * k}px)`);
+
+    P.show("h-a", 1 - ease(seg(p, .06, .16)), -30);
+    P.show("h-b", win(p, .2, .38));
+    P.show("c1", win(p, .5, .74)); P.show("c2", win(p, .53, .74)); P.show("c3", win(p, .56, .75));
+    P.show("h-c", ease(seg(p, .88, .95)));
+    $("hint").style.opacity = p < .02 ? 1 : 0; $("prog").style.width = (p * 100).toFixed(1) + "%";
+    draw(t, ex);
+  });
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,38 @@
+/* What Ice Update is (23 Dec 2026, Ice: "the first site had more detailed info ... show its purpose") */
+#about{position:relative;padding:64px var(--gut,18px) 56px;background:radial-gradient(120% 60% at 50% 0%,#0d2140,#030c17 70%);color:#eaf6ff}
+#about .in,#guides-free .in,#lessons .in{max-width:1080px;margin:0 auto}
+#about .kick,#guides-free .kick,#lessons .kick{font:700 12px ui-monospace,monospace;letter-spacing:.2em;color:#72e2ff;text-transform:uppercase}
+#about h2,#guides-free h2,#lessons h2{margin:10px 0 0;font-size:clamp(2.3rem,9vw,4.6rem);line-height:1.02;letter-spacing:-.045em;font-weight:600}
+#about h2 i,#guides-free h2 i,#lessons h2 i{font-family:Georgia,"Times New Roman",serif;font-weight:400;color:#9becff}
+#about .lead{margin:16px 0 0;max-width:40em;font-size:clamp(1.02rem,3.9vw,1.2rem);line-height:1.55;color:#cfe3f2}
+.ab-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-top:26px}
+@media(min-width:820px){.ab-grid{grid-template-columns:repeat(4,minmax(0,1fr))}}
+.ab-card{padding:16px;border-radius:20px;border:1px solid #caebff2e;background:linear-gradient(150deg,#c8efff14,transparent 55%),#0a1a31b8;backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px)}
+.ab-card b{display:block;font-size:1.05rem;margin:8px 0 4px}
+.ab-card span{font-size:.92rem;line-height:1.45;color:#b9d0e2}
+.ab-card .ic{font-size:26px;line-height:1}
+.ab-steps{list-style:none;margin:30px 0 0;padding:0;display:grid;gap:10px}
+@media(min-width:820px){.ab-steps{grid-template-columns:repeat(3,1fr)}}
+.ab-steps li{display:flex;gap:14px;align-items:flex-start;padding:14px 16px;border-radius:18px;background:#ffffff0a;border:1px solid #ffffff17}
+.ab-steps .n{flex:none;width:34px;height:34px;border-radius:50%;display:grid;place-items:center;font-weight:800;color:#04121f;background:linear-gradient(120deg,#9becff,#3dffb0)}
+.ab-steps b{display:block}
+.ab-steps span{font-size:.92rem;color:#b9d0e2}
+.ab-cta{display:flex;flex-wrap:wrap;gap:10px;margin-top:22px}
+.ab-cta a{display:inline-flex;align-items:center;gap:8px;padding:13px 20px;border-radius:999px;font-weight:700;text-decoration:none}
+.ab-cta .p{color:#04121f;background:linear-gradient(120deg,#9becff,#72e2ff)}
+.ab-cta .s{color:#fff;border:1px solid #ffffff3a;background:#ffffff10}
+.ab-note{margin:18px 0 0;font-size:.82rem;color:#8ea7ba}
+#guides-free,#lessons{padding:56px var(--gut,18px);background:#030c17;color:#eaf6ff}
+.gf-row{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-top:22px}
+@media(max-width:620px){.gf-row{grid-template-columns:1fr}}
+.gf{display:flex;gap:14px;align-items:center;padding:12px;border-radius:18px;border:1px solid #caebff2e;background:#0a1a31b8;text-decoration:none;color:#eaf6ff}
+.gf img{width:64px;height:84px;object-fit:cover;border-radius:8px;flex:none;background:#fff}
+.gf b{display:block;font-size:1rem}
+.gf small{display:block;color:#9fb7c9;font-size:.85rem;margin-top:3px}
+.gf em{font-style:normal;color:#72e2ff;font-weight:700;font-size:.85rem}
+.ls-row{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-top:22px}
+@media(max-width:620px){.ls-row{grid-template-columns:1fr}}
+.ls{border-radius:20px;overflow:hidden;border:1px solid #caebff2e;background:#0a1a31}
+.ls video{display:block;width:100%;max-height:64svh;background:#000;object-fit:contain}
+.ls p{margin:0;padding:12px 14px;font-weight:600}
+.ls p small{display:block;font-weight:400;color:#9fb7c9;margin-top:2px}

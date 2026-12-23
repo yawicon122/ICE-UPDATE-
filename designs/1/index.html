@@ -1,0 +1,111 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="robots" content="noindex">
+<title>Ice Update · Gold Vault</title><meta name="theme-color" content="#080604"><link rel="icon" href="../../favicon.svg">
+<link rel="stylesheet" href="../../studio/vendor/lenis.css"><link rel="stylesheet" href="../../preview/assistant/assistant.css?v=ask1">
+<style>
+:root{--bg:#080604;--gold:#d9b25a;--gold2:#f6e3a1;--ink:#f4ead6;--dim:#b3a58a;--gut:clamp(18px,5vw,64px);--serif:"Playfair Display",Georgia,"Times New Roman",serif}
+*{box-sizing:border-box}html,body{margin:0;background:var(--bg);color:var(--ink);font-family:Inter,system-ui,-apple-system,Segoe UI,Roboto,sans-serif;-webkit-font-smoothing:antialiased}
+a{color:inherit}.ch{display:inline-block}
+.gold{background:linear-gradient(100deg,#a8822f,#f6e3a1 40%,#d9b25a 60%,#fff3c9);-webkit-background-clip:text;background-clip:text;color:transparent}
+.kick{margin:0;font:600 11px ui-monospace,monospace;letter-spacing:.32em;text-transform:uppercase;color:var(--gold)}
+h1,h2{font-family:var(--serif);font-weight:400;letter-spacing:-.02em;line-height:.98;margin:14px 0 0}
+h1{font-size:clamp(3.4rem,15vw,10rem)}
+.gold .ch,.gold .word,.gold div{background:linear-gradient(100deg,#a8822f,#f6e3a1 40%,#d9b25a 60%,#fff3c9);-webkit-background-clip:text;background-clip:text;color:transparent}h1 em,h2 em{font-style:italic}
+h2{font-size:clamp(2.4rem,10vw,5.6rem)}
+.bar{position:fixed;z-index:40;top:0;left:0;right:0;display:flex;justify-content:space-between;align-items:center;padding:16px var(--gut);background:linear-gradient(#080604e6,transparent)}
+.logo{font:600 13px ui-monospace,monospace;letter-spacing:.3em;text-decoration:none}.logo b{color:var(--gold)}
+.pill{padding:9px 16px;border-radius:999px;border:1px solid var(--gold);color:var(--gold2);font-size:13px;text-decoration:none}
+.hero{position:relative;min-height:100svh;display:flex;align-items:flex-end;overflow:hidden}
+#rays{position:absolute;inset:0;width:100%;height:100%}
+.hero:after{content:"";position:absolute;inset:0;background:linear-gradient(transparent 40%,#080604 96%);pointer-events:none}
+.hero-in{position:relative;z-index:2;padding:0 var(--gut) max(90px,12svh)}
+.lead{max-width:32em;margin:18px 0 0;font-size:clamp(1rem,4vw,1.2rem);line-height:1.6;color:var(--dim)}
+.cta{display:flex;flex-wrap:wrap;gap:10px;margin-top:26px}
+.btn{padding:15px 24px;border-radius:999px;text-decoration:none;font-weight:600;letter-spacing:.02em}
+.btn.p{color:#1a1205;background:linear-gradient(120deg,#f6e3a1,#d9b25a);box-shadow:0 10px 40px #d9b25a40}.btn.s{border:1px solid #d9b25a66;color:var(--gold2)}
+.marq{overflow:hidden;border-block:1px solid #d9b25a33;padding:18px 0;white-space:nowrap}
+.marq-in{display:inline-flex;gap:40px;font-family:var(--serif);font-style:italic;font-size:clamp(1.6rem,6vw,3rem);color:var(--gold)}
+.marq-in span:nth-child(even){color:transparent;-webkit-text-stroke:1px #d9b25a99}
+.sec{padding:min(16vh,130px) var(--gut);max-width:1180px;margin:0 auto}
+.body{max-width:36em;margin:20px 0 0;font-size:clamp(1rem,3.9vw,1.15rem);line-height:1.65;color:var(--dim)}
+.pillars{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1px;margin-top:40px;background:#d9b25a33;border:1px solid #d9b25a33}
+@media(min-width:860px){.pillars{grid-template-columns:repeat(4,1fr)}}
+.pl{background:var(--bg);padding:22px 18px}.pl .n{font-family:var(--serif);font-size:2.4rem;color:var(--gold)}.pl b{display:block;margin:10px 0 6px;font-size:1.02rem}.pl span{color:var(--dim);font-size:.92rem;line-height:1.45}
+.chart-sec{position:relative;height:260svh}
+.chart-in{position:sticky;top:0;height:100svh;display:flex;flex-direction:column;justify-content:center;padding:70px var(--gut) 30px;max-width:1180px;margin:0 auto}
+#gchart{width:100%;height:clamp(220px,42svh,440px);margin-top:20px;overflow:visible}
+.price{font-family:var(--serif);font-size:clamp(2.6rem,12vw,6rem);margin-top:6px}
+.src{font:11px ui-monospace,monospace;color:#8a7d64;margin-top:8px}
+.steps{display:grid;gap:14px;margin-top:36px}@media(min-width:860px){.steps{grid-template-columns:repeat(3,1fr)}}
+.stp{border-top:1px solid #d9b25a55;padding-top:18px}.stp .n{font:600 12px ui-monospace,monospace;letter-spacing:.2em;color:var(--gold)}.stp b{display:block;font-family:var(--serif);font-size:1.6rem;margin:8px 0 6px;font-weight:400}.stp span{color:var(--dim)}
+.gds{display:grid;gap:12px;margin-top:30px}@media(min-width:760px){.gds{grid-template-columns:repeat(3,1fr)}}
+.gd{display:flex;gap:14px;align-items:center;padding:14px;border:1px solid #d9b25a40;border-radius:4px;text-decoration:none;background:linear-gradient(140deg,#d9b25a10,transparent)}
+.gd img{width:64px;height:84px;object-fit:cover;background:#fff}.gd b{display:block;font-family:var(--serif);font-weight:400;font-size:1.15rem}.gd small{color:var(--dim)}
+.bks{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1px;margin-top:30px;background:#d9b25a33;border:1px solid #d9b25a33}@media(min-width:760px){.bks{grid-template-columns:repeat(4,1fr)}}
+.bk{display:flex;flex-direction:column;align-items:center;gap:10px;padding:20px 12px;background:var(--bg);text-decoration:none}.bk img{height:44px;max-width:80%;object-fit:contain;background:#fff;border-radius:6px;padding:6px 10px}.bk span{font-size:.8rem;color:var(--dim);letter-spacing:.06em}
+.fine{margin-top:18px;font-size:.8rem;color:#8a7d64;line-height:1.5}
+.end{text-align:center;padding-bottom:170px}.end h2{font-size:clamp(3rem,15vw,9rem)}.end .cta{justify-content:center}
+body #iu-assistant .pa-launch{position:fixed!important;left:12px!important;right:auto!important;bottom:calc(10px + env(safe-area-inset-bottom))!important;z-index:2147483000!important;visibility:visible!important;opacity:1!important}
+body #iu-assistant .pa-launch .pa-bear{margin-left:-62px!important}body #iu-assistant.open .pa-launch{visibility:hidden!important}
+</style></head><body>
+<header class="bar"><a class="logo" href="#top">ICE <b>UPDATE</b></a><a class="pill" href="https://t.me/iceupdate100" target="_blank" rel="noopener">Join free</a></header>
+<main>
+<section class="hero" id="top"><canvas id="rays" aria-hidden="true"></canvas>
+<div class="hero-in"><p class="kick">Free trading school · Dubai</p><h1 class="sp">Trade with <em class="gold">discipline.</em></h1>
+<p class="lead up">Learn to read gold and forex the calm way: candlesticks, support &amp; resistance, and risk before reward. Free lessons, free guides, daily updates.</p>
+<div class="cta up"><a class="btn p" href="https://t.me/iceupdate100" target="_blank" rel="noopener">Join free on Telegram</a><a class="btn s" href="#what">Discover more</a></div></div></section>
+<div class="marq" aria-hidden="true"><div class="marq-in" id="marq"></div></div>
+<section class="sec" id="what"><p class="kick">What is Ice Update</p><h2 class="sp">A free school for <em>serious</em> beginners.</h2>
+<p class="body">Ice started Ice Update in Dubai to teach people how the market really works, without paid courses or promises. Everything here is free and made to be understood.</p>
+<div class="pillars"><div class="pl"><div class="n">I</div><b>Daily video lessons</b><span>Short lessons on Telegram, WhatsApp and social media.</span></div><div class="pl"><div class="n">II</div><b>Free PDF guides</b><span>Candlesticks, 15 patterns, support &amp; resistance.</span></div><div class="pl"><div class="n">III</div><b>Gold &amp; forex updates</b><span>What the market is doing, every day.</span></div><div class="pl"><div class="n">IV</div><b>Risk first</b><span>Protect your money before you try to grow it.</span></div></div></section>
+<section class="chart-sec" id="chart"><div class="chart-in"><p class="kick">Gold · XAU/USD · real 5-minute candles</p><div class="price gold" id="price">—</div><svg id="gchart" aria-label="A real gold chart"></svg><p class="src" id="src"></p></div></section>
+<section class="sec" id="how"><p class="kick">How it works</p><h2 class="sp">Three steps. <em>No cost.</em></h2>
+<div class="steps"><div class="stp"><div class="n">STEP 01</div><b>Join the channel</b><span>Telegram or WhatsApp, free.</span></div><div class="stp"><div class="n">STEP 02</div><b>Learn the basics</b><span>Lessons and guides at your own pace.</span></div><div class="stp"><div class="n">STEP 03</div><b>Practise first</b><span>A demo account before real money.</span></div></div></section>
+<section class="sec" id="guides"><p class="kick">The library</p><h2 class="sp">Free guides, <em>yours to keep.</em></h2><div class="gds" id="gds"></div></section>
+<section class="sec" id="brokers"><p class="kick">Brokers &amp; platforms</p><h2 class="sp">Where we <em>practise.</em></h2><div class="bks" id="bks"></div>
+<p class="fine">Some links are partner links. Check that a broker is regulated where you live before opening an account. Trading involves risk of loss.</p></section>
+<section class="sec end"><h2 class="sp">Begin <em class="gold">today.</em></h2><div class="cta"><a class="btn p" href="https://t.me/iceupdate100" target="_blank" rel="noopener">Telegram</a><a class="btn s" href="https://whatsapp.com/channel/0029VbE7s6hDuMRfollXDG0P" target="_blank" rel="noopener">WhatsApp</a></div><p class="fine">Education only, not financial advice.</p></section>
+</main>
+<script>window.SITE={links:{whatsapp:"https://whatsapp.com/channel/0029VbE7s6hDuMRfollXDG0P",telegram:"https://t.me/iceupdate100"},assistant:{title:"Ask Ice",liveData:false,welcome:"What would you like to learn about trading?",quickPrompts:["Explain pips","What is leverage?","What is a stop-loss?"]}};</script>
+<script src="../../studio/vendor/gsap.min.js"></script><script src="../../studio/vendor/ScrollTrigger.min.js"></script><script src="../../studio/vendor/SplitText.min.js"></script><script src="../../studio/vendor/lenis.min.js"></script>
+<script src="../../preview/replays.js"></script><script src="../common.js?v=1"></script>
+<script>
+(function(){
+  document.getElementById("gds").innerHTML = IU.guidesHTML("gd");
+  document.getElementById("bks").innerHTML = IU.brokersHTML("bk");
+  var words = ["GOLD", "DISCIPLINE", "XAU/USD", "PATIENCE", "RISK FIRST", "CANDLES", "DUBAI"], m = "";
+  for (var r = 0; r < 2; r++) words.forEach(function (w) { m += "<span>" + w + "</span>"; });
+  document.getElementById("marq").innerHTML = m;
+  /* gold light rays from the top (idea from React Bits LightRays) */
+  IU.shader(document.getElementById("rays"),
+    "float h(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}" +
+    "void main(){vec2 uv=gl_FragCoord.xy/uView;vec2 src=vec2(mix(.5,uPointer.x,.35),1.15);vec2 d=uv-src;d.x*=uView.x/uView.y;" +
+    "float a=atan(d.x,-d.y);float r=length(d);float t=uTime;" +
+    "float rays=.55+.25*sin(a*36.2+t*1.5)+.2*cos(-a*21.1+t*1.5);rays*=.6+.4*sin(a*22.4+t*1.1);" +
+    "float cone=smoothstep(.9,0.,abs(a));float fall=exp(-r*1.4);" +
+    "float l=rays*cone*fall*1.25+exp(-r*r*9.)*.35;" +
+    "vec3 col=vec3(.85,.66,.3)*l+vec3(1.,.92,.7)*pow(l,3.)*.6;col+=vec3(.03,.02,.01);col-=h(gl_FragCoord.xy)/40.;gl_FragColor=vec4(col,1.);}",
+    "radial-gradient(80% 60% at 50% 0%,#5c4417,#080604 70%)");
+  var lenis = IU.motion(); if (typeof gsap === "undefined") return;
+  if (!IU.still) {
+    gsap.to("#marq", { xPercent: -50, duration: 30, ease: "none", repeat: -1 });
+    IU.splitIn(".hero h1", { now: true }); IU.splitIn("main .sec h2.sp");
+    gsap.from(".hero .up", { y: 26, opacity: 0, duration: .9, stagger: .12, delay: .6, ease: "power3.out" });
+    gsap.from(".pl", { y: 40, opacity: 0, duration: .8, stagger: .1, ease: "power3.out", scrollTrigger: { trigger: ".pillars", start: "top 85%" } });
+    gsap.from(".stp,.gd,.bk", { y: 30, opacity: 0, duration: .7, stagger: .06, ease: "power3.out", scrollTrigger: { trigger: "#how", start: "top 80%" } });
+  }
+  var c = IU.chart(document.getElementById("gchart"), { up: "#f6e3a1", down: "#7a5a24", line: "#d9b25a", grid: "#d9b25a22" });
+  if (c) {
+    document.getElementById("src").textContent = "Real gold prices · " + IU.dateOf(c.rep) + " · 5-minute candles";
+    var price = document.getElementById("price"), len = c.line.getTotalLength(); c.line.style.strokeDasharray = len; c.line.style.strokeDashoffset = len;
+    gsap.set(c.groups, { opacity: 0, scaleY: 0 });
+    ScrollTrigger.create({ trigger: "#chart", start: "top top", end: "bottom bottom", scrub: .5, onUpdate: function (s) {
+      var k = Math.max(1, Math.ceil(Math.min(1, s.progress * 1.2) * c.groups.length));
+      c.groups.forEach(function (g, i) { var on = i < k; if (g._on !== on) { g._on = on; gsap.to(g, { opacity: on ? 1 : 0, scaleY: on ? 1 : 0, duration: .3 }); } });
+      c.line.style.strokeDashoffset = len * (1 - Math.min(1, s.progress * 1.2));
+      price.textContent = "$" + c.bars[k - 1][3].toFixed(2);
+    } });
+  }
+})();
+</script>
+<script src="../../preview/assistant/answers.js" defer></script><script src="../../preview/assistant/answers2.js" defer></script><script src="../../preview/assistant/assistant.js?v=ask1" defer></script>
+</body></html>

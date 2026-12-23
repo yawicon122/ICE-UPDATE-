@@ -15,9 +15,9 @@
   var dive = document.getElementById("descent"), cv = document.getElementById("diveCv");
   var D = null;
   if (dive && cv) {
-    var N = +cv.dataset.frames || 122, frames = new Array(N), loaded = 0, asked = false;
+    var N = +cv.dataset.frames || 244, frames = new Array(N), loaded = 0, asked = false;
     var g = cv.getContext("2d"), lines = [].slice.call(dive.querySelectorAll(".dv-line")), copy = dive.querySelector(".dv-copy"),
-        alt = dive.querySelector(".dv-alt b"), bar = dive.querySelector(".dv-bar i"), hint = dive.querySelector(".dv-hint");
+        alt = dive.querySelector(".dv-alt b"), spd = dive.querySelector(".dv-alt em"), bar = dive.querySelector(".dv-bar i"), hint = dive.querySelector(".dv-hint");
     function src(i) { return "dive/f" + String(i + 1).padStart(3, "0") + ".webp"; }
     function load(i) { if (frames[i]) return; var im = new Image(); im.decoding = "async"; im.onload = function () { loaded++; D.dirty = true; }; im.src = src(i); frames[i] = im; }
     function askAll() {   // first every 8th frame (so scrubbing works at once), then fill in the rest
@@ -28,17 +28,32 @@
     function size() { var d = Math.min(2, devicePixelRatio || 1), r = cv.getBoundingClientRect(); cv.width = Math.round(r.width * d); cv.height = Math.round(r.height * d); D.dirty = true; }
     function best(i) { if (frames[i] && frames[i].complete && frames[i].naturalWidth) return frames[i];
       for (var k = 1; k < N; k++) { var a = frames[i - k], b = frames[i + k]; if (a && a.complete && a.naturalWidth) return a; if (b && b.complete && b.naturalWidth) return b; } return null; }
-    D = { dirty: true, last: -1, askAll: askAll, draw: function () {
-      var p = progress(dive), f = p * (N - 1), i = Math.floor(f), im = best(i);
-      if (im && (D.dirty || i !== D.last)) {
-        var W = cv.width, H = cv.height, s = Math.max(W / im.naturalWidth, H / im.naturalHeight), w = im.naturalWidth * s, h = im.naturalHeight * s;
-        g.drawImage(im, (W - w) / 2, (H - h) / 2, w, h); D.last = i; D.dirty = false;
+    var cur = 0, lastT = 0, vel = 0;
+    function ok(im) { return im && im.complete && im.naturalWidth; }
+    function paint(im, a, W, H, zoom) {
+      var s = Math.max(W / im.naturalWidth, H / im.naturalHeight) * zoom, w = im.naturalWidth * s, h = im.naturalHeight * s;
+      g.globalAlpha = a; g.drawImage(im, (W - w) / 2, (H - h) / 2, w, h);
+    }
+    D = { dirty: true, askAll: askAll, draw: function (now) {
+      var p = progress(dive), target = p * (N - 1), dt = Math.min(.05, lastT ? (now - lastT) / 1000 : .016); lastT = now;
+      var prev = cur;
+      cur += (target - cur) * (still ? 1 : 1 - Math.exp(-dt * 7));          // the dive glides after your finger, never jumps
+      if (Math.abs(target - cur) < .002) { if (cur !== target) D.dirty = true; cur = target; }
+      vel += ((cur - prev) / Math.max(dt, .001) - vel) * .15;
+      if (D.dirty || Math.abs(cur - prev) > .0005) {
+        var moving = Math.abs(target - cur) > .04, i = moving ? Math.floor(cur) : Math.round(cur), f = moving ? cur - i : 0;
+        var A0 = ok(frames[i]) ? frames[i] : best(i), A1 = frames[i + 1];
+        var W = cv.width, H = cv.height, zoom = 1.06 + .05 * Math.sin(p * Math.PI);
+        if (A0) { paint(A0, 1, W, H, zoom); if (f > .01 && ok(A1)) paint(A1, f, W, H, zoom); g.globalAlpha = 1; D.dirty = false; }
       }
-      copy.style.opacity = (1 - ease((p - .06) / .1)).toFixed(3);
-      var at = [[.16, .4], [.44, .68], [.72, 1.01]];
+      copy.style.opacity = (1 - ease((p - .05) / .08)).toFixed(3);
+      copy.style.transform = "translateY(" + (-ease((p - .02) / .1) * 40).toFixed(1) + "px) scale(" + (1 + ease((p - .02) / .1) * .08).toFixed(3) + ")";
+      var at = [[.14, .38], [.42, .66], [.7, 1.01]];
       lines.forEach(function (el, k) { el.classList.toggle("on", p > at[k][0] && p < at[k][1]); });
-      alt.textContent = Math.round(828 * (1 - p)) + " m";
-      bar.style.height = (p * 100).toFixed(1) + "%";
+      var m = 828 * (1 - cur / (N - 1)), ms = Math.abs(vel) * 828 / (N - 1);
+      alt.textContent = Math.round(m) + " m";
+      spd.textContent = ms > 3 ? (vel > 0 ? "↓ " : "↑ ") + Math.round(ms) + " m/s" : "";
+      bar.style.height = (cur / (N - 1) * 100).toFixed(1) + "%";
       hint.style.opacity = p < .03 ? ".85" : "0";
     } };
     addEventListener("resize", size); size();
@@ -127,7 +142,7 @@
   /* ---------- one loop, only while a scene is on screen ---------- */
   function loop(now) {
     if (D && near(dive, innerHeight * 1.2)) D.askAll();
-    if (D && near(dive, 0)) D.draw();
+    if (D && near(dive, 0)) D.draw(now);
     if (A && near(asec, 0)) A.draw(now);
     requestAnimationFrame(loop);
   }

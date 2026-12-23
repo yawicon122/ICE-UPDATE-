@@ -19,6 +19,17 @@
 <link rel="stylesheet" href="candle.css">
 <link rel="stylesheet" href="ice.css?v=bear4">
 <link rel="stylesheet" href="dubai.css?v=bear4">
+<!-- the visitor counter (same as iceupdate.com): Ice HQ counts this page as /preview/ -->
+<script>(function(){var U="https://ice-autopost.nanayawasmahannan.workers.dev/t",v="",n=0;try{v=localStorage.getItem("iu_vid");if(!v){v=Math.random().toString(36).slice(2)+Date.now().toString(36);localStorage.setItem("iu_vid",v);n=1}}catch(e){v=v||Math.random().toString(36).slice(2)}
+/* Ice opens his own site from Ice HQ with ?ice=me: this browser is his, so it's never counted (18 Dec 2026) */
+var IUME=(function(){try{if(/[?&]ice=me\b/.test(location.search)){localStorage.setItem("iu-owner","1");history.replaceState(null,"",location.pathname+location.hash)}return localStorage.getItem("iu-owner")==="1"}catch(_){return false}})();
+window.iuStat=function(e,d){if(IUME)return;try{var b=JSON.stringify({e:e||"view",p:location.pathname,r:document.referrer,q:location.search,v:v,n:n,h:location.hostname,d:d,w:navigator.webdriver?1:0,z:(function(){try{return Intl.DateTimeFormat().resolvedOptions().timeZone}catch(_){return""}})()});if(navigator.sendBeacon&&navigator.sendBeacon(U,b))return;fetch(U,{method:"POST",body:b,keepalive:true,mode:"no-cors"})}catch(e){}};
+var p=location.pathname.replace(/\/+$/,"").toLowerCase();if(p==="/join"||p==="/join.html"||/[?&]join(=|&|$)/i.test(location.search)){iuStat("join-page");location.replace("https://whatsapp.com/channel/0029VbE7s6hDuMRfollXDG0P")}else{iuStat("view");
+/* how long the page is on screen (18 Dec 2026): seconds sent every 30 s while reading, and when they leave */
+var on=!document.hidden,last=Date.now(),ms=0,sent=0,tk=function(){var t=Date.now();if(on)ms+=t-last;last=t},fl=function(){tk();var s=Math.floor(ms/1000);if(s-sent>=1){iuStat("time",s-sent);sent=s}};
+document.addEventListener("visibilitychange",function(){tk();on=!document.hidden;if(!on)fl()});addEventListener("pagehide",fl);setInterval(function(){if(!document.hidden)fl()},30000);
+/* a real person touches, scrolls or types (18 Dec 2026): sent once, so Ice HQ can tell people from bots */
+var acted=0,act=function(){if(acted)return;acted=1;iuStat("act")};["pointerdown","touchstart","keydown","wheel"].forEach(function(t){addEventListener(t,act,{passive:true,once:true})});addEventListener("scroll",function(){if(scrollY>40)act()},{passive:true})}})();</script>
 </head>
 <body class="at-entry">
 <svg class="defs" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
@@ -182,5 +193,5 @@
 <footer class="bound"><a class="brand" href="#top"><img src="ice-cube.png" width="32" height="32" alt="">ICE UPDATE</a><p>For education only. Trading involves risk of loss.</p></footer>
 <script>window.SITE={links:{whatsapp:"https://whatsapp.com/channel/0029VbE7s6hDuMRfollXDG0P",telegram:"https://t.me/iceupdate100"},assistant:{title:"Ask Ice",liveData:false,welcome:"What would you like to learn about trading?",quickPrompts:["Explain pips","What is leverage?","What is a stop-loss?"]}};</script>
 <script src="replays.js"></script><script src="candle.js"></script><script src="ice.js"></script><script src="entry.js?v=bear4"></script><script src="dubai.js?v=bear4"></script>
-<script src="assistant/answers.js" defer></script><script src="assistant/answers2.js" defer></script><script src="assistant/assistant.js?v=bear4" defer></script>
+<script src="assistant/answers.js" defer></script><script src="assistant/answers2.js" defer></script><script src="assistant/assistant.js?v=ask1" defer></script>
 </body></html>

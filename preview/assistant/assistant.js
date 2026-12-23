@@ -1015,7 +1015,7 @@
   function push(m) { history.push(m); save(); bubble(m); }
 
   /* Fixed answers that never use the AI (free, instant). Checked first. */
-  function quick(q) {
+  function quickReply(q) {
     var n = norm(q);
     var w = n.trim();
     if (/^(hi|hey|hello|yo|hiya|sup|wagwan|good (morning|afternoon|evening)|hey there|hi there|whats up|what is up|wassup|whatsup|how are you|how r u|hows it going)( (there|ice|bro|man|guys|everyone|today))?$/.test(w)) {
@@ -1038,7 +1038,7 @@
   }
 
   function reply(q) {
-    var qk = !/^\//.test(q) ? quick(q) : null;
+    var qk = !/^\//.test(q) ? quickReply(q) : null;
     if (qk) return Promise.resolve(qk);
     // 1) live data / signals → channels (always local, instant)
     // (with the AI server on, live questions go to it, because it can fetch real prices; /commands always go to it)

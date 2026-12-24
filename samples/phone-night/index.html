@@ -51,6 +51,25 @@
 .bgrid a{display:block;border-radius:16px;overflow:hidden;box-shadow:0 6px 20px rgba(0,0,0,.4),0 0 0 1px #ffffff1a}
 .bgrid img{width:100%;aspect-ratio:5/3;object-fit:cover;display:block}
 .mag{display:inline-block;will-change:transform}
+.trail{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.shoot{position:absolute;left:0;top:0;width:150px;height:2px;border-radius:2px;background:linear-gradient(90deg,transparent,rgba(190,200,255,.9),#fff);box-shadow:0 0 12px #9fb4ff;pointer-events:none;opacity:0;transform-origin:100% 50%}
+.scan{position:absolute;left:0;right:0;height:30%;background:linear-gradient(180deg,transparent,rgba(94,231,255,.08) 70%,rgba(94,231,255,.4) 98%,transparent);pointer-events:none}
+nav a.mag,.endcta a,.cta a.p{position:relative;overflow:hidden}
+nav a.mag::after,.endcta a.p::after,.cta a.p::after{content:"";position:absolute;top:0;bottom:0;width:40%;left:-60%;background:linear-gradient(100deg,transparent,rgba(255,255,255,.7),transparent);animation:shine 3.2s ease-in-out infinite}
+@keyframes shine{0%,55%{transform:translateX(0)}100%{transform:translateX(420%)}}
+.endcta{display:flex;justify-content:center;flex-wrap:wrap;gap:10px;margin-top:16px;pointer-events:auto}
+.endcta a{padding:13px 20px;border-radius:999px;font-weight:700;text-decoration:none;font-size:14px}
+.endcta .p{background:linear-gradient(90deg,#8f7dff,#5ee7ff);color:#04050c;box-shadow:0 0 26px rgba(143,125,255,.65)}
+.endcta .s{border:1px solid #ffffff40;color:#fff;background:#ffffff0d}
+.stats{display:grid;grid-template-columns:repeat(2,1fr);gap:12px;margin-top:28px}
+@media(min-width:700px){.stats{grid-template-columns:repeat(4,1fr)}}
+.stat{padding:18px 12px;border-radius:18px;background:var(--card);border:1px solid var(--line);text-align:center}
+.stat b{display:block;font:400 46px/1 "Instrument Serif",Georgia,serif;color:#b3a6ff;text-shadow:0 0 18px rgba(143,125,255,.7)}
+.stat span{font-size:13px;color:var(--dim)}
+.mq{overflow:hidden;margin-top:16px;-webkit-mask-image:linear-gradient(90deg,transparent,#000 8%,#000 92%,transparent);mask-image:linear-gradient(90deg,transparent,#000 8%,#000 92%,transparent)}
+.mq .tr{display:flex;gap:12px;width:max-content;will-change:transform}
+.mq a{flex:none;display:block;border-radius:12px;overflow:hidden;box-shadow:0 0 0 1px #ffffff1a}
+.mq img{height:64px;width:107px;object-fit:cover;display:block}
 .halo{position:absolute;left:50%;top:47%;width:120vmin;height:120vmin;margin:-60vmin 0 0 -60vmin;border-radius:50%;background:radial-gradient(circle,rgba(143,125,255,.38),rgba(94,231,255,.12) 35%,transparent 62%);pointer-events:none;will-change:transform,opacity}
 .floor{position:absolute;left:-50%;right:-50%;top:58%;height:80%;background:repeating-linear-gradient(90deg,rgba(143,125,255,.28) 0 1px,transparent 1px 46px),repeating-linear-gradient(0deg,rgba(94,231,255,.22) 0 1px,transparent 1px 46px);transform:perspective(500px) rotateX(74deg);transform-origin:50% 0;-webkit-mask-image:radial-gradient(ellipse 50% 60% at 50% 0%,#000 20%,transparent 75%);mask-image:radial-gradient(ellipse 50% 60% at 50% 0%,#000 20%,transparent 75%);pointer-events:none;opacity:.8}
 .refl{position:absolute;left:50%;top:69%;width:70vmin;height:9vmin;margin-left:-35vmin;border-radius:50%;background:radial-gradient(ellipse,rgba(143,125,255,.6),rgba(94,231,255,.15) 45%,transparent 70%);filter:blur(6px);pointer-events:none}
@@ -63,7 +82,7 @@
 <section class="stage" id="stage" aria-label="Pocket gold">
   <div class="view" id="view">
     <canvas class="bg" id="bg" aria-hidden="true"></canvas>
-    <div class="halo" id="halo"></div><div class="floor" id="floor"></div><div class="refl" id="refl"></div><div class="pulse" id="pulse"></div>
+    <div class="halo" id="halo"></div><div class="floor" id="floor"></div><div class="refl" id="refl"></div><canvas class="trail" id="trail" aria-hidden="true"></canvas><div class="pulse" id="pulse"></div>
     <div class="scene" id="scene"></div>
     <svg id="lines" aria-hidden="true"></svg>
     <div class="hl top" id="h-a"><h1 class="serif">Pocket <i>gold.</i></h1><p>Lessons, gold updates and answers from Ice. Free, on your phone.</p></div>
@@ -74,7 +93,7 @@
     <div class="call l2" id="c3"><b>Real gold prices</b>Learn on real charts, not made-up ones.</div>
     <div class="hl top" id="h-d" style="opacity:0"><h2 class="serif">Ready? Pick a <i>trusted broker.</i></h2><p>Practise on a demo account first.</p></div>
     <div id="bk"><b id="bkn">Exness</b><span>Tap the card to open an account</span></div>
-    <div class="hl bot" id="h-c"><h2 class="serif">Start learning <i>today.</i></h2><p>Free on Telegram and WhatsApp.</p></div>
+    <div class="hl bot" id="h-c"><h2 class="serif">Start learning <i>today.</i></h2><p>Free on Telegram and WhatsApp.</p><div class="endcta"><a class="p" href="https://t.me/iceupdate100" target="_blank" rel="noopener">Join on Telegram</a><a class="s" href="https://whatsapp.com/channel/0029VbE7s6hDuMRfollXDG0P" target="_blank" rel="noopener">WhatsApp</a></div></div>
     <div class="flash" id="flash"></div>
     <div class="hint" id="hint">Scroll</div>
     <div class="prog"><i id="prog"></i></div>
@@ -84,6 +103,7 @@
 <section class="band" style="padding-top:0">
   <h2 class="serif">Trusted <i style="color:#b3a6ff;text-shadow:0 0 18px rgba(143,125,255,.8)">brokers</i></h2>
   <p>Tap a logo to open the broker. Start on a demo account, and only trade money you can afford to lose.</p>
+  <div class="mq" id="mq1"></div><div class="mq" id="mq2"></div>
   <div class="bgrid" id="bgrid"></div>
 </section>
 <div id="bear" aria-hidden="true"><canvas id="bearc"></canvas><div id="bub"></div></div>
@@ -165,7 +185,7 @@
             <div class="mini" id="mini">${BROKERS.map(b => `<img src="${img(b[1])}" alt="">`).join("")}</div>
           </div>
         </div>
-        <div class="glare" id="glare"></div><div class="glow" id="glow"></div></div>`, `border-radius:${r}px;background:#05060c;box-shadow:0 0 0 1.5px rgba(160,145,255,.55),0 0 34px rgba(143,125,255,.45),0 30px 60px rgba(0,0,0,.55)`);
+        <div class="scan" id="scan"></div><div class="glare" id="glare"></div><div class="glow" id="glow"></div></div>`, `border-radius:${r}px;background:#05060c;box-shadow:0 0 0 1.5px rgba(160,145,255,.55),0 0 34px rgba(143,125,255,.45),0 30px 60px rgba(0,0,0,.55)`);
     html += L(10 * k, 102 * k, PW - 20 * k, 118 * k, `<canvas id="cv" style="width:100%;height:100%;display:block"></canvas>`);
     html += L(12 * k, 232 * k, PW - 24 * k, 50 * k, `<div class="cardx" style="height:100%;font-size:${10 * k}px"><span class="ic" style="background:#6a4cff">▶</span><div style="flex:1">Lesson 12<small>Support and resistance</small><div class="bar2"><i></i></div></div></div>`);
     html += L(12 * k, 290 * k, PW - 24 * k, 50 * k, `<div class="cardx" style="height:100%;font-size:${10 * k}px"><span class="ic" style="background:#17132a">❄</span><div>Ask Ice<small>"Why did gold go up today?"</small></div></div>`);
@@ -197,7 +217,7 @@
       const el = document.createElement("div"); el.className = "oc";
       el.innerHTML = `<div class="f" style="width:2px;height:${h + 14 * k}px;left:-1px;top:${-(h + 14 * k) / 2}px;background:${shade(col, .8)}"></div>` +
         box(w, h, w, { front: [`background:${col}`], back: [`background:${shade(col, .6)}`], right: [`background:${shade(col, .75)}`], left: [`background:${shade(col, .75)}`], top: [`background:${shade(col, 1.15)}`], bottom: [`background:${shade(col, .5)}`] });
-      scene.appendChild(el); orbit.push({ el, i, sp: .7 + (i % 3) * .15, yo: ((i * 37) % 60 - 30) * k });
+      scene.appendChild(el); orbit.push({ el, i, col, tr: [], sp: .7 + (i % 3) * .15, yo: ((i * 37) % 60 - 30) * k });
     }
     const pu = $("pulse"); pu.style.cssText += `;width:${PW}px;height:${PH}px;margin:${-PH / 2}px 0 0 ${-PW / 2}px;border-radius:${r}px`;
     chart(1);
@@ -237,17 +257,18 @@
     const c = $("bearc"), g = c.getContext("2d"), dpr = Math.min(2, devicePixelRatio || 1);
     c.width = 96 * dpr; c.height = 136 * dpr;
     if (!window.BD) return { frame() {}, set() {}, poke() {} };
-    const atl = BD.atlas.map((n, i) => { if (i > 1) return { ok: false }; const a = { img: new Image(), ok: false }; a.img.onload = () => a.ok = true; a.img.src = BEAR + n; return a; });
+    const atl = BD.atlas.map((n, i) => { if (i > 1 && i !== 5) return { ok: false }; const a = { img: new Image(), ok: false }; a.img.onload = () => a.ok = true; a.img.src = BEAR + n; return a; });
     const count = n => { let i = 0; while (BD.f[n + i]) i++; return i; };
-    const N = { idle: count("idle"), happy: count("happy"), hello: count("hello") };
-    let mode = "hello", f = 0, acc = 0, want = "idle", shownSay = null;
+    const N = { idle: count("idle"), happy: count("happy"), hello: count("hello"), rw: count("rw") };
+    let mode = still || !N.rw ? "hello" : "rw", f = 0, acc = 0, want = "idle", shownSay = null;
+    if (mode === "rw") gsap.fromTo("#bear", { x: -130 }, { x: 0, duration: 2.2, ease: "none", delay: .3, onComplete: () => { mode = "hello"; f = 0; } });
     function frame(dt) {
       acc += dt; const fps = mode === "idle" ? 10 : 12;
-      while (acc > 1 / fps) { acc -= 1 / fps; if (++f >= N[mode]) { f = 0; mode = want; } }
+      while (acc > 1 / fps) { acc -= 1 / fps; if (++f >= N[mode]) { f = 0; if (mode !== "rw") mode = want; } }
       const d = BD.f[mode + f] || BD.f.idle0, a = atl[d[0]];
       g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, c.width, c.height);
       if (!a || !a.ok) return;
-      const kq = c.height * .92 / 160; g.translate(c.width / 2, c.height - 2 * dpr);
+      const kq = c.height * .92 / 160 / (d[0] === 5 ? (BD.rwq || 1) : 1); g.translate(c.width / 2, c.height - 2 * dpr);
       g.drawImage(a.img, d[1], d[2], d[3], d[4], -d[5] * kq, -d[6] * kq, d[3] * kq, d[4] * kq);
     }
     function set(m, text) {
@@ -303,7 +324,7 @@
     return { id, chars, on: false };
   });
   const playHead = h => h.chars.length && gsap.fromTo(h.chars, { yPercent: 70, opacity: 0, rotateX: -60 }, { yPercent: 0, opacity: 1, rotateX: 0, duration: .7, stagger: .022, ease: "power3.out", overwrite: true });
-  const mags = [...document.querySelectorAll(".mag,.cta a")]; mags.forEach(m => m.classList.add("mag"));
+  const mags = [...document.querySelectorAll(".mag,.cta a,.endcta a")]; mags.forEach(m => m.classList.add("mag"));
   if (!still) addEventListener("pointermove", e => mags.forEach(m => {
     const r = m.getBoundingClientRect(), dx = e.clientX - (r.left + r.width / 2), dy = e.clientY - (r.top + r.height / 2), on = Math.hypot(dx, dy) < 100;
     gsap.to(m, { x: on ? dx * .3 : 0, y: on ? dy * .3 : 0, duration: .5, ease: "power3.out" });
@@ -328,9 +349,71 @@
       let words = []; try { words = new SplitText(p, { type: "words" }).words; } catch (e) {}
       if (words.length) gsap.fromTo(words, { opacity: .15 }, { opacity: 1, stagger: .05, ease: "none", scrollTrigger: { trigger: p, start: "top 90%", end: "bottom 55%", scrub: true } });
     });
-    const items = gsap.utils.toArray(".item,.step,.bgrid a,.cta a");
+    const items = gsap.utils.toArray(".item,.step,.stat,.bgrid a,.cta a");
     gsap.set(items, { opacity: 0, y: 60, rotateX: -35, transformPerspective: 700 });
     ScrollTrigger.batch(items, { start: "top 92%", onEnter: els => gsap.to(els, { opacity: 1, y: 0, rotateX: 0, stagger: .09, duration: .9, ease: "back.out(1.6)" }) });
+  }
+
+  /* ---------- text that decodes itself (React Bits "Decrypted Text", ported) ---------- */
+  const GL = "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789#$%&@";
+  function scramble(el, text, dur = .6) {
+    if (still) { el.textContent = text; return; }
+    const st = performance.now(); cancelAnimationFrame(el._sr);
+    const step = () => {
+      const q = Math.min(1, (performance.now() - st) / (dur * 1000)), n = Math.floor(q * text.length);
+      let o = text.slice(0, n); for (let i = n; i < text.length; i++) o += text[i] === " " ? " " : GL[Math.random() * GL.length | 0];
+      el.textContent = o; if (q < 1) el._sr = requestAnimationFrame(step);
+    };
+    step();
+  }
+  const calls = ["c1", "c2", "c3"].map(id => { const b = $(id).querySelector("b"); return { id, b, text: b.textContent, on: false }; });
+
+  /* ---------- tilt your phone: the 3D phone follows it (Android) ---------- */
+  addEventListener("deviceorientation", e => { if (e.gamma == null || still) return; ptr.tx = clamp(e.gamma / 40, -.5, .5); ptr.ty = clamp((e.beta - 50) / 50, -.5, .5); }, { passive: true });
+
+  /* ---------- numbers that count up ---------- */
+  const firstP = $("band").querySelector("p");
+  if (firstP) firstP.insertAdjacentHTML("afterend", `<div class="stats">${[[8, "", "trusted brokers"], [15, "", "candle patterns"], [3, "", "free PDF guides"], [0, "$", "to join"]].map(([n, pre, l]) =>
+    `<div class="stat"><b data-n="${n}" data-pre="${pre}">${pre}${n}</b><span>${l}</span></div>`).join("")}</div>`);
+  if (!still && window.ScrollTrigger) document.querySelectorAll(".stat b").forEach(b => {
+    const n = +b.dataset.n, pre = b.dataset.pre, o = { v: n === 0 ? 100 : 0 };
+    b.textContent = pre + o.v;
+    ScrollTrigger.create({ trigger: b, start: "top 90%", once: true, onEnter: () => gsap.to(o, { v: n, duration: 1.8, ease: "power2.out", onUpdate: () => b.textContent = pre + Math.round(o.v) }) });
+  });
+
+  /* ---------- broker logos sliding by, faster when you scroll fast (React Bits "Scroll Velocity", ported) ---------- */
+  const mqRow = list => `<div class="tr">${list.concat(list).map(([n, s, u]) => `<a href="${u}" target="_blank" rel="noopener sponsored" aria-label="${n}"><img src="${img(s)}" alt="${n}" loading="lazy"></a>`).join("")}</div>`;
+  $("mq1").innerHTML = mqRow(BROKERS); $("mq2").innerHTML = mqRow([...BROKERS].reverse());
+  const tr1 = $("mq1").firstChild, tr2 = $("mq2").firstChild; let mx1 = 0, mx2 = null;
+
+  /* ---------- comet trails behind the circling candles ---------- */
+  const tc = $("trail"), tg = tc.getContext("2d");
+  const sizeTc = () => { const d = Math.min(2, devicePixelRatio || 1); tc.width = innerWidth * d; tc.height = innerHeight * d; tg.setTransform(d, 0, 0, d, 0, 0); };
+  sizeTc(); addEventListener("resize", sizeTc);
+  function trails(on) {
+    tg.clearRect(0, 0, innerWidth, innerHeight); if (still) return;
+    tg.globalCompositeOperation = "lighter"; tg.lineCap = "round";
+    orbit.forEach(o => {
+      if (on > .01) { const r = o.el.getBoundingClientRect(); o.tr.push([r.left + r.width / 2, r.top + r.height / 2]); if (o.tr.length > 16) o.tr.shift(); }
+      else if (o.tr.length) o.tr.shift();
+      for (let i = 1; i < o.tr.length; i++) {
+        const q = i / o.tr.length; tg.strokeStyle = o.col; tg.globalAlpha = q * .5 * Math.max(on, .3); tg.lineWidth = 1 + q * 4;
+        tg.beginPath(); tg.moveTo(o.tr[i - 1][0], o.tr[i - 1][1]); tg.lineTo(o.tr[i][0], o.tr[i][1]); tg.stroke();
+      }
+    });
+    tg.globalAlpha = 1; tg.globalCompositeOperation = "source-over";
+  }
+
+  /* ---------- shooting stars ---------- */
+  let nextShoot = 1.5;
+  function shoot(t, p) {
+    if (still || t < nextShoot || p >= 1) return;
+    nextShoot = t + 2 + Math.random() * 3.5;
+    const s = document.createElement("div"); s.className = "shoot"; $("view").insertBefore(s, $("scene"));
+    const y = Math.random() * innerHeight * .35, ang = 14 + Math.random() * 16, dx = innerWidth + 320;
+    gsap.timeline({ onComplete: () => s.remove() })
+      .fromTo(s, { x: -170, y, rotation: ang, opacity: 0 }, { x: dx - 170, y: y + Math.tan(ang * Math.PI / 180) * dx, duration: 1.1, ease: "power1.in" })
+      .to(s, { opacity: 1, duration: .15 }, 0).to(s, { opacity: 0, duration: .3 }, .8);
   }
 
   /* ---------- the story, driven by scroll ---------- */
@@ -359,8 +442,8 @@
     ry = lerp(ry, 0, Math.max(iso, bro, end, nf)); ry += ptr.x * 24 * (1 - bro);
     let rx = lerp(8, 54, iso) - ptr.y * 10 + vel; rx = lerp(rx, 4, Math.max(bro, nf));
     const rz = lerp(0, -32, iso);
-    const sc = lerp(1, .9, iso) * lerp(1, .6, bro) * lerp(1, .82, nf) * lerp(1, 1.12, end);
-    ph.style.transform = `translate3d(0,${float + iso * 10 - bro * vh * .05 + nf * vh * .1 + (1 - rise) * vh * .7}px,0) rotateX(${rx}deg) rotateZ(${rz}deg) rotateY(${ry}deg) scale(${sc})`;
+    const sc = lerp(1, .9, iso) * lerp(1, .6, bro) * lerp(1, .82, nf) * lerp(1, .86, end);
+    ph.style.transform = `translate3d(0,${float + iso * 10 - bro * vh * .05 + nf * vh * .1 - end * vh * .08 + (1 - rise) * vh * .7}px,0) rotateX(${rx}deg) rotateZ(${rz}deg) rotateY(${ry}deg) scale(${sc})`;
     const sw = ((ry % 360) + 360) % 360 / 360;
     $("glare").style.background = `linear-gradient(115deg,transparent ${sw * 140 - 30}%,rgba(255,255,255,.2) ${sw * 140 - 20}%,transparent ${sw * 140 - 8}%)`;
 
@@ -423,8 +506,8 @@
     const bkV = win(p, .72, .86, .02);
     $("bk").style.opacity = bkV;
     if (bkV > 0 && best !== front) {
-      front = best; $("bkn").textContent = cards[best].n;
-      if (!still) gsap.fromTo("#bkn", { y: 14, opacity: 0 }, { y: 0, opacity: 1, duration: .45, ease: "power3.out", overwrite: true });
+      front = best; scramble($("bkn"), cards[best].n, .45);
+      if (!still) gsap.fromTo("#bkn", { y: 10, opacity: .3 }, { y: 0, opacity: 1, duration: .45, ease: "power3.out", overwrite: true });
     }
 
     // the end: a burst of candles and coins
@@ -437,6 +520,7 @@
     show("c1", win(p, .4, .54)); show("c2", win(p, .42, .54)); show("c3", win(p, .44, .55));
     show("h-d", win(p, .64, .88), -16);
     show("h-c", ease(seg(p, .93, .97)));
+    $("h-c").querySelector(".endcta").style.pointerEvents = p > .95 ? "auto" : "none";
     heads.forEach(h => { const o = +$(h.id).style.opacity; if (o > .05 && !h.on) { h.on = true; playHead(h); } else if (o < .01) h.on = false; });
 
     // lines from labels to what they talk about
@@ -452,7 +536,7 @@
     // the bear reacts to each chapter
     const inBand = stage.getBoundingClientRect().bottom < vh * .6;
     if (inBand) bear.set("idle", "");
-    else if (p < .04) bear.set("idle", ent > .5 ? "Hi, I'm Ice! Scroll down" : "");
+    else if (p < .04) bear.set("idle", still || t - t0 > 2.7 ? "Hi, I'm Ice! Scroll down" : "");
     else if (nf > .3) bear.set("happy", "Lessons come to your phone");
     else if (iso > .3) bear.set("idle", "Real prices, real lessons");
     else if (bro > .3) bear.set("happy", "Practise on demo first!");
@@ -460,6 +544,16 @@
     else bear.set("idle", "");
     bear.frame(dt);
     drawSparks();
+    trails(ov);
+    shoot(t, p);
+    $("scan").style.top = (((t * .35) % 1.3) - .3) * 100 + "%";
+    calls.forEach(c => { const o = +$(c.id).style.opacity; if (o > .05 && !c.on) { c.on = true; scramble(c.b, c.text, .7); } else if (o < .01) c.on = false; });
+    if (tr1) {
+      const w = tr1.scrollWidth / 2, sp = (.5 + Math.abs(vel) * .5) * dt * 60;
+      if (mx2 === null) mx2 = -w;
+      mx1 -= sp; if (mx1 < -w) mx1 += w; mx2 += sp; if (mx2 > 0) mx2 -= w;
+      tr1.style.transform = `translateX(${mx1}px) skewX(${-vel * .8}deg)`; tr2.style.transform = `translateX(${mx2}px) skewX(${-vel * .8}deg)`;
+    }
 
     $("hint").style.opacity = p < .02 && ent > .9 ? 1 : 0; $("prog").style.width = (p * 100).toFixed(1) + "%";
     draw(t, Math.max(open, bro, nf * .6));

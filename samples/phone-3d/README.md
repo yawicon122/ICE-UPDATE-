@@ -1,5 +1,16 @@
 # Pocket gold (3D)
 
+Calm edition (24 Dec 2026). After Ice said the first 3D version made him dizzy, was too bright and was not smooth:
+- No camera shake or drift, no tilt from scroll speed, no warp streaks, no moving floor grid, no colour fringes.
+- The scroll story is eased, and the spin pauses on the back of the phone.
+- About a third of the glow, and a darker studio.
+- Resolution adapts to the phone. Shaders and textures are prepared before scrolling, and the page avoids per-frame layout work.
+- New details:
+  - A Dynamic Island that opens with the live replay price.
+  - A status bar, antenna bands, the port and speaker, and a polished metal logo.
+  - A soft light beam with floating dust that your finger pushes away.
+  - Real 3D gold coins that fall and settle at the end.
+
 The real-3D version of the phone sample. It is rendered with WebGL (three.js r188), using:
 - a titanium body with rounded edges
 - glass and lenses that reflect a purple and cyan studio

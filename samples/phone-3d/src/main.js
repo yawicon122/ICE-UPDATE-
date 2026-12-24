@@ -1,14 +1,14 @@
-/* Ice Update · Pocket gold, real 3D.
-   One WebGL scene (three.js) for the phone, hologram, cards and floor; the page's text, bear and buttons stay as normal HTML on top.
+/* Ice Update · Pocket gold, real 3D (calm edition).
+   One WebGL scene (three.js) for the phone, hologram, cards, coins, light and floor; the page's text, bear and buttons stay as HTML on top.
    Loaded after gsap, ScrollTrigger, SplitText, Lenis, replays.js, bear-data.js and common.js (window.P). */
 import {
-  WebGLRenderer, WebGLRenderTarget, Scene, PerspectiveCamera, OrthographicCamera, Group, Mesh, Points, LineSegments,
-  PlaneGeometry, BoxGeometry, CylinderGeometry, CircleGeometry, SphereGeometry, TorusGeometry, RingGeometry,
+  WebGLRenderer, WebGLRenderTarget, Scene, PerspectiveCamera, OrthographicCamera, Group, Mesh, Points, LineSegments, InstancedMesh, Object3D,
+  PlaneGeometry, BoxGeometry, CylinderGeometry, CircleGeometry, SphereGeometry, TorusGeometry, ConeGeometry,
   ShapeGeometry, ExtrudeGeometry, EdgesGeometry, BufferGeometry, Float32BufferAttribute, Shape,
   MeshBasicMaterial, MeshStandardMaterial, MeshPhysicalMaterial, ShaderMaterial, LineBasicMaterial,
   CanvasTexture, Texture, Color, Vector2, Vector3, Matrix4, Raycaster, PMREMGenerator,
   AmbientLight, DirectionalLight, PointLight,
-  HalfFloatType, SRGBColorSpace, NeutralToneMapping, AdditiveBlending, DoubleSide, BackSide, LinearFilter
+  HalfFloatType, SRGBColorSpace, NeutralToneMapping, AdditiveBlending, DoubleSide, BackSide, LinearFilter, DynamicDrawUsage
 } from "three";
 import { EffectComposer } from "three/addons/postprocessing/EffectComposer.js";
 import { RenderPass } from "three/addons/postprocessing/RenderPass.js";
@@ -19,8 +19,9 @@ import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.j
 
 (() => {
   const P = window.P; if (!P) return;
-  const { ease, lerp, seg, back, clamp, $, show, win, ptr, still } = P;
+  const { ease, lerp, seg, clamp, $, win, ptr, still } = P;
   const DEG = Math.PI / 180;
+  const backS = (x, c = 1.2) => { x = clamp(x, 0, 1); return 1 + (c + 1) * (x - 1) ** 3 + c * (x - 1) ** 2; };
 
   /* ---------- WebGL 2, or the lighter page ---------- */
   const glCanvas = $("gl");
@@ -42,7 +43,7 @@ import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.j
   ];
   const NOTES = [
     ["#6a4cff", "play", "New lesson is live", "Support and resistance, in 60 seconds", "now"],
-    ["#f0a91a", "diamond", "Gold update", "What moved gold today, in plain words", "2m"],
+    ["#d9971a", "diamond", "Gold update", "What moved gold today, in plain words", "2m"],
     ["#2a2550", "snow", "Ask Ice answered you", "\u201CWhy did gold go up today?\u201D", "5m"]
   ];
   const img = s => `${LOGOS}${s}.jpg`;
@@ -60,62 +61,67 @@ import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.j
   const HDAY = days.length ? days.slice().sort((a, b) => rangeOf(b) - rangeOf(a))[0] : null;
   let di = 0, bi = 6, grow = 1, shown = null, gt0 = 0;
 
+  /* ---------- cached elements, and style writes only when something changed ---------- */
+  const elc = {}, $$ = id => elc[id] || (elc[id] = $(id));
+  const shownV = {};
+  function sh(id, v, dy = 16) {
+    v = Math.round(clamp(v, 0, 1) * 400) / 400; if (shownV[id] === v) return; shownV[id] = v;
+    const e = $$(id); e.style.opacity = v; e.style.transform = v >= 1 ? "none" : `translateY(${(1 - v) * dy}px)`;
+  }
+  const setOp = (id, v) => { v = Math.round(clamp(v, 0, 1) * 400) / 400; if (shownV[id] === v) return; shownV[id] = v; $$(id).style.opacity = v; };
+
   /* ---------- renderer, camera, post effects ---------- */
   const stage = $("stage"), view = $("view"), chapNav = $("chap");
-  let W = view.clientWidth || innerWidth, H = view.clientHeight || innerHeight, DPR = Math.min(devicePixelRatio || 1, 1.75), lite = false;
-  let k = 1, PW = 172, PH = 356, D = 15, BS = 3.5, RAD = 30, FY = -300, RR = 140, CW = 116, CHt = 70, NW = 330, HMAX = 195;
+  let W = view.clientWidth || innerWidth, H = view.clientHeight || innerHeight;
+  const DPRMAX = Math.min(devicePixelRatio || 1, 2);
+  let dprCur = Math.min(DPRMAX, 1.5), lite = false;
+  let k = 1, PW = 172, PH = 356, D = 15, BS = 3.5, RAD = 30, FY = -300, RR = 140, CW = 116, CHt = 70, NW = 330, HMAX = 190, zS = 7.5;
   const FOV = 40, camZ = () => H / (2 * Math.tan(FOV / 2 * DEG));
-  renderer.setPixelRatio(DPR); renderer.setSize(W, H, false);
-  renderer.toneMapping = NeutralToneMapping; renderer.toneMappingExposure = 1;
-  const composer = new EffectComposer(renderer, new WebGLRenderTarget(W * DPR, H * DPR, { type: HalfFloatType, samples: 4 }));
-  composer.setPixelRatio(DPR); composer.setSize(W, H);
+  renderer.setPixelRatio(dprCur); renderer.setSize(W, H, false);
+  renderer.toneMapping = NeutralToneMapping; renderer.toneMappingExposure = still ? .95 : .1;
+  const composer = new EffectComposer(renderer, new WebGLRenderTarget(W * dprCur, H * dprCur, { type: HalfFloatType, samples: 2 }));
+  composer.setPixelRatio(dprCur); composer.setSize(W, H);
   const camera = new PerspectiveCamera(FOV, W / H, 5, 20000); camera.position.set(0, 0, camZ());
   const scene = new Scene();
 
-  // night sky (the same light beams, stars and tap ripple as before), drawn first
+  // a calm night studio behind everything: dark, a faint aurora haze, a few faint stars, a ripple where you tap
   const bgScene = new Scene(), bgCam = new OrthographicCamera(-1, 1, 1, -1, 0, 1);
-  const bgU = { uV: { value: new Vector2(W * DPR, H * DPR) }, uT: { value: 0 }, uA: { value: 0 }, uS: { value: 0 }, uK: { value: new Vector3(0, 0, 9) } };
+  const bgU = { uV: { value: new Vector2(W * dprCur, H * dprCur) }, uT: { value: 0 }, uA: { value: 0 }, uK: { value: new Vector3(0, 0, 9) } };
   bgScene.add(new Mesh(new PlaneGeometry(2, 2), new ShaderMaterial({ uniforms: bgU, depthTest: false, depthWrite: false,
     vertexShader: "void main(){gl_Position=vec4(position.xy,0.,1.);}",
-    fragmentShader: `uniform vec2 uV;uniform float uT;uniform float uA;uniform float uS;uniform vec3 uK;
+    fragmentShader: `uniform vec2 uV;uniform float uT;uniform float uA;uniform vec3 uK;
     void main(){vec2 uv=gl_FragCoord.xy/uV;float a=uV.x/uV.y;vec2 p=uv*vec2(a,1.);
-      vec3 col=mix(vec3(.008,.01,.028),vec3(.03,.028,.075),uv.y);
-      for(int i=0;i<3;i++){float fi=float(i);
-        float x=a*(.2+.3*fi)+sin(uT*.18+fi*2.1)*.14*a+uS*.004*(fi-1.);
-        float d=p.x-x-(p.y-.6)*(.5-.45*fi);
-        float beam=exp(-d*d*(26.+fi*12.))*smoothstep(.05,1.,uv.y);
-        vec3 c=fi<.5?vec3(.5,.35,1.):fi<1.5?vec3(.15,.8,1.):vec3(.95,.35,.85);
-        col+=c*beam*(.22+.08*sin(uT*.7+fi*1.7)+abs(uS)*.012);}
-      vec2 c=p-vec2(a*.5,.53);col+=vec3(.42,.32,1.)*exp(-dot(c,c)*5.)*(.12+uA*.4);
-      vec2 g=floor(gl_FragCoord.xy/2.5);float h=fract(sin(dot(g,vec2(12.9898,78.233)))*43758.5453);
-      col+=vec3(.8,.85,1.)*step(.9982,h)*(.45+.55*sin(uT*1.6+h*80.))*smoothstep(.2,.8,uv.y);
-      if(uK.z<1.5){vec2 tp=vec2(uK.x*a,uK.y);float dr=length(p-tp);float r=uK.z*.75;
-        col+=vec3(.35,.85,1.)*exp(-pow((dr-r)*30.,2.))*(1.-uK.z/1.5)*.7;
-        col+=vec3(.5,.4,1.)*exp(-dr*dr*40.)*max(0.,.4-uK.z)*.8;}
+      vec3 col=mix(vec3(.006,.007,.016),vec3(.022,.021,.048),smoothstep(.15,1.,uv.y));
+      float hz=0.;
+      for(int i=0;i<2;i++){float fi=float(i);float x=a*(.3+.4*fi)+sin(uT*.05+fi*2.)*.12*a;float d=p.x-x-(p.y-.7)*(.35-.5*fi);
+        hz+=exp(-d*d*9.)*smoothstep(.3,1.,uv.y)*(.6+.4*sin(uT*.12+fi*1.7));}
+      col+=mix(vec3(.28,.22,.62),vec3(.12,.46,.62),.5+.5*sin(uT*.04))*hz*.075;
+      vec2 c=p-vec2(a*.5,.57);col+=vec3(.32,.28,.62)*exp(-dot(c,c)*4.)*(.05+uA*.06);
+      vec2 g=floor(gl_FragCoord.xy/3.);float h=fract(sin(dot(g,vec2(12.9898,78.233)))*43758.5453);
+      col+=vec3(.7,.75,.9)*step(.9993,h)*(.3+.3*sin(uT*.7+h*60.))*smoothstep(.45,.95,uv.y);
+      if(uK.z<1.2){vec2 tp=vec2(uK.x*a,uK.y);float dr=length(p-tp);col+=vec3(.35,.7,.9)*exp(-pow((dr-uK.z*.6)*26.,2.))*(1.-uK.z/1.2)*.22;}
       gl_FragColor=vec4(pow(max(col,0.),vec3(2.2)),1.);}` })));
   const rpMain = new RenderPass(scene, camera); rpMain.clear = false; rpMain.clearDepth = true;
-  const bloom = new UnrealBloomPass(new Vector2(W, H), .8, .55, 1.0);
-  // a camera finish: soft vignette, film grain, and colour fringes at the edges that grow when you scroll fast
-  const finish = new ShaderPass({ uniforms: { tDiffuse: { value: null }, uT: { value: 0 }, uCA: { value: .012 } },
+  const bloom = new UnrealBloomPass(new Vector2(W, H), .34, .4, 1.1);
+  const bloomSize = bloom.setSize.bind(bloom); bloom.setSize = (w, h) => bloomSize(Math.round(w * .6), Math.round(h * .6));
+  const finish = new ShaderPass({ uniforms: { tDiffuse: { value: null }, uT: { value: 0 } },
     vertexShader: "varying vec2 vUv;void main(){vUv=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}",
-    fragmentShader: `uniform sampler2D tDiffuse;uniform float uT;uniform float uCA;varying vec2 vUv;
-    void main(){vec2 d=vUv-.5;float r=dot(d,d);vec2 o=d*r*uCA*4.;
-      vec3 c=vec3(texture2D(tDiffuse,vUv+o).r,texture2D(tDiffuse,vUv).g,texture2D(tDiffuse,vUv-o).b);
-      c*=1.-r*.6;float n=fract(sin(dot(vUv*vec2(1931.1,1723.7)+fract(uT),vec2(12.9898,78.233)))*43758.5453);
-      c+=(n-.5)*.03;gl_FragColor=vec4(c,1.);}` });
+    fragmentShader: `uniform sampler2D tDiffuse;uniform float uT;varying vec2 vUv;
+    void main(){vec3 c=texture2D(tDiffuse,vUv).rgb;vec2 d=vUv-.5;c*=1.-dot(d,d)*.5;
+      float n=fract(sin(dot(vUv*vec2(1931.1,1723.7)+fract(uT*.37),vec2(12.9898,78.233)))*43758.5453);c+=(n-.5)*.012;gl_FragColor=vec4(c,1.);}` });
   composer.addPass(new RenderPass(bgScene, bgCam)); composer.addPass(rpMain); composer.addPass(bloom); composer.addPass(new OutputPass()); composer.addPass(finish);
 
-  /* ---------- studio light: a purple-to-cyan room with soft boxes, so metal and glass have something real to reflect ---------- */
+  /* ---------- a real studio to reflect: soft boxes in a dark room ---------- */
   const pmrem = new PMREMGenerator(renderer), envScene = new Scene();
   envScene.add(new Mesh(new SphereGeometry(100, 48, 24), new ShaderMaterial({ side: BackSide, depthWrite: false,
     vertexShader: "varying vec3 vP;void main(){vP=normalize(position);gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}",
-    fragmentShader: "varying vec3 vP;void main(){float y=vP.y;vec3 top=vec3(.32,.24,1.),hor=vec3(.12,.75,1.),bot=vec3(.015,.015,.04);vec3 c=y>0.?mix(hor,top,smoothstep(0.,.7,y)):mix(hor*.5,bot,smoothstep(0.,-.35,y));c*=.55;c+=vec3(1.)*pow(max(0.,1.-abs(y-.05)*8.),6.)*.5;gl_FragColor=vec4(c,1.);}" })));
+    fragmentShader: "varying vec3 vP;void main(){float y=vP.y;vec3 top=vec3(.2,.19,.3),hor=vec3(.13,.15,.22),bot=vec3(.015,.015,.025);vec3 c=y>0.?mix(hor,top,smoothstep(0.,.7,y)):mix(hor*.5,bot,smoothstep(0.,-.35,y));gl_FragColor=vec4(c*.6,1.);}" })));
   const softbox = (w, h, x, y, z, col, s) => { const m = new Mesh(new PlaneGeometry(w, h), new MeshBasicMaterial({ color: new Color(col).multiplyScalar(s), side: DoubleSide })); m.position.set(x, y, z); m.lookAt(0, 0, 0); envScene.add(m); };
-  softbox(70, 16, 0, 75, 25, 0xffffff, 5); softbox(16, 70, -85, 5, 25, 0xb3a6ff, 3.5); softbox(16, 70, 85, 5, 10, 0x5ee7ff, 3.5); softbox(50, 30, 10, 30, -85, 0xffffff, 1.6);
-  scene.environment = pmrem.fromScene(envScene, .015, .1, 1000).texture;
-  scene.add(new AmbientLight(0x8890b0, .25));
-  const key = new DirectionalLight(0xffffff, 1.3); key.position.set(-300, 600, 800); scene.add(key);
-  const rimA = new PointLight(0x8f7dff, 2.4, 0, 0), rimB = new PointLight(0x5ee7ff, 2.4, 0, 0); scene.add(rimA, rimB);
+  softbox(80, 18, 0, 78, 20, 0xffffff, 4); softbox(14, 80, 88, 5, 15, 0xd6ecff, 2.2); softbox(14, 80, -88, 5, 25, 0xe6e0ff, 1.6); softbox(60, 30, 10, 25, -88, 0xffffff, .8);
+  scene.environment = pmrem.fromScene(envScene, .02, .1, 1000).texture;
+  scene.add(new AmbientLight(0x9098b8, .18));
+  const key = new DirectionalLight(0xffffff, 1.1); key.position.set(-300, 600, 800); scene.add(key);
+  const rimA = new PointLight(0xb8a8ff, 1.1, 0, 0), rimB = new PointLight(0xa8ecff, 1.1, 0, 0); scene.add(rimA, rimB);
 
   /* ---------- drawing helpers for the screen, cards and glows ---------- */
   const ANI = Math.min(8, renderer.capabilities.getMaxAnisotropy());
@@ -135,7 +141,7 @@ import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.j
     stops.forEach(([o, col]) => gr.addColorStop(o, col)); g.fillStyle = gr; g.fillRect(0, 0, size, size); return ctex(c, false);
   }
   const glowTex = radialTex([[0, "rgba(255,255,255,1)"], [.25, "rgba(255,255,255,.45)"], [.6, "rgba(255,255,255,.1)"], [1, "rgba(255,255,255,0)"]]);
-  const shadowTex = radialTex([[0, "rgba(0,0,0,.85)"], [.5, "rgba(0,0,0,.35)"], [1, "rgba(0,0,0,0)"]]);
+  const shadowTex = radialTex([[0, "rgba(0,0,0,.9)"], [.45, "rgba(0,0,0,.45)"], [1, "rgba(0,0,0,0)"]]);
   function frameTex(w, h, inset, r) {
     const [c, g] = mkC(w, h); g.shadowColor = "#ffffff"; g.shadowBlur = inset * .8; g.strokeStyle = "#ffffff"; g.lineWidth = 3;
     rr(g, inset, inset, w - inset * 2, h - inset * 2, r); g.stroke(); g.stroke(); return ctex(c, false);
@@ -143,55 +149,55 @@ import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.j
   const TX = {
     cardFrame: frameTex(256, 160, 16, 30),
     phoneFrame: frameTex(256, 530, 12, 40),
-    holoFrame: (() => { const [c, g] = mkC(256, 512); g.fillStyle = "rgba(255,255,255,.12)"; rr(g, 4, 4, 248, 504, 20); g.fill(); g.strokeStyle = "#fff"; g.lineWidth = 4; g.stroke(); return ctex(c, false); })(),
+    holoFrame: (() => { const [c, g] = mkC(256, 512); g.fillStyle = "rgba(255,255,255,.08)"; rr(g, 4, 4, 248, 504, 20); g.fill(); g.strokeStyle = "#fff"; g.lineWidth = 3; g.stroke(); return ctex(c, false); })(),
     roundA: (() => { const [c, g] = mkC(256, 154); g.fillStyle = "#000"; g.fillRect(0, 0, 256, 154); g.fillStyle = "#fff"; rr(g, 0, 0, 256, 154, 30); g.fill(); return ctex(c, false); })(),
-    snow: (() => { const [c, g] = mkC(256, 256); g.shadowColor = "#5ee7ff"; g.shadowBlur = 22; snowflake(g, 128, 128, 84, "#ffffff", 13); snowflake(g, 128, 128, 84, "#ffffff", 9); return ctex(c, false); })(),
+    snowMask: (() => { const [c, g] = mkC(256, 256); g.fillStyle = "#000"; g.fillRect(0, 0, 256, 256); snowflake(g, 128, 128, 92, "#ffffff", 15); return ctex(c, false); })(),
     bar: (() => { const [c, g] = mkC(256, 8); const gr = g.createLinearGradient(0, 0, 256, 0); gr.addColorStop(0, "#8f7dff"); gr.addColorStop(1, "#5ee7ff"); g.fillStyle = gr; g.fillRect(0, 0, 256, 8); return ctex(c); })()
   };
 
-  // the phone screen: a still page (header, labels), a price strip that changes, and the brokers page
+  // the phone screen (in screen units: 165 wide): status bar, header, the price strip, the brokers page, and the Dynamic Island
   const SU = 512 / 165;
+  function screenBg(g) {
+    const gr = g.createLinearGradient(0, 0, 512 * .4, 1083);
+    gr.addColorStop(0, "#141a33"); gr.addColorStop(.6, "#0a0d1a"); gr.addColorStop(1, "#121a33");
+    g.fillStyle = gr; g.fillRect(0, 0, 512, 1083);
+    const u = SU; g.fillStyle = "#e9edff"; g.textBaseline = "middle"; g.font = F(600, 10 * u); g.fillText("9:41", 20 * u, 17 * u);
+    for (let i = 0; i < 4; i++) { rr(g, (118 + i * 4) * u, (20 - 2 - i * 1.4) * u, 2.6 * u, (2 + i * 1.4) * u, .6 * u); g.fill(); }
+    g.strokeStyle = "rgba(233,237,255,.7)"; g.lineWidth = .8 * u; rr(g, 138 * u, 13.5 * u, 15 * u, 7 * u, 2 * u); g.stroke();
+    rr(g, 139.4 * u, 14.9 * u, 9.5 * u, 4.2 * u, 1.2 * u); g.fill(); rr(g, 153.6 * u, 15.8 * u, 1.2 * u, 2.4 * u, .5 * u); g.fill();
+  }
   const [scA, gA] = mkC(512, 1083), TXA = ctex(scA);
   function drawScreenA() {
-    const g = gA, u = SU, w = 512, h = 1083, gr = g.createLinearGradient(0, 0, w * .4, h);
-    gr.addColorStop(0, "#151b36"); gr.addColorStop(.6, "#0a0d1a"); gr.addColorStop(1, "#131b36");
-    g.fillStyle = gr; g.fillRect(0, 0, w, h);
-    g.textBaseline = "top"; g.fillStyle = "rgba(233,237,255,.8)"; g.font = F(600, 10 * u); g.fillText("Ice Update", 16 * u, 13 * u);
-    snowflake(g, w - 18 * u, 18 * u, 5 * u, "rgba(233,237,255,.8)", 1.2 * u);
-    g.fillStyle = "rgba(233,237,255,.7)"; g.fillText("Gold \u00B7 XAUUSD", 16 * u, 36 * u);
-    const d = days[di]; g.textBaseline = "bottom"; g.font = F(600, 8 * u); g.fillStyle = "rgba(233,237,255,.55)";
-    if (d) g.fillText("Replay of real gold \u00B7 " + P.dateOf(d.t), 16 * u, h - 10 * u);
+    const g = gA, u = SU; screenBg(g);
+    g.textBaseline = "top"; g.fillStyle = "rgba(233,237,255,.8)"; g.font = F(600, 10 * u); g.fillText("Ice Update", 16 * u, 31 * u);
+    snowflake(g, 512 - 18 * u, 36 * u, 5 * u, "rgba(233,237,255,.8)", 1.2 * u);
+    g.fillStyle = "rgba(233,237,255,.66)"; g.fillText("Gold \u00B7 XAUUSD", 16 * u, 47 * u);
+    const d = days[di]; g.textBaseline = "bottom"; g.font = F(600, 8 * u); g.fillStyle = "rgba(233,237,255,.5)";
+    if (d) g.fillText("Replay of real gold \u00B7 " + P.dateOf(d.t), 16 * u, 1083 - 9 * u);
     TXA.needsUpdate = true;
   }
   const [scB, gB] = mkC(512, 1083), TXB = ctex(scB);
   function drawScreenB() {
-    const g = gB, u = SU, w = 512, h = 1083, gr = g.createLinearGradient(0, 0, w * .4, h);
-    gr.addColorStop(0, "#151b36"); gr.addColorStop(.6, "#0a0d1a"); gr.addColorStop(1, "#131b36");
-    g.fillStyle = gr; g.fillRect(0, 0, w, h);
-    g.textBaseline = "top"; g.fillStyle = "rgba(233,237,255,.8)"; g.font = F(600, 10 * u); g.fillText("Ice Update", 16 * u, 13 * u);
-    snowflake(g, w - 18 * u, 18 * u, 5 * u, "rgba(233,237,255,.8)", 1.2 * u);
-    g.fillStyle = "#e9edff"; g.font = F(800, 20 * u); g.fillText("Brokers", 16 * u, 34 * u);
-    g.fillStyle = "rgba(233,237,255,.7)"; g.font = F(600, 10 * u); g.fillText("8 trusted brokers", 16 * u, 58 * u);
+    const g = gB, u = SU; screenBg(g);
+    g.textBaseline = "top"; g.fillStyle = "#e9edff"; g.font = F(800, 20 * u); g.fillText("Brokers", 16 * u, 36 * u);
+    g.fillStyle = "rgba(233,237,255,.66)"; g.font = F(600, 10 * u); g.fillText("8 trusted brokers", 16 * u, 62 * u);
     TXB.needsUpdate = true;
   }
-  const [scP, gP] = mkC(512, 143), TXP = ctex(scP, true, false);
-  let priceTxt = "\u2014", chgTxt = "", chgCol = "#3ee6a4", priceDirty = true;
-  const pCol = { r: 233, g: 237, b: 255, glow: 0 };
+  const [scP, gP] = mkC(512, 133), TXP = ctex(scP, true, false);
+  let priceTxt = "\u2014", chgTxt = "", chgCol = "#3ee6a4", priceDirty = true, priceTick = 0;
   function drawPrice() {
-    const g = gP, u = SU; g.clearRect(0, 0, 512, 143); g.textBaseline = "top";
-    g.font = F(800, 22 * u); g.fillStyle = `rgb(${pCol.r | 0},${pCol.g | 0},${pCol.b | 0})`;
-    if (pCol.glow > .02) { g.shadowColor = g.fillStyle; g.shadowBlur = 28 * pCol.glow; }
-    g.fillText(priceTxt, 16 * u, 2 * u); g.shadowBlur = 0;
-    g.font = F(600, 10 * u); g.fillStyle = chgCol; g.fillText(chgTxt, 16 * u, 30 * u);
+    const g = gP, u = SU; g.clearRect(0, 0, 512, 133); g.textBaseline = "top";
+    g.font = F(800, 22 * u); g.fillStyle = "#ffffff"; g.fillText(priceTxt, 16 * u, 2 * u);
+    g.font = F(600, 10 * u); g.fillStyle = chgCol; g.fillText(chgTxt, 16 * u, 29 * u);
     TXP.needsUpdate = true; priceDirty = false;
   }
   const [scM, gM] = mkC(512, 680), TXM = ctex(scM);
   const logoImgs = [], logoTex = BROKERS.map(([n, s], i) => {
     const im = new Image(), t = new Texture(im); t.colorSpace = SRGBColorSpace; t.anisotropy = ANI;
-    im.onload = () => { t.needsUpdate = true; drawMini(); }; im.src = img(s); logoImgs[i] = im; return t;
+    im.onload = () => { t.needsUpdate = true; try { renderer.initTexture(t); } catch (e) {} drawMini(); }; im.src = img(s); logoImgs[i] = im; return t;
   });
   function drawMini() {
-    const g = gM, cw = 512 * .464, chh = cw * .6, gap = (512 - cw * 2), rowGap = (680 - chh * 4) / 3;
+    const g = gM, cw = 512 * .464, chh = cw * .6, gap = 512 - cw * 2, rowGap = (680 - chh * 4) / 3;
     g.clearRect(0, 0, 512, 680);
     logoImgs.forEach((im, i) => {
       if (!im || !im.complete || !im.naturalWidth) return;
@@ -200,15 +206,30 @@ import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.j
     });
     TXM.needsUpdate = true;
   }
+  const [scI, gI] = mkC(512, 123), TXI = ctex(scI, true, false);
+  const isl = { e: 0, msg: "", dirty: true };
+  function drawIsland(t = 0) {
+    const g = gI, s = 512 / 150, e = clamp(isl.e, 0, 1.2), w = lerp(53, 148, e) * s, h = lerp(15.5, 30, Math.min(1, e)) * s;
+    g.clearRect(0, 0, 512, 123); rr(g, 256 - w / 2, 61.5 - h / 2, w, h, h / 2); g.fillStyle = "#000"; g.fill();
+    if (e > .55) {
+      const a = clamp((e - .55) / .4, 0, 1); g.globalAlpha = a; g.textBaseline = "middle";
+      const x0 = 256 - w / 2 + 14 * s;
+      g.fillStyle = "#f3c969"; g.beginPath(); g.arc(x0, 61.5, (2.2 + .6 * Math.sin(t * 6)) * s, 0, Math.PI * 2); g.fill();
+      g.font = F(700, 8.5 * s); g.fillText(isl.msg.startsWith("Gold") ? "LIVE" : "ICE", x0 + 6 * s, 62);
+      g.fillStyle = "#ffffff"; g.font = F(600, 9 * s); g.textAlign = "right"; g.fillText(isl.msg, 256 + w / 2 - 12 * s, 62); g.textAlign = "left";
+      g.globalAlpha = 1;
+    }
+    TXI.needsUpdate = true; isl.dirty = false;
+  }
   // the chart layer: a replay of real gold, the newest candle grows, the price counts up
-  const [scC, gC] = mkC(384, 298), TXC = ctex(scC, true, false);
+  const [scC, gC] = mkC(384, 288), TXC = ctex(scC, true, false);
   function drawChart(gw) {
     const d = days[di]; if (!d) return;
-    const g = gC, Wc = 384, Hc = 298, bars = d.b.slice(0, bi), n = d.b.length, u = 384 / 152;
+    const g = gC, Wc = 384, Hc = 288, bars = d.b.slice(0, bi), n = d.b.length, u = 384 / 152;
     let lo = Infinity, hi = -Infinity; d.b.forEach(b => { lo = Math.min(lo, b[2]); hi = Math.max(hi, b[1]); });
     const y = v => 6 * u + (hi - v) / (hi - lo) * (Hc - 12 * u), sp = Wc / n;
     g.clearRect(0, 0, Wc, Hc);
-    g.strokeStyle = "rgba(255,255,255,.08)"; g.lineWidth = 2;
+    g.strokeStyle = "rgba(255,255,255,.07)"; g.lineWidth = 2;
     for (let q = 1; q < 4; q++) { g.beginPath(); g.moveTo(0, Hc * q / 4); g.lineTo(Wc, Hc * q / 4); g.stroke(); }
     bars.forEach(([o, h, l, c], i) => {
       const last = i === bars.length - 1, s = last ? gw : 1, x = sp * i + sp / 2, col = c >= o ? "#3ee6a4" : "#ff6a86";
@@ -216,33 +237,33 @@ import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.j
       g.globalAlpha = last ? .4 + .6 * s : 1; g.strokeStyle = g.fillStyle = col; g.lineWidth = 2;
       g.beginPath(); g.moveTo(x, wl); g.lineTo(x, wl - (wl - wh) * s); g.stroke();
       const bh = Math.max(3, bot - top) * s; g.fillRect(x - sp * .32, bot - bh, sp * .64, bh);
-      if (last) { g.shadowColor = col; g.shadowBlur = 16 * s; g.fillRect(x - sp * .32, bot - bh, sp * .64, bh); g.shadowBlur = 0; }
       g.globalAlpha = 1;
     });
     const last = bars[bars.length - 1][3], open = d.b[0][0], ch = last - open;
-    g.setLineDash([6, 6]); g.strokeStyle = "rgba(255,255,255,.35)"; g.lineWidth = 2; g.beginPath(); g.moveTo(0, y(last)); g.lineTo(Wc, y(last)); g.stroke(); g.setLineDash([]);
+    g.setLineDash([6, 6]); g.strokeStyle = "rgba(255,255,255,.3)"; g.lineWidth = 2; g.beginPath(); g.moveTo(0, y(last)); g.lineTo(Wc, y(last)); g.stroke(); g.setLineDash([]);
     TXC.needsUpdate = true;
     const from = shown == null ? last : shown, now = from + (last - from) * ease(gw);
     priceTxt = "$" + now.toFixed(2); if (gw >= 1) shown = last;
     chgTxt = (ch >= 0 ? "\u25B2 +" : "\u25BC ") + ch.toFixed(2) + " today"; chgCol = ch >= 0 ? "#3ee6a4" : "#ff6a86"; priceDirty = true;
+    if (isl.e > .5 && isl.msg.startsWith("Gold")) { isl.msg = "Gold " + priceTxt; isl.dirty = true; }
   }
   // the two cards on the screen
   const LU = 512 / 148;
   const [scL, gL] = mkC(512, 173), TXL = ctex(scL);
   function drawLesson() {
     const g = gL, u = LU; g.clearRect(0, 0, 512, 173);
-    rr(g, 0, 0, 512, 173, 14 * u); g.fillStyle = "rgba(255,255,255,.97)"; g.fill();
+    rr(g, 0, 0, 512, 173, 14 * u); g.fillStyle = "rgba(246,246,250,.96)"; g.fill();
     rr(g, 12 * u, 10 * u, 30 * u, 30 * u, 10 * u); g.fillStyle = "#6a4cff"; g.fill(); playIcon(g, 27 * u, 25 * u, 13 * u, "#fff");
     g.textBaseline = "top"; g.fillStyle = "#17132a"; g.font = F(600, 10.5 * u); g.fillText("Lesson 12", 52 * u, 9 * u);
     g.fillStyle = "#6a6480"; g.font = F(500, 10 * u); g.fillText("Support and resistance", 52 * u, 22 * u);
-    rr(g, 52 * u, 37 * u, 84 * u, 4 * u, 2 * u); g.fillStyle = "#ece9f7"; g.fill();
+    rr(g, 52 * u, 37 * u, 84 * u, 4 * u, 2 * u); g.fillStyle = "#e4e1f2"; g.fill();
     TXL.needsUpdate = true;
   }
   const [scK, gK] = mkC(512, 173), TXK = ctex(scK, true, false);
   let askText = "", askTyping = false, askDots = -1;
   function drawAsk(t = 0) {
     const g = gK, u = LU; g.clearRect(0, 0, 512, 173);
-    rr(g, 0, 0, 512, 173, 14 * u); g.fillStyle = "rgba(255,255,255,.97)"; g.fill();
+    rr(g, 0, 0, 512, 173, 14 * u); g.fillStyle = "rgba(246,246,250,.96)"; g.fill();
     rr(g, 12 * u, 10 * u, 30 * u, 30 * u, 10 * u); g.fillStyle = "#17132a"; g.fill(); snowflake(g, 27 * u, 25 * u, 8 * u, "#fff", 1.8 * u);
     g.textBaseline = "top"; g.fillStyle = "#17132a"; g.font = F(600, 10.5 * u); g.fillText("Ask Ice", 52 * u, 11 * u);
     g.fillStyle = "#6a6480"; g.font = F(500, 10 * u);
@@ -258,7 +279,7 @@ import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.j
   }
   function noteTex([col, icon, title, sub, when]) {
     const w = 660, h = 120, s = 2, [c, g] = mkC(w, h);
-    rr(g, 2, 2, w - 4, h - 4, 18 * s); g.fillStyle = "rgba(22,24,44,.94)"; g.fill(); g.strokeStyle = "rgba(255,255,255,.16)"; g.lineWidth = 2; g.stroke();
+    rr(g, 2, 2, w - 4, h - 4, 18 * s); g.fillStyle = "rgba(24,26,40,.95)"; g.fill(); g.strokeStyle = "rgba(255,255,255,.12)"; g.lineWidth = 2; g.stroke();
     rr(g, 12 * s, (h - 32 * s) / 2, 32 * s, 32 * s, 10 * s); g.fillStyle = col; g.fill();
     const cx = 28 * s, cy = h / 2;
     if (icon === "play") playIcon(g, cx, cy, 13 * s, "#fff"); else if (icon === "diamond") diamondIcon(g, cx, cy, 14 * s, "#fff"); else snowflake(g, cx, cy, 8 * s, "#fff", 2.2 * s);
@@ -268,62 +289,61 @@ import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.j
     return ctex(c);
   }
   const noteTexs = NOTES.map(noteTex);
-  function drawStatic() { drawScreenA(); drawScreenB(); drawLesson(); drawAsk(); drawChart(1); drawPrice(); drawMini(); NOTES.forEach((n, i) => { const t = noteTex(n); noteTexs[i].image = t.image; noteTexs[i].needsUpdate = true; t.dispose(); }); }
+  function drawStatic() { drawScreenA(); drawScreenB(); drawLesson(); drawAsk(); drawChart(1); drawPrice(); drawMini(); drawIsland(); NOTES.forEach((n, i) => { const t = noteTex(n); noteTexs[i].image = t.image; noteTexs[i].needsUpdate = true; t.dispose(); }); }
   drawStatic();
   if (document.fonts && document.fonts.ready) document.fonts.ready.then(drawStatic);
 
   /* ---------- materials ---------- */
   const cyan = s => new Color(0x5ee7ff).multiplyScalar(s);
   const MAT = {
-    titanium: new MeshPhysicalMaterial({ color: 0x4a4f66, metalness: 1, roughness: .26, envMapIntensity: 1.15, clearcoat: .35, clearcoatRoughness: .2 }),
-    backGlass: new MeshPhysicalMaterial({ color: 0x1a1d2e, metalness: .15, roughness: .42, envMapIntensity: .9, clearcoat: 1, clearcoatRoughness: .1 }),
-    bump: new MeshPhysicalMaterial({ color: 0x23273a, metalness: .3, roughness: .3, clearcoat: 1, clearcoatRoughness: .06, envMapIntensity: 1 }),
-    lensRing: new MeshPhysicalMaterial({ color: 0x9aa0b8, metalness: 1, roughness: .18, envMapIntensity: 1.3 }),
-    lensGlass: new MeshPhysicalMaterial({ color: 0x050608, metalness: 0, roughness: .04, clearcoat: 1, iridescence: 1, iridescenceIOR: 1.5, envMapIntensity: 1.6 }),
-    pupil: new MeshPhysicalMaterial({ color: 0x020203, roughness: .1, metalness: 0, emissive: 0x1a2a66, emissiveIntensity: .6, clearcoat: 1 }),
-    flash: new MeshBasicMaterial({ color: new Color(0xfff1d6).multiplyScalar(1.3) }),
-    logo: new MeshBasicMaterial({ map: TX.snow, color: cyan(2.4), transparent: true, depthWrite: false }),
+    titanium: new MeshStandardMaterial({ color: 0x8c8f9a, metalness: 1, roughness: .3, envMapIntensity: 1 }),
+    band: new MeshStandardMaterial({ color: 0x1c1d22, metalness: .1, roughness: .6 }),
+    backGlass: new MeshStandardMaterial({ color: 0x3b3e4b, metalness: 0, roughness: .48, envMapIntensity: 1.05 }),
+    bump: new MeshStandardMaterial({ color: 0x3a3d49, metalness: 0, roughness: .14, envMapIntensity: 1.15 }),
+    lensRing: new MeshStandardMaterial({ color: 0xa4a7b2, metalness: 1, roughness: .14, envMapIntensity: 1.1 }),
+    lensGlass: new MeshPhysicalMaterial({ color: 0x050608, metalness: 0, roughness: .04, clearcoat: 1, iridescence: 1, iridescenceIOR: 1.5, envMapIntensity: 1.4 }),
+    pupil: new MeshStandardMaterial({ color: 0x020203, roughness: .1, metalness: 0, emissive: 0x111a44, emissiveIntensity: .5 }),
+    dark: new MeshStandardMaterial({ color: 0x050507, roughness: .4, metalness: 0 }),
+    flash: new MeshBasicMaterial({ color: new Color(0xfff3dc) }),
+    logo: new MeshStandardMaterial({ color: 0xd4d7e0, metalness: 1, roughness: .1, envMapIntensity: 1.3, alphaMap: TX.snowMask, alphaTest: .45 }),
     scrA: new MeshBasicMaterial({ map: TXA }),
     scrB: new MeshBasicMaterial({ map: TXB, transparent: true, opacity: 0, depthWrite: false }),
     price: new MeshBasicMaterial({ map: TXP, transparent: true, depthWrite: false }),
+    island: new MeshBasicMaterial({ map: TXI, transparent: true, depthWrite: false }),
     mini: new MeshBasicMaterial({ map: TXM, transparent: true, opacity: 0, depthWrite: false }),
     chart: new MeshBasicMaterial({ map: TXC, transparent: true, depthWrite: false }),
     lesson: new MeshBasicMaterial({ map: TXL, transparent: true, depthWrite: false }),
     ask: new MeshBasicMaterial({ map: TXK, transparent: true, depthWrite: false }),
     bar: new MeshBasicMaterial({ map: TX.bar, transparent: true, depthWrite: false }),
-    glow: new MeshBasicMaterial({ color: new Color(0xc9bcff).multiplyScalar(1.6), transparent: true, opacity: 0, blending: AdditiveBlending, depthWrite: false }),
-    glass: new MeshStandardMaterial({ color: 0x000000, metalness: 0, roughness: .06, envMapIntensity: 1.5, transparent: true, blending: AdditiveBlending, depthWrite: false }),
+    glow: new MeshBasicMaterial({ color: new Color(0xc9bcff), transparent: true, opacity: 0, blending: AdditiveBlending, depthWrite: false }),
+    glass: new MeshStandardMaterial({ color: 0x000000, metalness: 0, roughness: .05, envMapIntensity: 1.2, transparent: true, blending: AdditiveBlending, depthWrite: false }),
     scan: new ShaderMaterial({ transparent: true, depthWrite: false, blending: AdditiveBlending, uniforms: { uY: { value: 0 }, uO: { value: 1 } },
       vertexShader: "varying vec2 vUv;void main(){vUv=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}",
-      fragmentShader: "uniform float uY;uniform float uO;varying vec2 vUv;void main(){float d=vUv.y-uY;float a=(d>0.&&d<.3)?(1.-d/.3)*.1:0.;a+=exp(-d*d*9000.)*.55;gl_FragColor=vec4(vec3(.37,.9,1.)*a*uO*1.4,a*uO);}" })
+      fragmentShader: "uniform float uY;uniform float uO;varying vec2 vUv;void main(){float d=vUv.y-uY;float a=(d>0.&&d<.3)?(1.-d/.3)*.05:0.;a+=exp(-d*d*9000.)*.22;gl_FragColor=vec4(vec3(.45,.85,1.)*a*uO,a*uO);}" }),
+    coin: new MeshStandardMaterial({ color: 0xe9b949, metalness: 1, roughness: .24, envMapIntensity: 1.25 })
   };
   const HM = {};
-  [["up", 0x5ee7ff], ["dn", 0xff5fa8]].forEach(([s, hex]) => {
+  [["up", 0x5ee7ff], ["dn", 0xff6aa8]].forEach(([s, hex]) => {
     const c = new Color(hex);
     HM[s] = {
-      fill: new MeshBasicMaterial({ color: c.clone().multiplyScalar(1.1), transparent: true, opacity: .3, blending: AdditiveBlending, depthWrite: false }),
-      edge: new LineBasicMaterial({ color: c.clone().multiplyScalar(2.3), transparent: true, opacity: .95, blending: AdditiveBlending, depthWrite: false }),
-      wick: new MeshBasicMaterial({ color: c.clone().multiplyScalar(2.2), transparent: true, opacity: .9, blending: AdditiveBlending, depthWrite: false })
+      fill: new MeshBasicMaterial({ color: c.clone().multiplyScalar(.9), transparent: true, opacity: .22, blending: AdditiveBlending, depthWrite: false }),
+      edge: new LineBasicMaterial({ color: c.clone().multiplyScalar(1.6), transparent: true, opacity: .9, blending: AdditiveBlending, depthWrite: false }),
+      wick: new MeshBasicMaterial({ color: c.clone().multiplyScalar(1.3), transparent: true, opacity: .85, blending: AdditiveBlending, depthWrite: false })
     };
   });
   const OM = {
-    up: new MeshStandardMaterial({ color: 0x35ffb4, emissive: 0x35ffb4, emissiveIntensity: 1.4, roughness: .35, metalness: .2 }),
-    dn: new MeshStandardMaterial({ color: 0xff4f8b, emissive: 0xff4f8b, emissiveIntensity: 1.4, roughness: .35, metalness: .2 })
+    up: new MeshStandardMaterial({ color: 0x2fdc9c, emissive: 0x2fdc9c, emissiveIntensity: .45, roughness: .35, metalness: .25 }),
+    dn: new MeshStandardMaterial({ color: 0xf0577f, emissive: 0xf0577f, emissiveIntensity: .45, roughness: .35, metalness: .25 })
   };
 
-  /* ---------- the glossy floor: a neon grid that fades into the sky, with the phone reflected under it ---------- */
-  const floorU = { uOff: { value: 0 }, uC1: { value: new Color(0x8f7dff) }, uC2: { value: new Color(0x5ee7ff) } };
-  const floor = new Mesh(new PlaneGeometry(7000, 7000), new ShaderMaterial({ uniforms: floorU, transparent: true, depthWrite: false,
+  /* ---------- the studio floor: dark and glossy, a soft pool of light under the phone, the phone reflected in it ---------- */
+  const floor = new Mesh(new PlaneGeometry(7000, 7000), new ShaderMaterial({ transparent: true, depthWrite: false, uniforms: {},
     vertexShader: "varying vec3 vW;void main(){vec4 w=modelMatrix*vec4(position,1.);vW=w.xyz;gl_Position=projectionMatrix*viewMatrix*w;}",
-    fragmentShader: `uniform float uOff;uniform vec3 uC1;uniform vec3 uC2;varying vec3 vW;
-    void main(){vec2 g=vec2(vW.x,vW.z+uOff)/46.;vec2 fw=max(fwidth(g),vec2(1e-4));vec2 q=abs(fract(g-.5)-.5)/fw;float line=1.-min(min(q.x,q.y),1.);
-      float d=length(vW.xz);float fl=(1.-smoothstep(150.,1500.,d))*(1.-smoothstep(-200.,320.,vW.z));float base=.86*(1.-smoothstep(300.,1900.,d));
-      vec3 lc=mix(uC1,uC2,.5+.5*sin(vW.x*.004+vW.z*.003));vec3 col=vec3(.004,.005,.016)*base+lc*line*fl*.75;
-      gl_FragColor=vec4(col,max(base,line*fl*.6));}` }));
+    fragmentShader: `varying vec3 vW;void main(){float d=length(vW.xz);
+      vec3 col=vec3(.005,.005,.01)+vec3(.05,.047,.085)*exp(-d*d/(300.*300.));
+      float a=.86*(1.-smoothstep(500.,2300.,d));gl_FragColor=vec4(col,a);}` }));
   floor.rotation.x = -Math.PI / 2; floor.renderOrder = 1; scene.add(floor);
   const RM = new Matrix4();
-  const shockM = new Mesh(new RingGeometry(.92, 1, 96), new MeshBasicMaterial({ color: cyan(3), transparent: true, opacity: 0, blending: AdditiveBlending, depthWrite: false, side: DoubleSide }));
-  shockM.rotation.x = -Math.PI / 2; shockM.renderOrder = 5; scene.add(shockM);
 
   /* ---------- build the phone and everything around it (rebuilt when the screen size changes a lot) ---------- */
   const root = new Group(); scene.add(root);
@@ -339,83 +359,122 @@ import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.j
     return s;
   }
   function shapeGeo(w, h, r) {
-    const g = new ShapeGeometry(rrShape(w, h, r), 16), p = g.attributes.position, uv = g.attributes.uv;
+    const g = new ShapeGeometry(rrShape(w, h, r), 14), p = g.attributes.position, uv = g.attributes.uv;
     for (let i = 0; i < p.count; i++) uv.setXY(i, p.getX(i) / w + .5, p.getY(i) / h + .5);
     uv.needsUpdate = true; return g;
   }
-  let phoneRoot, shell, mirror, body, layers = [], scr = {}, barFill, holo = [], holoHi = null, hGlow, hScan, hDots, cards = [], notes = [], orbit = [], ring, ringGlow, halo, pulseM, contact, floorGlow, zS = 7.5;
+  let phoneRoot, shell, mirror, body, layers = [], scr = {}, barFill, holo = [], holoHi = null, hGlow, hScan, hDots, cards = [], notes = [], props = [], ring, ringGlow, halo, pulseM, contact, floorGlow, beam, dust, bokeh, coins;
+  const COINS = 60, coinS = Array.from({ length: COINS }, () => ({ p: new Vector3(), v: new Vector3(), r: new Vector3(), w: new Vector3(), age: 9, life: 0, fy: 0 }));
   function buildAll() {
     built.forEach(o => o.parent && o.parent.remove(o)); built = []; junk.forEach(x => x.dispose && x.dispose()); junk = [];
     k = Math.min(W / 390, H / 800, 1.6); PW = 172 * k; PH = 356 * k; D = 15 * k; BS = 3.5 * k; RAD = 30 * k; zS = D / 2;
     root.position.y = H * .03;
     FY = root.position.y - PH / 2 - 80 * k;
     RM.makeTranslation(0, FY, 0).multiply(new Matrix4().makeScale(1, -1, 1)).multiply(new Matrix4().makeTranslation(0, -FY, 0));
-    floor.position.y = FY; shockM.position.y = FY + .6;
+    floor.position.y = FY;
 
     phoneRoot = add(root, new Group()); phoneRoot.rotation.order = "XZY";
     shell = new Group(); phoneRoot.add(shell);
-    // titanium body with rounded corners and rounded edges
-    const bt = 4 * k, bodyGeo = G(new ExtrudeGeometry(rrShape(PW, PH, RAD), { depth: D - 2 * bt, bevelEnabled: true, bevelThickness: bt, bevelSize: BS, bevelOffset: -BS, bevelSegments: 6, curveSegments: 20 }));
+    // titanium body with rounded corners and edges, antenna bands, buttons, port and speaker
+    const bt = 4 * k, bodyGeo = G(new ExtrudeGeometry(rrShape(PW, PH, RAD), { depth: D - 2 * bt, bevelEnabled: true, bevelThickness: bt, bevelSize: BS, bevelOffset: -BS, bevelSegments: 5, curveSegments: 14 }));
     bodyGeo.translate(0, 0, -(D - 2 * bt) / 2);
     body = new Mesh(bodyGeo, [MAT.backGlass, MAT.titanium]); shell.add(body);
-    // the screen: page, price strip, brokers page, scan light, switch-on glow, and the glass on top
-    const sw = PW - 2 * BS, sh = PH - 2 * BS, sr = RAD - BS, scrGeo = G(shapeGeo(sw, sh, sr));
+    const bandG = G(new BoxGeometry(1.4 * k, 1.3 * k, D * .62)), bandG2 = G(new BoxGeometry(1.3 * k, 1.4 * k, D * .62));
+    [[-1, 1], [1, 1], [-1, -1], [1, -1]].forEach(([sx, sy2]) => { const b = new Mesh(bandG, MAT.band); b.position.set(sx * (PW / 2 + .05 * k), sy2 * (PH / 2 - 46 * k), 0); shell.add(b); });
+    [[-1, -1], [1, -1]].forEach(([sx, sy2]) => { const b = new Mesh(bandG2, MAT.band); b.position.set(sx * (PW / 2 - 34 * k), sy2 * (PH / 2 + .05 * k), 0); shell.add(b); });
+    const btn = (h, x, y) => { const m = new Mesh(G(new RoundedBoxGeometry(2.4 * k, h * k, 5.5 * k, 2, 1 * k)), MAT.titanium); m.position.set(x, y, 0); shell.add(m); };
+    btn(32, PW / 2 + .5 * k, PH * .16); btn(22, -PW / 2 - .5 * k, PH * .26); btn(22, -PW / 2 - .5 * k, PH * .14); btn(12, -PW / 2 - .5 * k, PH * .36);
+    const port = new Mesh(G(new RoundedBoxGeometry(14 * k, 1.2 * k, 4 * k, 2, .5 * k)), MAT.dark); port.position.set(0, -PH / 2 + .2 * k, 0); shell.add(port);
+    const holeG = G(new CylinderGeometry(.9 * k, .9 * k, 1.2 * k, 10));
+    for (let i = 0; i < 6; i++) { const hh = new Mesh(holeG, MAT.dark); hh.position.set((18 + i * 3.4) * k, -PH / 2 + .2 * k, 0); shell.add(hh); const h2 = hh.clone(); h2.position.x *= -1; shell.add(h2); }
+    // the screen: page, price strip, brokers page, Dynamic Island, scan light, switch-on glow, and the glass on top
+    const sw = PW - 2 * BS, shh = PH - 2 * BS, sr = RAD - BS, scrGeo = G(shapeGeo(sw, shh, sr));
     const sy = s => (PH / 2 - BS) - s * k;
     scr.A = new Mesh(scrGeo, MAT.scrA); scr.A.position.z = zS + .2 * k; shell.add(scr.A);
     scr.B = new Mesh(scrGeo, MAT.scrB); scr.B.position.z = zS + .3 * k; scr.B.renderOrder = 2; shell.add(scr.B);
-    const ph = sw * 143 / 512;
-    scr.price = new Mesh(G(new PlaneGeometry(sw, ph)), MAT.price); scr.price.position.set(0, sy(50) - ph / 2, zS + .35 * k); scr.price.renderOrder = 2; shell.add(scr.price);
+    const phh = sw * 133 / 512;
+    scr.price = new Mesh(G(new PlaneGeometry(sw, phh)), MAT.price); scr.price.position.set(0, sy(60) - phh / 2, zS + .35 * k); scr.price.renderOrder = 2; shell.add(scr.price);
     const mh = sw * .84 * 680 / 512;
-    scr.mini = new Mesh(G(new PlaneGeometry(sw * .84, mh)), MAT.mini); scr.mini.position.set(0, sy(76) - mh / 2, zS + .4 * k); scr.mini.renderOrder = 3; shell.add(scr.mini);
-    scr.scan = new Mesh(scrGeo, MAT.scan); scr.scan.position.z = zS + .5 * k; scr.scan.renderOrder = 4; shell.add(scr.scan);
+    scr.mini = new Mesh(G(new PlaneGeometry(sw * .84, mh)), MAT.mini); scr.mini.position.set(0, sy(84) - mh / 2, zS + .4 * k); scr.mini.renderOrder = 3; shell.add(scr.mini);
+    scr.island = new Mesh(G(new PlaneGeometry(150 * k, 36 * k)), MAT.island); scr.island.position.set(0, sy(17), zS + .45 * k); scr.island.renderOrder = 4; shell.add(scr.island);
+    scr.scan = new Mesh(scrGeo, MAT.scan); scr.scan.position.z = zS + .5 * k; scr.scan.renderOrder = 5; shell.add(scr.scan);
     scr.glow = new Mesh(scrGeo, MAT.glow); scr.glow.position.z = zS + .55 * k; scr.glow.renderOrder = 5; shell.add(scr.glow);
     scr.glass = new Mesh(scrGeo, MAT.glass); scr.glass.position.z = zS + 1.9 * k; scr.glass.renderOrder = 12; shell.add(scr.glass);
     // the layers that float up in the exploded view
-    layers = [["chart", 152, 118, 158, MAT.chart], ["lesson", 148, 50, 253.5, MAT.lesson], ["ask", 148, 50, 311.5, MAT.ask]].map(([nm, w0, h0, cy, mat], i) => {
+    layers = [["chart", 152, 114, 161, MAT.chart], ["lesson", 148, 50, 253.5, MAT.lesson], ["ask", 148, 50, 311.5, MAT.ask]].map(([nm, w0, h0, cy, mat], i) => {
       const w = w0 * k, h = h0 * k, grp = new Group(); grp.position.set(0, sy(cy), zS + (.8 + i * .25) * k);
       const mesh = new Mesh(G(new PlaneGeometry(w, h)), mat); mesh.renderOrder = 6 + i; grp.add(mesh); phoneRoot.add(grp);
       let shadow = null;
-      if (i) { shadow = new Mesh(G(new PlaneGeometry(w * 1.15, h * 1.5)), M(new MeshBasicMaterial({ map: shadowTex, transparent: true, opacity: 0, depthWrite: false }))); shadow.position.set(0, sy(cy) - 4 * k, zS + .45 * k); shadow.renderOrder = 3; phoneRoot.add(shadow); }
+      if (i) { shadow = new Mesh(G(new PlaneGeometry(w * 1.15, h * 1.5)), M(new MeshBasicMaterial({ map: shadowTex, transparent: true, opacity: 0, depthWrite: false }))); shadow.position.set(0, sy(cy) - 4 * k, zS + .42 * k); shadow.renderOrder = 3; phoneRoot.add(shadow); }
       return { grp, mesh, w, h, shadow, i };
     });
     const bw = 84 * k, barGeo = G(new PlaneGeometry(bw, 4 * k)); barGeo.translate(bw / 2, 0, 0);
     barFill = new Mesh(barGeo, MAT.bar); barFill.position.set(-74 * k + 52 * k, 25 * k - 39 * k, .3 * k); barFill.renderOrder = 10; layers[1].grp.add(barFill);
-    // the back: camera bump with coated lenses, flash, and a glowing snowflake
+    // the back: glass camera plateau, coated lenses, flash, LiDAR, mic, and a polished snowflake
     const bz = -D / 2, bump = new Group(); bump.position.set(PW / 2 - 47 * k, PH / 2 - 47 * k, bz); shell.add(bump);
-    const bumpGeo = G(new ExtrudeGeometry(rrShape(70 * k, 70 * k, 22 * k), { depth: 1.2 * k, bevelEnabled: true, bevelThickness: 1.4 * k, bevelSize: 1.4 * k, bevelOffset: -1.4 * k, bevelSegments: 4, curveSegments: 14 }));
+    const bumpGeo = G(new ExtrudeGeometry(rrShape(70 * k, 70 * k, 22 * k), { depth: 1.2 * k, bevelEnabled: true, bevelThickness: 1.4 * k, bevelSize: 1.4 * k, bevelOffset: -1.4 * k, bevelSegments: 4, curveSegments: 12 }));
     bumpGeo.translate(0, 0, -2.6 * k); bump.add(new Mesh(bumpGeo, MAT.bump));
-    const backZ = -4 * k, ringGeo = G(new CylinderGeometry(10.5 * k, 10.5 * k, 2.4 * k, 48)); ringGeo.rotateX(Math.PI / 2);
-    const lensGeo = G(new CircleGeometry(8.3 * k, 48)), pupGeo = G(new CircleGeometry(3.4 * k, 32));
+    const backZ = -4 * k, ringGeo = G(new CylinderGeometry(10.5 * k, 10.5 * k, 2.4 * k, 40)); ringGeo.rotateX(Math.PI / 2);
+    const lensGeo = G(new CircleGeometry(8.3 * k, 40)), pupGeo = G(new CircleGeometry(3.4 * k, 28)), smallG = G(new CircleGeometry(3 * k, 24)), micG = G(new CircleGeometry(1 * k, 12));
     [[12, 12], [-14, 12], [12, -14]].forEach(([x, y]) => {
       const r = new Mesh(ringGeo, MAT.lensRing); r.position.set(x * k, y * k, backZ - 1.2 * k); bump.add(r);
       const l = new Mesh(lensGeo, MAT.lensGlass); l.position.set(x * k, y * k, backZ - 2.45 * k); l.rotation.y = Math.PI; bump.add(l);
       const pp = new Mesh(pupGeo, MAT.pupil); pp.position.set(x * k, y * k, backZ - 2.5 * k); pp.rotation.y = Math.PI; bump.add(pp);
     });
-    const fl = new Mesh(G(new CircleGeometry(3.6 * k, 24)), MAT.flash); fl.position.set(-14 * k, -14 * k, backZ - .1 * k); fl.rotation.y = Math.PI; bump.add(fl);
-    const logo = new Mesh(G(new PlaneGeometry(46 * k, 46 * k)), MAT.logo); logo.position.set(0, -10 * k, bz - .25 * k); logo.rotation.y = Math.PI; shell.add(logo);
-    const btn = (h, x, y) => { const m = new Mesh(G(new RoundedBoxGeometry(2.4 * k, h * k, 5.5 * k, 2, 1 * k)), MAT.titanium); m.position.set(x, y, 0); shell.add(m); };
-    btn(32, PW / 2 + .5 * k, PH * .16); btn(22, -PW / 2 - .5 * k, PH * .26); btn(22, -PW / 2 - .5 * k, PH * .14);
-    // its reflection in the floor
+    const fl = new Mesh(G(new CircleGeometry(3.6 * k, 24)), MAT.flash); fl.position.set(-14 * k, -6 * k, backZ - .1 * k); fl.rotation.y = Math.PI; bump.add(fl);
+    const lidar = new Mesh(smallG, MAT.dark); lidar.position.set(-14 * k, -18 * k, backZ - .1 * k); lidar.rotation.y = Math.PI; bump.add(lidar);
+    const mic = new Mesh(micG, MAT.dark); mic.position.set(-1 * k, -1 * k, backZ - .1 * k); mic.rotation.y = Math.PI; bump.add(mic);
+    const logo = new Mesh(G(new PlaneGeometry(42 * k, 42 * k)), MAT.logo); logo.position.set(0, -14 * k, bz - .15 * k); logo.rotation.y = Math.PI; shell.add(logo);
+    // its reflection in the floor, a soft contact shadow, a faint pool of screen light
     mirror = add(scene, shell.clone(true)); mirror.matrixAutoUpdate = false; mirror.visible = !lite;
     contact = add(scene, new Mesh(G(new PlaneGeometry(PW * 2.2, PW * .9)), M(new MeshBasicMaterial({ map: shadowTex, transparent: true, opacity: .6, depthWrite: false }))));
     contact.rotation.x = -Math.PI / 2; contact.position.set(0, FY + .5, 0); contact.renderOrder = 3;
-    floorGlow = add(scene, new Mesh(G(new PlaneGeometry(PW * 4.2, PW * 1.8)), M(new MeshBasicMaterial({ map: glowTex, color: new Color(0x8f7dff).multiplyScalar(.9), transparent: true, opacity: .8, blending: AdditiveBlending, depthWrite: false }))));
+    floorGlow = add(scene, new Mesh(G(new PlaneGeometry(PW * 3.4, PW * 1.4)), M(new MeshBasicMaterial({ map: glowTex, color: new Color(0x9fa8ff).multiplyScalar(.35), transparent: true, opacity: .8, blending: AdditiveBlending, depthWrite: false }))));
     floorGlow.rotation.x = -Math.PI / 2; floorGlow.position.set(0, FY + .8, 0); floorGlow.renderOrder = 4;
-    // glow behind the phone, and the pulse when the layers snap shut
+    // a soft beam of light from above, with dust floating in it
+    const bH = H * 1.5, bR = PW * 1.9;
+    beam = add(scene, new Mesh(G(new ConeGeometry(bR, bH, 48, 1, true)), M(new ShaderMaterial({ transparent: true, depthWrite: false, blending: AdditiveBlending, side: DoubleSide,
+      uniforms: { uO: { value: 1 }, uH: { value: bH } },
+      vertexShader: "uniform float uH;varying vec3 vN;varying vec3 vV;varying float vY;void main(){vN=normalize(normalMatrix*normal);vec4 mv=modelViewMatrix*vec4(position,1.);vV=normalize(-mv.xyz);vY=position.y/uH+.5;gl_Position=projectionMatrix*mv;}",
+      fragmentShader: "uniform float uO;varying vec3 vN;varying vec3 vV;varying float vY;void main(){float f=pow(abs(dot(vN,vV)),2.2);float a=f*(.25+.75*vY)*smoothstep(1.,.82,vY)*smoothstep(0.,.12,vY)*.075*uO;gl_FragColor=vec4(vec3(.82,.84,1.)*a,a);}" }))));
+    beam.position.set(0, FY + bH / 2, -40 * k); beam.renderOrder = 8;
+    const ND = 240, dp = new Float32Array(ND * 3), ds = new Float32Array(ND);
+    for (let i = 0; i < ND; i++) { dp[i * 3] = (Math.random() - .5) * W * 1.2; dp[i * 3 + 1] = FY + Math.random() * H * 1.4; dp[i * 3 + 2] = (Math.random() - .5) * 900; ds[i] = Math.random(); }
+    const dg = G(new BufferGeometry()); dg.setAttribute("position", new Float32BufferAttribute(dp, 3)); dg.setAttribute("seed", new Float32BufferAttribute(ds, 1));
+    dust = add(scene, new Points(dg, M(new ShaderMaterial({ transparent: true, depthWrite: false, blending: AdditiveBlending,
+      uniforms: { uT: { value: 0 }, uF: { value: new Vector3(0, 0, 0) }, uFS: { value: 0 }, uS: { value: 1.6 * dprCur }, uFY: { value: FY }, uHt: { value: H * 1.4 }, uR: { value: bR }, uO: { value: 1 } },
+      vertexShader: `attribute float seed;uniform float uT;uniform vec3 uF;uniform float uFS;uniform float uS;uniform float uFY;uniform float uHt;uniform float uR;varying float vA;
+      void main(){vec3 p=position;float tt=uT*(.15+seed*.2);
+        p.y=uFY+mod(p.y-uFY+tt*26.,uHt);p.x+=sin(tt*.9+seed*40.)*16.;p.z+=cos(tt*.7+seed*30.)*16.;
+        vec2 d=p.xy-uF.xy;float r=length(d);if(r<150.&&r>.01)p.xy+=d/r*(150.-r)*.55*uFS;
+        float hb=clamp((p.y-uFY)/uHt,0.,1.);float br=uR*(1.-hb*.85);float inB=1.-smoothstep(br*.5,br*1.05,length(p.xz));
+        vA=(.18+.82*inB)*(.55+.45*sin(uT*1.1+seed*50.));
+        vec4 mv=modelViewMatrix*vec4(p,1.);gl_PointSize=uS*(1.+seed*1.6)*(1000./-mv.z);gl_Position=projectionMatrix*mv;}`,
+      fragmentShader: "uniform float uO;varying float vA;void main(){vec2 d=gl_PointCoord-.5;float a=smoothstep(.5,.05,length(d))*vA*uO*.6;gl_FragColor=vec4(vec3(1.,.95,.86)*a,a);}" }))));
+    dust.frustumCulled = false; dust.renderOrder = 9;
+    const NB = 9, bp = new Float32Array(NB * 3), bs = new Float32Array(NB);
+    for (let i = 0; i < NB; i++) { bp[i * 3] = (i % 2 ? 1 : -1) * W * (.25 + Math.random() * .35); bp[i * 3 + 1] = (Math.random() - .3) * H * .9; bp[i * 3 + 2] = 450 + Math.random() * 350; bs[i] = Math.random(); }
+    const bg2 = G(new BufferGeometry()); bg2.setAttribute("position", new Float32BufferAttribute(bp, 3)); bg2.setAttribute("seed", new Float32BufferAttribute(bs, 1));
+    bokeh = add(scene, new Points(bg2, M(new ShaderMaterial({ transparent: true, depthWrite: false, blending: AdditiveBlending,
+      uniforms: { uT: { value: 0 }, uS: { value: 70 * dprCur }, uO: { value: 1 } },
+      vertexShader: "attribute float seed;uniform float uT;uniform float uS;varying float vS;void main(){vec3 p=position;p.y+=sin(uT*.12+seed*9.)*30.;p.x+=cos(uT*.1+seed*7.)*20.;vS=seed;vec4 mv=modelViewMatrix*vec4(p,1.);gl_PointSize=uS*(.6+seed)*(1000./-mv.z);gl_Position=projectionMatrix*mv;}",
+      fragmentShader: "uniform float uO;varying float vS;void main(){float r=length(gl_PointCoord-.5);float a=(smoothstep(.5,.42,r)*.55+smoothstep(.5,0.,r)*.45)*.05*uO;vec3 c=mix(vec3(.6,.55,1.),vec3(.55,.9,1.),vS);gl_FragColor=vec4(c*a,a);}" }))));
+    bokeh.frustumCulled = false; bokeh.renderOrder = 40;
+    // a soft glow behind the phone, and the pulse when the layers close
     const hs = Math.max(W, H) * 1.1;
-    halo = add(root, new Mesh(G(new PlaneGeometry(hs, hs)), M(new MeshBasicMaterial({ map: glowTex, color: new Color(0x7a64ff).multiplyScalar(.55), transparent: true, opacity: .8, blending: AdditiveBlending, depthWrite: false }))));
+    halo = add(root, new Mesh(G(new PlaneGeometry(hs, hs)), M(new MeshBasicMaterial({ map: glowTex, color: new Color(0x6a58d8).multiplyScalar(.3), transparent: true, opacity: .8, blending: AdditiveBlending, depthWrite: false }))));
     halo.position.z = -320 * k;
-    pulseM = add(root, new Mesh(G(new PlaneGeometry(PW / .906, PH / .955)), M(new MeshBasicMaterial({ map: TX.phoneFrame, color: cyan(2.4), transparent: true, opacity: 0, blending: AdditiveBlending, depthWrite: false }))));
+    pulseM = add(root, new Mesh(G(new PlaneGeometry(PW / .906, PH / .955)), M(new MeshBasicMaterial({ map: TX.phoneFrame, color: cyan(1.3), transparent: true, opacity: 0, blending: AdditiveBlending, depthWrite: false }))));
     pulseM.position.z = 30 * k;
     // the hologram: real gold candles that rise out of the screen
     holo = []; holoHi = null; hGlow = hScan = hDots = null;
     if (HDAY) {
       const bars = HDAY.b.slice(-16), n = bars.length;
       let lo = Infinity, hi = -Infinity; bars.forEach(b => { lo = Math.min(lo, b[2]); hi = Math.max(hi, b[1]); });
-      HMAX = 195 * k; const K = HMAX / (hi - lo), len = PH - 50 * k, sp = len / n, w = Math.min(15 * k, sp * .7), base = 8 * k;
-      hGlow = new Mesh(scrGeo, M(new MeshBasicMaterial({ map: glowTex, color: cyan(1.4), transparent: true, opacity: 0, blending: AdditiveBlending, depthWrite: false })));
+      HMAX = 190 * k; const K = HMAX / (hi - lo), len = PH - 50 * k, sp = len / n, w = Math.min(15 * k, sp * .7), base = 8 * k;
+      hGlow = new Mesh(scrGeo, M(new MeshBasicMaterial({ map: glowTex, color: cyan(.8), transparent: true, opacity: 0, blending: AdditiveBlending, depthWrite: false })));
       hGlow.position.z = zS + 1 * k; hGlow.renderOrder = 13; phoneRoot.add(hGlow);
-      hScan = new Mesh(G(new PlaneGeometry(PW - 26 * k, len)), M(new MeshBasicMaterial({ map: TX.holoFrame, color: cyan(1.1), transparent: true, opacity: 0, blending: AdditiveBlending, depthWrite: false, side: DoubleSide })));
+      hScan = new Mesh(G(new PlaneGeometry(PW - 26 * k, len)), M(new MeshBasicMaterial({ map: TX.holoFrame, color: cyan(.8), transparent: true, opacity: 0, blending: AdditiveBlending, depthWrite: false, side: DoubleSide })));
       hScan.renderOrder = 14; phoneRoot.add(hScan);
       const boxGeo = G(new BoxGeometry(1, 1, 1)), edgeGeo = G(new EdgesGeometry(boxGeo));
       bars.forEach(([o, h, l, c], i) => {
@@ -427,13 +486,13 @@ import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.j
         grp.add(bx, ed, wk); phoneRoot.add(grp);
         const rec = { grp, i, top: base + (h - lo) * K }; holo.push(rec); if (h === hi) holoHi = rec;
       });
-      const N = 140, pos = new Float32Array(N * 3), sd = new Float32Array(N);
+      const N = 120, pos = new Float32Array(N * 3), sd = new Float32Array(N);
       for (let i = 0; i < N; i++) { pos[i * 3] = (Math.random() - .5) * (sw - 20 * k); pos[i * 3 + 1] = (Math.random() - .5) * (PH - 60 * k); sd[i] = Math.random(); }
-      const dg = G(new BufferGeometry()); dg.setAttribute("position", new Float32BufferAttribute(pos, 3)); dg.setAttribute("seed", new Float32BufferAttribute(sd, 1));
-      hDots = new Points(dg, M(new ShaderMaterial({ transparent: true, depthWrite: false, blending: AdditiveBlending,
-        uniforms: { uT: { value: 0 }, uH: { value: HMAX }, uZ0: { value: zS + 2 * k }, uOp: { value: 0 }, uS: { value: 3.2 * k * DPR }, uC: { value: cyan(2.2) } },
-        vertexShader: "attribute float seed;uniform float uT;uniform float uH;uniform float uZ0;uniform float uS;varying float vA;void main(){vec3 p=position;float z=mod(seed*uH+uT*uH*.22,uH);p.z=uZ0+z;vA=sin(3.14159*z/uH);vec4 mv=modelViewMatrix*vec4(p,1.);gl_PointSize=uS*(900./-mv.z);gl_Position=projectionMatrix*mv;}",
-        fragmentShader: "uniform float uOp;uniform vec3 uC;varying float vA;void main(){vec2 d=gl_PointCoord-.5;float a=smoothstep(.5,0.,length(d));gl_FragColor=vec4(uC*a*vA*uOp,a*vA*uOp);}" })));
+      const hg = G(new BufferGeometry()); hg.setAttribute("position", new Float32BufferAttribute(pos, 3)); hg.setAttribute("seed", new Float32BufferAttribute(sd, 1));
+      hDots = new Points(hg, M(new ShaderMaterial({ transparent: true, depthWrite: false, blending: AdditiveBlending,
+        uniforms: { uT: { value: 0 }, uH: { value: HMAX }, uZ0: { value: zS + 2 * k }, uOp: { value: 0 }, uS: { value: 2.6 * k * dprCur }, uC: { value: cyan(1.2) } },
+        vertexShader: "attribute float seed;uniform float uT;uniform float uH;uniform float uZ0;uniform float uS;varying float vA;void main(){vec3 p=position;float z=mod(seed*uH+uT*uH*.12,uH);p.z=uZ0+z;vA=sin(3.14159*z/uH);vec4 mv=modelViewMatrix*vec4(p,1.);gl_PointSize=uS*(900./-mv.z);gl_Position=projectionMatrix*mv;}",
+        fragmentShader: "uniform float uOp;uniform vec3 uC;varying float vA;void main(){vec2 d=gl_PointCoord-.5;float a=smoothstep(.5,0.,length(d))*vA*uOp*.8;gl_FragColor=vec4(uC*a,a);}" })));
       hDots.frustumCulled = false; hDots.visible = false; hDots.renderOrder = 17; phoneRoot.add(hDots);
       $("hiv").textContent = "$" + hi.toFixed(2);
       $("h-h-p").textContent = `Every candle is 5 minutes of real gold, ${P.dateOf(HDAY.t)}.`;
@@ -441,38 +500,40 @@ import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.j
     // notifications
     NW = Math.min(330, W * .86); const NH = NW * 120 / 660;
     notes = noteTexs.map((t, i) => { const m = add(root, new Mesh(G(new PlaneGeometry(NW, NH)), M(new MeshBasicMaterial({ map: t, transparent: true, opacity: 0, depthWrite: false })))); m.renderOrder = 30 + i; m.visible = false; return { m, i }; });
-    // broker cards, and the glowing ring under them
+    // broker cards, and the soft ring under them
     CW = 116 * k; CHt = CW * .6; RR = Math.min(140 * k, W * .33);
     cards = BROKERS.map(([n, s, u], i) => {
       const grp = add(root, new Group()); grp.visible = false; grp.rotation.order = "YXZ";
-      const glow = new Mesh(G(new PlaneGeometry(CW / .875, CHt / .8)), M(new MeshBasicMaterial({ map: TX.cardFrame, color: cyan(2.2), transparent: true, opacity: 0, blending: AdditiveBlending, depthWrite: false })));
+      const glow = new Mesh(G(new PlaneGeometry(CW / .875, CHt / .8)), M(new MeshBasicMaterial({ map: TX.cardFrame, color: cyan(1.2), transparent: true, opacity: 0, blending: AdditiveBlending, depthWrite: false })));
       glow.position.z = -.6 * k; grp.add(glow);
       const card = new Mesh(G(new PlaneGeometry(CW, CHt)), M(new MeshBasicMaterial({ map: logoTex[i], alphaMap: TX.roundA, transparent: true })));
       card.userData.url = u; grp.add(card);
       return { grp, card, glow, i, n, u };
     });
-    ring = add(root, new Mesh(G(new TorusGeometry(RR * 1.2, 1.1 * k, 8, 200)), M(new MeshBasicMaterial({ color: cyan(2.6), transparent: true, opacity: 0, blending: AdditiveBlending, depthWrite: false }))));
+    ring = add(root, new Mesh(G(new TorusGeometry(RR * 1.2, .8 * k, 8, 200)), M(new MeshBasicMaterial({ color: cyan(1.3), transparent: true, opacity: 0, blending: AdditiveBlending, depthWrite: false }))));
     ring.rotation.x = Math.PI / 2;
-    ringGlow = add(root, new Mesh(G(new PlaneGeometry(RR * 3.4, RR * 3.4)), M(new MeshBasicMaterial({ map: glowTex, color: cyan(.7), transparent: true, opacity: 0, blending: AdditiveBlending, depthWrite: false }))));
+    ringGlow = add(root, new Mesh(G(new PlaneGeometry(RR * 3.4, RR * 3.4)), M(new MeshBasicMaterial({ map: glowTex, color: cyan(.3), transparent: true, opacity: 0, blending: AdditiveBlending, depthWrite: false }))));
     ringGlow.rotation.x = -Math.PI / 2;
-    // candles circling the phone
-    orbit = [];
+    // candles floating around the phone like props in a product shot
+    props = [];
     for (let i = 0; i < 8; i++) {
       const up = i % 3 !== 1, h = (16 + (i * 7) % 20) * k, w = 9 * k, grp = add(root, new Group());
-      grp.add(new Mesh(G(new BoxGeometry(w, h, w)), up ? OM.up : OM.dn), new Mesh(G(new BoxGeometry(1.6 * k, h + 14 * k, 1.6 * k)), up ? OM.up : OM.dn));
-      orbit.push({ grp, i, col: up ? "#35ffb4" : "#ff4f8b", tr: [], sp: .7 + (i % 3) * .15, yo: ((i * 37) % 60 - 30) * k, z: 0 });
+      grp.add(new Mesh(G(new BoxGeometry(w, h, w)), up ? OM.up : OM.dn), new Mesh(G(new BoxGeometry(1.5 * k, h + 14 * k, 1.5 * k)), up ? OM.up : OM.dn));
+      props.push({ grp, i, a: (i / 8) * Math.PI * 2 + .4, r: PW * (1.05 + (i % 2) * .18), y: ((i * 37) % 70 - 35) * k });
     }
+    // gold coins for the finale
+    coins = add(root, new InstancedMesh(G(new CylinderGeometry(1, 1, .16, 32)), MAT.coin, COINS)); coins.instanceMatrix.setUsage(DynamicDrawUsage); coins.visible = false; coins.frustumCulled = false;
+    measure();
   }
-  buildAll();
 
-  /* ---------- the replay ticks: a new candle every 0.7 s, the price flashes green or red ---------- */
+  /* ---------- the replay ticks: a new candle every 0.7 s, the price glows green or red ---------- */
   setInterval(() => {
     const prevDay = di;
     if (++bi > days[di].b.length) { di = (di + 1) % days.length; bi = 6; shown = null; }
     if (di !== prevDay) drawScreenA();
     gt0 = performance.now(); grow = 0;
     const b = days[di].b, up = b[bi - 1][3] >= (b[bi - 2] || b[bi - 1])[3];
-    if (!still) { const c = up ? { r: 62, g: 230, b: 164 } : { r: 255, g: 106, b: 134 }; gsap.fromTo(pCol, { ...c, glow: 1 }, { r: 233, g: 237, b: 255, glow: 0, duration: .9, overwrite: true, onUpdate: () => priceDirty = true }); }
+    if (!still) gsap.fromTo(MAT.price.color, up ? { r: .55, g: 1, b: .8 } : { r: 1, g: .55, b: .65 }, { r: 1, g: 1, b: 1, duration: .9, overwrite: true });
   }, still ? 4000 : 700);
 
   /* ---------- Ask Ice types its question, then Ice is typing... ---------- */
@@ -480,14 +541,21 @@ import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.j
   let askI = 0, askNext = 0, askPhase = 0;
   function askTick(t) {
     if (still) { if (askText !== Q) { askText = Q; askTyping = false; drawAsk(); } return; }
-    if (t < askNext) { if (askTyping && Math.floor(t * 12) !== askDots) { askDots = Math.floor(t * 12); drawAsk(t); } return; }
-    if (askPhase === 0) { askText = Q.slice(0, ++askI); askTyping = false; drawAsk(t); askNext = t + .055; if (askI >= Q.length) { askPhase = 1; askNext = t + 1.3; } }
+    if (t < askNext) { if (askTyping && Math.floor(t * 10) !== askDots) { askDots = Math.floor(t * 10); drawAsk(t); } return; }
+    if (askPhase === 0) { askText = Q.slice(0, ++askI); askTyping = false; drawAsk(t); askNext = t + .06; if (askI >= Q.length) { askPhase = 1; askNext = t + 1.3; } }
     else if (askPhase === 1) { askTyping = true; drawAsk(t); askPhase = 2; askNext = t + 2.2; }
     else { askTyping = false; askI = 0; askPhase = 0; askText = ""; drawAsk(t); askNext = t + .3; }
   }
-  // the lesson bar keeps filling
   const barState = { f: .62 };
   if (!still) gsap.fromTo(barState, { f: 0 }, { f: 1, duration: 6, ease: "none", repeat: -1 });
+  // the Dynamic Island opens now and then with the live gold price
+  function islandShow(msg) {
+    if (still) return;
+    isl.msg = msg; gsap.killTweensOf(isl);
+    gsap.timeline().to(isl, { e: 1, duration: .6, ease: "back.out(1.7)", onUpdate: () => isl.dirty = true })
+      .to(isl, { e: 0, duration: .45, ease: "power2.inOut", delay: 2.6, onUpdate: () => isl.dirty = true });
+  }
+  if (!still) setInterval(() => { if (!document.hidden) islandShow("Gold " + priceTxt); }, 8000);
 
   /* ---------- Ice's polar bear: walks in, waves, reacts to each part of the story, tap him ---------- */
   const bear = (() => {
@@ -497,21 +565,23 @@ import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.j
     const atl = BD.atlas.map((n, i) => { if (i > 1 && i !== 5) return { ok: false }; const a = { img: new Image(), ok: false }; a.img.onload = () => a.ok = true; a.img.src = BEAR + n; return a; });
     const count = n => { let i = 0; while (BD.f[n + i]) i++; return i; };
     const N = { idle: count("idle"), happy: count("happy"), hello: count("hello"), rw: count("rw") };
-    let mode = still || !N.rw ? "hello" : "rw", f = 0, acc = 0, want = "idle", said = null, typeTw = null, lock = 0;
-    if (mode === "rw") gsap.fromTo("#bear", { x: -130 }, { x: 0, duration: 2, ease: "none", delay: 1, onComplete: () => { mode = "hello"; f = 0; } });
+    let mode = still || !N.rw ? "hello" : "rw", f = 0, acc = 0, want = "idle", said = null, typeTw = null, lock = 0, lastF = "";
+    if (mode === "rw") gsap.fromTo("#bear", { x: -130 }, { x: 0, duration: 2.2, ease: "power1.inOut", delay: .9, onComplete: () => { mode = "hello"; f = 0; } });
     function frame(dt) {
       acc += dt; const fps = mode === "idle" ? 10 : 12;
       while (acc > 1 / fps) { acc -= 1 / fps; if (++f >= N[mode]) { f = 0; if (mode !== "rw") mode = want; } }
-      const d = BD.f[mode + f] || BD.f.idle0, a = atl[d[0]];
-      g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, c.width, c.height);
+      const key2 = mode + f; if (key2 === lastF) return;
+      const d = BD.f[key2] || BD.f.idle0, a = atl[d[0]];
       if (!a || !a.ok) return;
+      lastF = key2;
+      g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, c.width, c.height);
       const kq = c.height * .92 / 160 / (d[0] === 5 ? (BD.rwq || 1) : 1); g.translate(c.width / 2, c.height - 2 * dpr);
       g.drawImage(a.img, d[1], d[2], d[3], d[4], -d[5] * kq, -d[6] * kq, d[3] * kq, d[4] * kq);
     }
     function say(text) {
       if (text === said) return; said = text; const b = $("bub"); if (typeTw) typeTw.kill();
-      if (!text) { gsap.to(b, { opacity: 0, scale: .6, duration: .25 }); return; }
-      b.textContent = ""; gsap.fromTo(b, { opacity: 0, scale: .5, y: 8 }, { opacity: 1, scale: 1, y: 0, duration: .45, ease: "back.out(2.2)" });
+      if (!text) { gsap.to(b, { opacity: 0, scale: .7, duration: .3 }); return; }
+      b.textContent = ""; gsap.fromTo(b, { opacity: 0, scale: .7, y: 6 }, { opacity: 1, scale: 1, y: 0, duration: .5, ease: "back.out(1.8)" });
       const o = { n: 0 }; typeTw = gsap.to(o, { n: text.length, duration: still ? 0 : Math.min(.9, text.length * .03), ease: "none", onUpdate: () => b.textContent = text.slice(0, Math.round(o.n)) });
     }
     function set(m, text) {
@@ -520,135 +590,90 @@ import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.j
       say(text);
     }
     function poke(text) { if (mode !== "rw") { mode = "happy"; f = 0; } if (text) { say(text); lock = performance.now() + 1800; } }
-    function hop() { if (!still) gsap.fromTo(c, { y: 0 }, { y: -16, duration: .22, ease: "power2.out", yoyo: true, repeat: 1, overwrite: true }); }
+    function hop() { if (!still) gsap.fromTo(c, { y: 0 }, { y: -12, duration: .25, ease: "power2.out", yoyo: true, repeat: 1, overwrite: true }); }
     c.addEventListener("pointerdown", () => { poke("Hehe! Tap Join free"); hop(); });
     return { frame, set, poke, hop };
   })();
 
-  /* ---------- taps: sparks, a ripple in the sky, open a broker card, flip the phone; drag sideways to turn it ---------- */
+  /* ---------- taps: sparks, a soft ripple in the sky, open a broker card, nudge the phone; drag sideways to turn it ---------- */
   const fx = $("fx"), fg = fx.getContext("2d"), sparks = [];
-  let tap = [0, 0], tapT = -9;
+  let tap = [0, 0], tapT = -9, vrTop = 0;
   const sizeFx = () => { const d = Math.min(2, devicePixelRatio || 1); fx.width = innerWidth * d; fx.height = innerHeight * d; fg.setTransform(d, 0, 0, d, 0, 0); };
   sizeFx(); addEventListener("resize", sizeFx);
   function drawSparks() {
     if (!sparks.length) return;
     fg.clearRect(0, 0, innerWidth, innerHeight); const now = performance.now();
     for (let i = sparks.length - 1; i >= 0; i--) {
-      const s = sparks[i], e = (now - s.t) / 450; if (e >= 1) { sparks.splice(i, 1); continue; }
-      const q = 1 - (1 - e) ** 3, d1 = q * 34, len = 12 * (1 - e);
-      fg.strokeStyle = `rgba(94,231,255,${1 - e})`; fg.lineWidth = 2; fg.beginPath();
+      const s = sparks[i], e = (now - s.t) / 500; if (e >= 1) { sparks.splice(i, 1); continue; }
+      const q = 1 - (1 - e) ** 3, d1 = q * 30, len = 10 * (1 - e);
+      fg.strokeStyle = `rgba(190,230,255,${(1 - e) * .8})`; fg.lineWidth = 1.6; fg.beginPath();
       fg.moveTo(s.x + Math.cos(s.a) * d1, s.y + Math.sin(s.a) * d1); fg.lineTo(s.x + Math.cos(s.a) * (d1 + len), s.y + Math.sin(s.a) * (d1 + len)); fg.stroke();
     }
     if (!sparks.length) fg.clearRect(0, 0, innerWidth, innerHeight);
   }
-  const ray = new Raycaster(), ndc = new Vector2(), flip = { a: 0 };
+  const ray = new Raycaster(), ndc = new Vector2(), bump = { s: 1 };
   let dragging = false, dragYaw = 0, yawV = 0, lastX = 0, lastMoveT = 0, downX = 0, downY = 0, downT = 0;
+  const finger = { x: 0, y: 0, t: -9, s: 0 };
   if (!still) addEventListener("pointerdown", e => {
-    for (let i = 0; i < 10; i++) sparks.push({ x: e.clientX, y: e.clientY, a: i / 10 * Math.PI * 2, t: performance.now() });
-    const vr = view.getBoundingClientRect(); tap = [(e.clientX - vr.left) / W, 1 - (e.clientY - vr.top) / H]; tapT = performance.now() / 1000;
+    for (let i = 0; i < 8; i++) sparks.push({ x: e.clientX, y: e.clientY, a: i / 8 * Math.PI * 2, t: performance.now() });
+    tap = [e.clientX / W, 1 - (e.clientY - vrTop) / H]; tapT = performance.now() / 1000;
   }, { passive: true });
   glCanvas.addEventListener("pointerdown", e => { dragging = true; lastX = downX = e.clientX; downY = e.clientY; downT = lastMoveT = performance.now(); yawV = 0; });
   addEventListener("pointermove", e => {
+    finger.x = e.clientX; finger.y = e.clientY - vrTop; finger.t = performance.now() / 1000;
     if (!dragging) return; const now = performance.now(), dx = e.clientX - lastX;
-    dragYaw += dx * .5; yawV = dx * .5 / Math.max(.008, (now - lastMoveT) / 1000); lastX = e.clientX; lastMoveT = now;
+    dragYaw = clamp(dragYaw + dx * .45, -160, 160); yawV = dx * .45 / Math.max(.008, (now - lastMoveT) / 1000); lastX = e.clientX; lastMoveT = now;
   }, { passive: true });
   addEventListener("pointercancel", () => { dragging = false; });
   addEventListener("pointerup", e => {
-    if (!dragging) return; dragging = false;
+    if (!dragging) return; dragging = false; yawV = clamp(yawV, -500, 500);
     if (Math.hypot(e.clientX - downX, e.clientY - downY) < 8 && performance.now() - downT < 450) {
-      const vr = view.getBoundingClientRect(); ndc.set((e.clientX - vr.left) / W * 2 - 1, -((e.clientY - vr.top) / H) * 2 + 1);
+      ndc.set(e.clientX / W * 2 - 1, -((e.clientY - vrTop) / H) * 2 + 1);
       ray.setFromCamera(ndc, camera);
       const live = cards.filter(c => c.grp.visible).map(c => c.card), hitC = live.length ? ray.intersectObjects(live, false)[0] : null;
       if (hitC) { window.open(hitC.object.userData.url, "_blank", "noopener"); return; }
-      if (body && ray.intersectObject(body, false).length && !still) gsap.fromTo(flip, { a: 0 }, { a: 360, duration: 1.1, ease: "power3.out", overwrite: true });
+      if (body && ray.intersectObject(body, false).length && !still) { gsap.fromTo(bump, { s: 1 }, { s: 1.035, duration: .16, ease: "power2.out", yoyo: true, repeat: 1, overwrite: true }); islandShow("Join Ice Update \u00B7 free"); }
     }
   });
 
-  /* ---------- shockwave and camera shake ---------- */
-  let shakeT = -9;
-  function shock() {
-    if (still) return;
-    gsap.fromTo(shockM.scale, { x: 30 * k, y: 30 * k, z: 1 }, { x: 560 * k, y: 560 * k, duration: 1.2, ease: "power2.out" });
-    gsap.fromTo(shockM.material, { opacity: 1 }, { opacity: 0, duration: 1.2, ease: "power2.out" });
-    shakeT = performance.now() / 1000;
-  }
-
-  /* ---------- the sky canvas in front: warp streaks, gold dust you can push, comet trails, fireworks ---------- */
-  const tc = $("trail"), tg = tc.getContext("2d");
-  const sizeTc = () => { const d = Math.min(2, devicePixelRatio || 1); tc.width = W * d; tc.height = H * d; tg.setTransform(d, 0, 0, d, 0, 0); };
-  sizeTc();
-  const WARP = Array.from({ length: 150 }, () => ({ a: Math.random() * Math.PI * 2, r: 10 + Math.random() * 80, s: .4 + Math.random() * .9 }));
-  const DUST = Array.from({ length: 90 }, (_, i) => ({ x: Math.random() * W, y: Math.random() * H, z: .25 + Math.random() * .75, vx: 0, vy: 0, tw: Math.random() * 6.28, c: ["243,201,105", "143,125,255", "94,231,255"][i % 3] }));
-  const FW = [], fing = { x: -999, y: -999, t: -9 };
-  addEventListener("pointermove", e => { const vr = view.getBoundingClientRect(); fing.x = e.clientX - vr.left; fing.y = e.clientY - vr.top; fing.t = performance.now() / 1000; }, { passive: true });
-  function firework(x, y) {
-    if (still || lite) return;
-    const cols = ["243,201,105", "143,125,255", "94,231,255", "255,95,168"], c = cols[Math.random() * cols.length | 0];
-    for (let i = 0; i < 48; i++) { const a = i / 48 * Math.PI * 2 + Math.random() * .12, s = 110 + Math.random() * 170; FW.push({ x, y, vx: Math.cos(a) * s, vy: Math.sin(a) * s, life: 0, max: 1 + Math.random() * .6, c }); }
-  }
-  function paintSky(t, dt, vel, ov, age) {
-    tg.clearRect(0, 0, W, H); if (still) return;
-    tg.globalCompositeOperation = "lighter"; tg.lineCap = "round";
-    if (age < 1.25) {
-      const cx = W / 2, cy = H * .47, fade = 1 - age / 1.25; tg.strokeStyle = `rgba(200,225,255,${fade * .8})`;
-      WARP.forEach(w => { const r = w.r + w.s * age * age * 900, L = 6 + w.s * age * 420; tg.lineWidth = .6 + w.s; tg.beginPath(); tg.moveTo(cx + Math.cos(w.a) * r, cy + Math.sin(w.a) * r); tg.lineTo(cx + Math.cos(w.a) * (r + L), cy + Math.sin(w.a) * (r + L)); tg.stroke(); });
-    }
-    const fingOn = t - fing.t < .6, n = lite ? 30 : DUST.length;
-    for (let i = 0; i < n; i++) {
-      const d = DUST[i];
-      d.y -= (5 + 16 * d.z) * dt + vel * .8 * d.z; d.x += Math.sin(t * .5 + d.tw) * 6 * dt;
-      if (fingOn) { const dx = d.x - fing.x, dy = d.y - fing.y, r2 = dx * dx + dy * dy; if (r2 < 12100 && r2 > .01) { const r = Math.sqrt(r2), f = (1 - r / 110) * 2400 * dt; d.vx += dx / r * f; d.vy += dy / r * f; } }
-      d.x += d.vx * dt; d.y += d.vy * dt; d.vx *= .9; d.vy *= .9;
-      if (d.y < -20) d.y += H + 40; else if (d.y > H + 20) d.y -= H + 40;
-      if (d.x < -20) d.x += W + 40; else if (d.x > W + 20) d.x -= W + 40;
-      const a = (.3 + .3 * Math.sin(t * 2 + d.tw)) * d.z, st = Math.min(48, Math.abs(vel) * 2.4 * d.z);
-      if (st > 2) { tg.strokeStyle = `rgba(${d.c},${a})`; tg.lineWidth = .5 + d.z; tg.beginPath(); tg.moveTo(d.x, d.y); tg.lineTo(d.x, d.y + Math.sign(vel) * st); tg.stroke(); }
-      else { tg.fillStyle = `rgba(${d.c},${a})`; const s = .7 + 1.6 * d.z; tg.fillRect(d.x - s / 2, d.y - s / 2, s, s); }
-    }
-    if (!lite) orbit.forEach(o => {
-      if (ov > .01 && o.z > -10) { const q = toView(o.grp); o.tr.push(q); if (o.tr.length > 16) o.tr.shift(); }
-      else if (o.tr.length) o.tr.shift();
-      tg.strokeStyle = o.col;
-      for (let i = 1; i < o.tr.length; i++) { const q = i / o.tr.length; tg.globalAlpha = q * .45 * Math.max(ov, .3); tg.lineWidth = 1 + q * 4; tg.beginPath(); tg.moveTo(o.tr[i - 1][0], o.tr[i - 1][1]); tg.lineTo(o.tr[i][0], o.tr[i][1]); tg.stroke(); }
-      tg.globalAlpha = 1;
+  /* ---------- gold coins at the end: they fall, spin, bounce on the floor and settle ---------- */
+  const dummy = new Object3D();
+  let coinsOn = false;
+  function dropCoins() {
+    if (still || !coins) return;
+    coinsOn = true; coins.visible = true;
+    const fyl = FY - root.position.y;
+    coinS.forEach(c => {
+      c.p.set((Math.random() - .5) * W * .95, H * .55 + Math.random() * H * .45, -380 + Math.random() * 520);
+      c.v.set((Math.random() - .5) * 70, -Math.random() * 180, (Math.random() - .5) * 50);
+      c.r.set(Math.random() * 6.28, Math.random() * 6.28, Math.random() * 6.28);
+      c.w.set((Math.random() - .5) * 9, (Math.random() - .5) * 5, (Math.random() - .5) * 9);
+      c.age = -Math.random() * 1.1; c.life = 4.2 + Math.random() * 1.2; c.fy = fyl;
     });
-    for (let i = FW.length - 1; i >= 0; i--) {
-      const q = FW[i]; q.life += dt; if (q.life > q.max) { FW.splice(i, 1); continue; }
-      const damp = Math.pow(.25, dt); q.vx *= damp; q.vy = q.vy * damp + 150 * dt; q.x += q.vx * dt; q.y += q.vy * dt;
-      tg.strokeStyle = `rgba(${q.c},${1 - q.life / q.max})`; tg.lineWidth = 2; tg.beginPath(); tg.moveTo(q.x - q.vx * .05, q.y - q.vy * .05); tg.lineTo(q.x, q.y); tg.stroke();
-    }
-    tg.globalCompositeOperation = "source-over";
   }
-  let nextShoot = 2.5;
-  function shoot(t) {
-    if (still || lite || t < nextShoot) return;
-    nextShoot = t + 2 + Math.random() * 3.5;
-    const s = document.createElement("div"); s.className = "shoot"; view.insertBefore(s, tc);
-    const y = Math.random() * H * .35, ang = 14 + Math.random() * 16, dx = W + 320;
-    gsap.timeline({ onComplete: () => s.remove() })
-      .fromTo(s, { x: -170, y, rotation: ang, opacity: 0 }, { x: dx - 170, y: y + Math.tan(ang * Math.PI / 180) * dx, duration: 1.1, ease: "power1.in" })
-      .to(s, { opacity: 1, duration: .15 }, 0).to(s, { opacity: 0, duration: .3 }, .8);
-  }
-  const BOK = still ? [] : Array.from({ length: 6 }, (_, i) => {
-    const el = document.createElement("div"), s = 70 + Math.random() * 150, c = ["143,125,255", "94,231,255", "243,201,105"][i % 3];
-    el.className = "bk2"; el.style.cssText = `width:${s}px;height:${s}px;background:radial-gradient(circle,rgba(${c},.2),rgba(${c},.07) 45%,transparent 70%)`;
-    $("bokeh").appendChild(el);
-    return { el, x: i % 2 ? .8 + Math.random() * .25 : -.05 + Math.random() * .2, y: Math.random(), d: .4 + Math.random() * .9, s };
-  });
-  function burst() {
-    if (still) return;
-    for (let i = 0; i < 26; i++) {
-      const el = document.createElement("div"), coin = i % 3 === 0, up = Math.random() > .35, s = (8 + Math.random() * 10) * k;
-      el.className = "cf";
-      el.style.cssText += coin ? `width:${s * 1.4}px;height:${s * 1.4}px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#fff3c4,#f3c969 40%,#b8841c)` : `width:${s * .7}px;height:${s * 2}px;border-radius:2px;background:${up ? "#2fd99a" : "#ff5f7e"}`;
-      view.appendChild(el);
-      const x = (Math.random() - .5) * W * .95, y = -H * (.15 + Math.random() * .3);
-      gsap.timeline({ onComplete: () => el.remove() })
-        .fromTo(el, { x: 0, y: 0, scale: .2, rotation: 0 }, { x, y, scale: 1, rotation: (Math.random() - .5) * 540, duration: .7, ease: "power3.out" })
-        .to(el, { y: y + H * .7, rotation: "+=" + (Math.random() - .5) * 360, opacity: 0, duration: 1.4, ease: "power2.in" });
-    }
-    [0, 350, 700].forEach(d => setTimeout(() => firework(W * (.2 + Math.random() * .6), H * (.12 + Math.random() * .25)), d));
-    bear.poke(); bear.hop(); shock();
+  function stepCoins(dt) {
+    if (!coinsOn) return;
+    const R = 9 * k; let running = 0;
+    coinS.forEach((c, i) => {
+      let s = 0;
+      if (c.age < c.life) {
+        running++; c.age += dt;
+        if (c.age > 0) {
+          c.v.y -= 1350 * dt; c.p.addScaledVector(c.v, dt);
+          c.r.x += c.w.x * dt; c.r.y += c.w.y * dt; c.r.z += c.w.z * dt;
+          const fl = c.fy + R * .16;
+          if (c.p.y < fl) {
+            c.p.y = fl; if (Math.abs(c.v.y) > 60) { c.v.y = -c.v.y * .3; c.w.multiplyScalar(.55); } else c.v.y = 0;
+            c.v.x *= .8; c.v.z *= .8;
+            c.r.x = lerp(c.r.x, Math.round(c.r.x / Math.PI) * Math.PI, .2); c.r.z = lerp(c.r.z, Math.round(c.r.z / Math.PI) * Math.PI, .2); c.w.x *= .8; c.w.z *= .8;
+          }
+          s = R * clamp((c.life - c.age) / .6, 0, 1);
+        }
+      }
+      dummy.position.copy(c.p); dummy.rotation.set(c.r.x, c.r.y, c.r.z); dummy.scale.setScalar(Math.max(s, .0001)); dummy.updateMatrix(); coins.setMatrixAt(i, dummy.matrix);
+    });
+    coins.instanceMatrix.needsUpdate = true;
+    if (!running) { coinsOn = false; coins.visible = false; }
   }
 
   /* ---------- headline letters, the changing word, decoding labels, magnetic buttons, label lines ---------- */
@@ -657,17 +682,17 @@ import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.j
     if (window.SplitText && !still) { try { chars = new SplitText(el, { type: "words,chars" }).chars; } catch (e) {} }
     return { id, chars, on: false };
   });
-  const playHead = h => h.chars.length && gsap.fromTo(h.chars, { yPercent: 70, opacity: 0, rotateX: -60 }, { yPercent: 0, opacity: 1, rotateX: 0, duration: .7, stagger: .022, ease: "power3.out", overwrite: true });
+  const playHead = h => h.chars.length && gsap.fromTo(h.chars, { yPercent: 60, opacity: 0 }, { yPercent: 0, opacity: 1, duration: .8, stagger: .02, ease: "power3.out", overwrite: true });
   const ROT = ["gold.", "lessons.", "answers.", "brokers."]; let ri = 0;
   if (!still) setInterval(() => {
-    const el = $("rot"); if (+$("h-a").style.opacity < .5) return;
+    const el = $("rot"); if ((shownV["h-a"] ?? 1) < .5) return;
     ri = (ri + 1) % ROT.length;
-    gsap.to(el.children, { yPercent: -90, opacity: 0, rotateX: 80, duration: .28, stagger: .02, ease: "power2.in", onComplete: () => {
+    gsap.to(el.children, { yPercent: -60, opacity: 0, duration: .3, stagger: .015, ease: "power2.in", onComplete: () => {
       el.innerHTML = ROT[ri].split("").map(ch => `<span>${ch}</span>`).join("");
-      gsap.from(el.children, { yPercent: 90, opacity: 0, rotateX: -80, duration: .5, stagger: .035, ease: "back.out(2)" });
+      gsap.from(el.children, { yPercent: 60, opacity: 0, duration: .55, stagger: .03, ease: "power3.out" });
     } });
-  }, 2600);
-  const GL = "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789#$%&@";
+  }, 3000);
+  const GL = "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789";
   function scramble(el, text, dur = .6) {
     if (still) { el.textContent = text; return; }
     const st = performance.now(); cancelAnimationFrame(el._sr);
@@ -682,17 +707,20 @@ import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.j
   const mags = [...document.querySelectorAll(".mag,.cta a,.endcta a")]; mags.forEach(m => m.classList.add("mag"));
   if (!still) addEventListener("pointermove", e => mags.forEach(m => {
     const r = m.getBoundingClientRect(), dx = e.clientX - (r.left + r.width / 2), dy = e.clientY - (r.top + r.height / 2), on = Math.hypot(dx, dy) < 100;
-    gsap.to(m, { x: on ? dx * .3 : 0, y: on ? dy * .3 : 0, duration: .5, ease: "power3.out" });
+    if (on || m._mag) { m._mag = on; gsap.to(m, { x: on ? dx * .25 : 0, y: on ? dy * .25 : 0, duration: .6, ease: "power3.out" }); }
   }), { passive: true });
   const svg = $("lines"), NS = "http://www.w3.org/2000/svg";
-  const mkLine = () => { const g = document.createElementNS(NS, "g"), l = document.createElementNS(NS, "line"), c = document.createElementNS(NS, "circle"); c.setAttribute("r", 3.5); g.append(l, c); svg.appendChild(g); return { g, l, c }; };
+  const mkLine = () => { const g = document.createElementNS(NS, "g"), l = document.createElementNS(NS, "line"), c = document.createElementNS(NS, "circle"); c.setAttribute("r", 3.5); g.append(l, c); svg.appendChild(g); return { g, l, c, o: -1 }; };
   const LN = [mkLine(), mkLine(), mkLine(), mkLine(), mkLine()];
   function link(L, from, to, o) {
-    L.g.style.opacity = o; if (o < .01) return;
-    L.l.setAttribute("x1", from[0]); L.l.setAttribute("y1", from[1]); L.l.setAttribute("x2", to[0]); L.l.setAttribute("y2", to[1]);
-    L.c.setAttribute("cx", to[0]); L.c.setAttribute("cy", to[1]);
+    o = Math.round(o * 200) / 200; if (o !== L.o) { L.o = o; L.g.style.opacity = o; } if (o < .01) return;
+    L.l.setAttribute("x1", from[0].toFixed(1)); L.l.setAttribute("y1", from[1].toFixed(1)); L.l.setAttribute("x2", to[0].toFixed(1)); L.l.setAttribute("y2", to[1].toFixed(1));
+    L.c.setAttribute("cx", to[0].toFixed(1)); L.c.setAttribute("cy", to[1].toFixed(1));
   }
   const near = (r, x, y) => [clamp(x, r.left + 8, r.right - 8), clamp(y, r.top + 6, r.bottom - 6)];
+  // label positions, measured once (not every frame)
+  const anch = {};
+  function measure() { ["c1", "c2", "c3", "bk", "hi"].forEach(id => { const e = $$(id); anch[id] = { l: e.offsetLeft, t: e.offsetTop, w: e.offsetWidth }; }); }
   // 3D → the view's 2D coordinates
   const _v = new Vector3();
   function toView(obj, x = 0, y = 0, z = 0) { _v.set(x, y, z); obj.localToWorld(_v); _v.project(camera); return [(_v.x + 1) * .5 * W, (1 - _v.y) * .5 * H]; }
@@ -701,9 +729,9 @@ import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.j
     [[-w / 2, -h / 2], [w / 2, -h / 2], [w / 2, h / 2], [-w / 2, h / 2]].forEach(([x, y]) => { const q = toView(obj, x, y); l = Math.min(l, q[0]); r = Math.max(r, q[0]); tp = Math.min(tp, q[1]); b = Math.max(b, q[1]); });
     return { left: l, right: r, top: tp, bottom: b };
   }
-  addEventListener("deviceorientation", e => { if (e.gamma == null || still) return; ptr.tx = clamp(e.gamma / 40, -.5, .5); ptr.ty = clamp((e.beta - 50) / 50, -.5, .5); }, { passive: true });
+  addEventListener("deviceorientation", e => { if (e.gamma == null || still) return; ptr.tx = clamp(e.gamma / 50, -.4, .4); ptr.ty = clamp((e.beta - 50) / 60, -.4, .4); }, { passive: true });
 
-  /* ---------- below the story: numbers count, headings rise, text fills in, cards fly in, tilt and glow under your finger ---------- */
+  /* ---------- below the story: numbers count, headings rise, text fills in, cards ease in, tilt and glow under your finger ---------- */
   const firstP = $("band").querySelector("p");
   if (firstP) firstP.insertAdjacentHTML("afterend", `<div class="stats">${[[8, "", "trusted brokers"], [15, "", "candle patterns"], [3, "", "free PDF guides"], [0, "$", "to join"]].map(([n, pre, l]) =>
     `<div class="stat"><b data-n="${n}" data-pre="${pre}">${pre}${n}</b><span>${l}</span></div>`).join("")}</div>`);
@@ -711,28 +739,28 @@ import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.j
     document.querySelectorAll(".stat b").forEach(b => {
       const n = +b.dataset.n, pre = b.dataset.pre, o = { v: n === 0 ? 100 : 0 };
       b.textContent = pre + o.v;
-      ScrollTrigger.create({ trigger: b, start: "top 90%", once: true, onEnter: () => gsap.to(o, { v: n, duration: 1.8, ease: "power2.out", onUpdate: () => b.textContent = pre + Math.round(o.v), onComplete: () => gsap.fromTo(b, { scale: 1.3 }, { scale: 1, duration: .6, ease: "back.out(3)" }) }) });
+      ScrollTrigger.create({ trigger: b, start: "top 90%", once: true, onEnter: () => gsap.to(o, { v: n, duration: 1.8, ease: "power2.out", onUpdate: () => b.textContent = pre + Math.round(o.v) }) });
     });
     document.querySelectorAll(".band h2").forEach(h => {
       let words = [h]; try { words = new SplitText(h, { type: "words" }).words; } catch (e) {}
-      gsap.from(words, { yPercent: 80, opacity: 0, rotateX: -50, stagger: .06, duration: .8, ease: "power3.out", scrollTrigger: { trigger: h, start: "top 88%" } });
+      gsap.from(words, { yPercent: 60, opacity: 0, stagger: .06, duration: .9, ease: "power3.out", scrollTrigger: { trigger: h, start: "top 88%" } });
     });
     document.querySelectorAll(".band > p").forEach(p => {
       let words = []; try { words = new SplitText(p, { type: "words" }).words; } catch (e) {}
-      if (words.length) gsap.fromTo(words, { opacity: .15 }, { opacity: 1, stagger: .05, ease: "none", scrollTrigger: { trigger: p, start: "top 90%", end: "bottom 55%", scrub: true } });
+      if (words.length) gsap.fromTo(words, { opacity: .2 }, { opacity: 1, stagger: .05, ease: "none", scrollTrigger: { trigger: p, start: "top 90%", end: "bottom 55%", scrub: true } });
     });
     const items = gsap.utils.toArray(".item,.step,.stat,.bgrid a,.cta a");
-    gsap.set(items, { opacity: 0, y: 60, rotateX: -35, transformPerspective: 700 });
-    ScrollTrigger.batch(items, { start: "top 92%", onEnter: els => gsap.to(els, { opacity: 1, y: 0, rotateX: 0, stagger: .09, duration: .9, ease: "back.out(1.6)" }) });
+    gsap.set(items, { opacity: 0, y: 40 });
+    ScrollTrigger.batch(items, { start: "top 92%", onEnter: els => gsap.to(els, { opacity: 1, y: 0, stagger: .08, duration: .9, ease: "power3.out" }) });
     let lastTilt = null;
     addEventListener("pointermove", e => {
       const el = e.target.closest ? e.target.closest(".item,.step,.stat") : null;
       if (el) {
         const r = el.getBoundingClientRect(), x = (e.clientX - r.left) / r.width, y = (e.clientY - r.top) / r.height;
         el.style.setProperty("--mx", x * 100 + "%"); el.style.setProperty("--my", y * 100 + "%");
-        gsap.to(el, { rotateY: (x - .5) * 10, rotateX: -(y - .5) * 10, duration: .4, ease: "power2.out", transformPerspective: 700 });
+        gsap.to(el, { rotateY: (x - .5) * 6, rotateX: -(y - .5) * 6, duration: .5, ease: "power2.out", transformPerspective: 800 });
       }
-      if (lastTilt && lastTilt !== el) { gsap.to(lastTilt, { rotateY: 0, rotateX: 0, duration: .6 }); lastTilt.style.setProperty("--my", "-60%"); }
+      if (lastTilt && lastTilt !== el) { gsap.to(lastTilt, { rotateY: 0, rotateX: 0, duration: .7 }); lastTilt.style.setProperty("--my", "-60%"); }
       lastTilt = el;
     }, { passive: true });
   }
@@ -740,12 +768,12 @@ import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.j
   $("mq1").innerHTML = mqRow(BROKERS); $("mq2").innerHTML = mqRow([...BROKERS].reverse());
   const tr1 = $("mq1").firstChild, tr2 = $("mq2").firstChild; let mx1 = 0, mx2 = null, mqW = 0;
   addEventListener("resize", () => { mqW = 0; mx2 = null; });
-  function marquee(dt, vel) {
+  function marquee(dt) {
     if (!mqW) mqW = tr1.scrollWidth / 2; const w = mqW; if (!w) return;
-    const sp = (.5 + Math.abs(vel) * .5) * dt * 60;
+    const sp = .45 * dt * 60;
     if (mx2 === null) mx2 = -w;
     mx1 -= sp; if (mx1 < -w) mx1 += w; mx2 += sp; if (mx2 > 0) mx2 -= w;
-    tr1.style.transform = `translateX(${mx1}px) skewX(${-vel * .8}deg)`; tr2.style.transform = `translateX(${mx2}px) skewX(${-vel * .8}deg)`;
+    tr1.style.transform = `translate3d(${mx1.toFixed(1)}px,0,0)`; tr2.style.transform = `translate3d(${mx2.toFixed(1)}px,0,0)`;
   }
 
   /* ---------- chapter dots: tap to jump ---------- */
@@ -753,223 +781,239 @@ import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.j
   chapNav.addEventListener("click", e => {
     const b = e.target.closest("button"); if (!b) return;
     const y = stage.offsetTop + (CH[+b.dataset.i][1] + .004) * (stage.offsetHeight - innerHeight);
-    if (LEN) LEN.scrollTo(y, { duration: 1.8 }); else scrollTo({ top: y, behavior: still ? "auto" : "smooth" });
+    if (LEN) LEN.scrollTo(y, { duration: 2 }); else scrollTo({ top: y, behavior: still ? "auto" : "smooth" });
   });
-  let chapHideT = 0;
+  let chapHideT = 0, navShown = null;
 
-  /* ---------- size changes and slower phones ---------- */
+  /* ---------- build, warm up so nothing stutters later, and resolution that adapts to the phone ---------- */
+  buildAll();
+  function warmUp() {
+    const hidden = []; scene.traverse(o => { if (!o.visible) { hidden.push(o); o.visible = true; } });
+    try { renderer.compile(scene, camera); renderer.compile(bgScene, bgCam); } catch (e) {}
+    hidden.forEach(o => o.visible = false);
+    [TXA, TXB, TXP, TXM, TXI, TXC, TXL, TXK, ...noteTexs, glowTex, shadowTex, TX.roundA, TX.snowMask, TX.cardFrame, TX.phoneFrame, TX.holoFrame, TX.bar].forEach(t => { try { renderer.initTexture(t); } catch (e) {} });
+  }
+  warmUp();
   let bW = W, bH = H, rsT = 0;
   addEventListener("resize", () => {
     W = view.clientWidth || innerWidth; H = view.clientHeight || innerHeight;
     renderer.setSize(W, H, false); composer.setSize(W, H);
     camera.aspect = W / H; camera.updateProjectionMatrix();
-    bgU.uV.value.set(W * renderer.getPixelRatio(), H * renderer.getPixelRatio()); sizeTc();
-    clearTimeout(rsT); rsT = setTimeout(() => { if (Math.abs(W - bW) > 2 || Math.abs(H - bH) / bH > .15) { bW = W; bH = H; buildAll(); } }, 200);
+    bgU.uV.value.set(W * dprCur, H * dprCur);
+    clearTimeout(rsT); rsT = setTimeout(() => { if (Math.abs(W - bW) > 2 || Math.abs(H - bH) / bH > .15) { bW = W; bH = H; buildAll(); warmUp(); } else measure(); }, 250);
   });
-  function goLite() {
-    lite = true; DPR = 1; renderer.setPixelRatio(1); composer.setPixelRatio(1); composer.setSize(W, H);
-    bgU.uV.value.set(W, H); bloom.enabled = false; finish.uniforms.uCA.value = 0;
-    if (mirror) mirror.visible = false; BOK.forEach(b => b.el.remove()); BOK.length = 0;
+  function setDPR(v) {
+    dprCur = v; renderer.setPixelRatio(v); composer.setPixelRatio(v); composer.setSize(W, H); bgU.uV.value.set(W * v, H * v);
+    if (dust) dust.material.uniforms.uS.value = 1.6 * v; if (bokeh) bokeh.material.uniforms.uS.value = 70 * v; if (hDots) hDots.material.uniforms.uS.value = 2.6 * k * v;
+  }
+  function goLite() { lite = true; bloom.enabled = false; if (mirror) mirror.visible = false; setDPR(1); }
+  let perfSum = 0, perfN = 0, goodRuns = 0, slowRuns = 0;
+  function adapt(dt) {
+    if (/[?&]full\b/.test(location.search)) return;
+    perfSum += dt; if (++perfN < 50) return;
+    const avg = perfSum / perfN; perfSum = 0; perfN = 0;
+    if (avg > 1 / 45) { goodRuns = 0; if (dprCur > 1.01) setDPR(Math.max(1, dprCur - .25)); else if (!lite && ++slowRuns >= 2) goLite(); }
+    else if (avg < 1 / 57) { if (++goodRuns >= 4 && dprCur < Math.min(DPRMAX, 1.75) - .01) { goodRuns = 0; setDPR(Math.min(DPRMAX, 1.75, dprCur + .125)); } }
+    else goodRuns = 0;
   }
 
-  /* ---------- the story, driven by scroll ---------- */
+  /* ---------- the story, driven by (smoothed) scroll ---------- */
   const t0 = performance.now() / 1000;
-  let front = -1, vel = 0, burstDone = false, prevT = 0, lastChap = -1, landed = false, frames = 0, ftSum = 0, chartTick = 0;
+  let front = -1, burstDone = false, prevT = 0, lastChap = -1, chartTick = 0, Ps = 0, started = false;
   P.loop(t => {
-    const dt = Math.min(.1, t - (prevT || t)); prevT = t; frames++;
-    if (frames > 40 && frames <= 160) { ftSum += dt; if (frames === 160 && ftSum / 120 > 1 / 40 && !/[?&]full\b/.test(location.search)) goLite(); }
-    vel = lerp(vel, clamp((LEN ? LEN.velocity : 0) * .5, -14, 14), .1);
+    const dt = Math.min(.05, t - (prevT || t)); prevT = t;
     const sr = stage.getBoundingClientRect(), vh = H, inView = sr.bottom > 0;
-    marquee(dt, vel); drawSparks(); bear.frame(dt);
-    const navOn = sr.bottom > innerHeight * .5; chapNav.style.opacity = navOn ? 1 : 0; chapNav.style.pointerEvents = navOn ? "auto" : "none";
+    vrTop = Math.min(0, sr.bottom - H);
+    drawSparks(); bear.frame(dt);
+    const navOn = sr.bottom > innerHeight * .5; if (navOn !== navShown) { navShown = navOn; chapNav.style.opacity = navOn ? 1 : 0; chapNav.style.pointerEvents = navOn ? "auto" : "none"; }
+    if (sr.bottom < innerHeight) marquee(dt);
     if (!inView) { bear.set("idle", ""); return; }
+    if (started) adapt(dt); started = true;
 
-    const P0 = P.prog(stage), p = oldOf(P0), hp = seg(P0, H0, H1);
+    const Praw = P.prog(stage);
+    Ps += (Praw - Ps) * (1 - Math.exp(-dt * 8)); if (Math.abs(Praw - Ps) < 1e-5) Ps = Praw;
+    const P0 = Ps, p = oldOf(P0), hp = seg(P0, H0, H1);
     const hw = ease(seg(hp, 0, .14)) * (1 - ease(seg(hp, .86, 1)));
-    if (grow < 1) { grow = clamp((performance.now() - gt0) / 380, 0, 1); if ((chartTick++ & 1) === 0 || grow >= 1) drawChart(grow); }
-    if (priceDirty) drawPrice();
+    if (grow < 1) { grow = clamp((performance.now() - gt0) / 380, 0, 1); if ((chartTick++ % 3) === 0 || grow >= 1) drawChart(grow); }
+    if (priceDirty && (++priceTick % 2 === 0 || grow >= 1)) drawPrice();
+    if (isl.dirty || isl.e > .55) drawIsland(t);
     askTick(t);
     barFill.scale.x = Math.max(.001, barState.f);
 
-    // entrance: warp in from deep space, land with a shockwave, the screen switches on
-    const age = t - t0, fly = still ? 1 : 1 - Math.pow(1 - clamp(age / 1.05, 0, 1), 3);
-    if (!landed && (still || age > 1.05)) { landed = true; shock(); }
-    const on = still ? 1 : seg(age, .95, 1.35);
-    MAT.glow.opacity = still ? 0 : Math.sin(Math.PI * seg(age, .95, 1.6)) * .9;
-    const sk = t - shakeT, shk = sk < .35 ? 12 * (1 - sk / .35) : 0;
+    // entrance: the scene fades up from black, the phone rises softly, the screen switches on
+    const age = t - t0, rev = still ? 1 : ease(clamp(age / 1.5, 0, 1));
+    renderer.toneMappingExposure = still ? .95 : .1 + .85 * ease(clamp(age / 1.2, 0, 1));
+    const on = still ? 1 : seg(age, .75, 1.15);
+    MAT.glow.opacity = still ? 0 : Math.sin(Math.PI * seg(age, .75, 1.5)) * .35;
 
-    // chapters: spin · notifications · exploded view · hologram · brokers · end
-    const spin = ease(seg(p, .04, .14));
+    // chapters: spin (pausing on the back) · notifications · exploded view · hologram · brokers · end
+    const s1 = ease(seg(p, .04, .085)), s2 = ease(seg(p, .105, .14)), spinDeg = p < .14 ? 180 * s1 + 180 * s2 : 0;
     const nf = ease(seg(p, .155, .19)) * (1 - ease(seg(p, .27, .3)));
     const iso = ease(seg(p, .3, .36)) * (1 - ease(seg(p, .55, .61)));
     const bro = ease(seg(p, .62, .67)) * (1 - ease(seg(p, .86, .9)));
     const end = ease(seg(p, .9, .95));
-    const float = still ? 0 : Math.sin(t * 1.1) * 7;
-    let ry = -24 + (still ? 0 : Math.sin(t * .6) * 10) + (p < .14 ? spin * 360 : 0);
-    ry = lerp(ry, 0, Math.max(iso, bro, end, nf)); ry += ptr.x * 24 * (1 - bro);
-    let rx = lerp(8, 54, iso) - ptr.y * 10 + vel; rx = lerp(rx, 4, Math.max(bro, nf));
-    let rz = lerp(0, -32, iso);
-    let sc = lerp(1, .9, iso) * lerp(1, .6, bro) * lerp(1, .82, nf) * lerp(1, .86, end);
-    let py = float + iso * 10 - bro * vh * .05 + nf * vh * .1 - end * vh * .08;
-    if (hw > 0) { const turn = ease(seg(hp, .25, .82)); rx = lerp(rx, 58 - ptr.y * 8, hw); ry = lerp(ry, ptr.x * 12, hw); rz = lerp(rz, turn * 75, hw); sc = lerp(sc, 1.08, hw); py = lerp(py, vh * .15 + float * .5, hw); }
-    if (!dragging) { dragYaw += yawV * dt * .15; yawV *= Math.pow(.02, dt); dragYaw *= Math.pow(.2, dt); }
-    const tz = (1 - fly) * -2600, spinIn = (1 - fly) * 600;
-    phoneRoot.position.set(0, -py, tz);
-    phoneRoot.rotation.set(-rx * DEG, (ry + spinIn + dragYaw + flip.a) * DEG, -rz * DEG);
+    const float = still ? 0 : Math.sin(t * .9) * 4;
+    let ry = -18 + (still ? 0 : Math.sin(t * .45) * 6) + spinDeg;
+    ry = lerp(ry, 0, Math.max(iso, bro, end, nf)); ry += ptr.x * 20 * (1 - bro);
+    let rx = lerp(6, 54, iso) - ptr.y * 8; rx = lerp(rx, 4, Math.max(bro, nf));
+    let rz = lerp(0, -30, iso);
+    let sc = lerp(1, .9, iso) * lerp(1, .6, bro) * lerp(1, .82, nf) * lerp(1, .86, end) * lerp(.94, 1, rev) * bump.s;
+    let py = float + iso * 10 - bro * vh * .05 + nf * vh * .1 - end * vh * .08 + (1 - rev) * 60;
+    if (hw > 0) { const turn = ease(seg(hp, .25, .82)); rx = lerp(rx, 56 - ptr.y * 6, hw); ry = lerp(ry, ptr.x * 10, hw); rz = lerp(rz, turn * 35, hw); sc = lerp(sc, 1.06, hw); py = lerp(py, vh * .14 + float * .5, hw); }
+    if (!dragging) { yawV += (-24 * dragYaw - 2 * Math.sqrt(24) * yawV) * dt; dragYaw += yawV * dt; }
+    phoneRoot.position.set(0, -py, 0);
+    phoneRoot.rotation.set(-rx * DEG, (ry + dragYaw) * DEG, -rz * DEG);
     phoneRoot.scale.setScalar(sc);
-    MAT.scan.uniforms.uY.value = 1.3 - ((t * .35) % 1.3); MAT.scan.uniforms.uO.value = on;
+    MAT.scan.uniforms.uY.value = 1.3 - ((t * .22) % 1.3); MAT.scan.uniforms.uO.value = on;
 
-    // moving coloured lights, glow, floor, ring
-    const la = t * .6, pulseT = still ? 0 : Math.sin(t * 2) * .5 + .5;
-    rimA.position.set(Math.cos(la) * 420, 160 + Math.sin(la * .7) * 120, 260 + Math.sin(la) * 200);
-    rimB.position.set(-Math.cos(la * .8) * 420, -60 + Math.cos(la * .5) * 120, 240 - Math.sin(la * .8) * 200);
+    // slow studio lights, glow, floor, ring
+    const la = t * .18, pulseT = still ? 0 : Math.sin(t * 1.2) * .5 + .5;
+    rimA.position.set(Math.cos(la) * 420, 160 + Math.sin(la * .7) * 100, 260 + Math.sin(la) * 180);
+    rimB.position.set(-Math.cos(la * .8) * 420, -60 + Math.cos(la * .5) * 100, 240 - Math.sin(la * .8) * 180);
     const openFlag = p > .35 && p < .57 ? 1 : 0;
-    halo.material.opacity = (.55 + .25 * pulseT + Math.max(openFlag, bro, hw) * .3) * fly; halo.position.y = -py; halo.scale.setScalar(sc * (1 + pulseT * .05));
-    floorU.uOff.value = (P0 * 5200 + t * 12) % 46;
+    halo.material.opacity = (.5 + .15 * pulseT + Math.max(openFlag, bro, hw) * .2) * rev; halo.position.y = -py; halo.scale.setScalar(sc);
     const lift = (root.position.y - py) - PH / 2 * sc - FY;
-    contact.material.opacity = .6 * clamp(1 - lift / 260, .15, 1) * fly; contact.scale.set(sc * (1 + lift / 400), 1, 1);
-    floorGlow.material.opacity = (.75 - iso * .3 - hw * .25) * fly;
-    ring.material.opacity = bro * (.6 + .4 * pulseT); ring.position.y = -(RR * .42 + CHt * .7); ring.scale.setScalar(lerp(.3, 1, bro));
-    ringGlow.material.opacity = bro * .7; ringGlow.position.y = ring.position.y - .5; ringGlow.scale.setScalar(lerp(.3, 1, bro));
+    contact.material.opacity = .65 * clamp(1 - lift / 260, .15, 1) * rev; contact.scale.set(sc * (1 + lift / 400), 1, 1);
+    floorGlow.material.opacity = (.8 - iso * .3 - hw * .25) * on;
+    beam.material.uniforms.uO.value = rev * (1 - hw * .5);
+    ring.material.opacity = bro * (.55 + .25 * pulseT); ring.position.y = -(RR * .42 + CHt * .7); ring.scale.setScalar(lerp(.4, 1, bro));
+    ringGlow.material.opacity = bro * .6; ringGlow.position.y = ring.position.y - .5; ringGlow.scale.setScalar(lerp(.4, 1, bro));
 
-    // chapter change: light sweep, bear hop, dots
+    // chapter change: the bear hops, the dots update
     let chap = 0; for (let i = 0; i < CH.length; i++) if (P0 + .001 >= CH[i][1]) chap = i;
     if (chap !== lastChap) {
-      if (lastChap >= 0 && !still) { gsap.fromTo("#flash", { xPercent: -120 }, { xPercent: 120, duration: .9, ease: "power2.inOut" }); bear.hop(); }
+      if (lastChap >= 0 && !still) bear.hop();
       [...chapNav.children].forEach((b, i) => { b.classList.toggle("on", i === chap); b.classList.toggle("show", i === chap); });
       clearTimeout(chapHideT); chapHideT = setTimeout(() => chapNav.querySelectorAll(".show").forEach(b => b.classList.remove("show")), 1600);
       lastChap = chap;
     }
 
-    // candles circling the phone at the start and the end; faster while you scroll
-    const ov = clamp((1 - ease(seg(p, .02, .06))) + ease(seg(p, .92, .97)), 0, 1) * fly;
-    orbit.forEach(o => {
+    // candles float around the phone at the start and the end, drifting gently
+    const ov = clamp((1 - ease(seg(p, .02, .07))) + ease(seg(p, .92, .97)), 0, 1) * rev;
+    props.forEach(o => {
       o.grp.visible = ov > .01; if (!o.grp.visible) return;
-      const a = o.i / orbit.length * Math.PI * 2 + (still ? 0 : t * .45 * o.sp) + P0 * 20, R = PW * .95 * lerp(.4, 1, ov);
-      const x = Math.sin(a) * R, z = Math.cos(a) * R * .8, y = o.yo + Math.cos(a) * R * .22 + Math.sin(t * 1.4 + o.i) * 8 * k;
-      o.z = z; o.grp.position.set(x, -y, z); o.grp.rotation.set(0, (still ? 20 : t * 70 + o.i * 40) * DEG, -Math.sin(t + o.i) * 12 * DEG); o.grp.scale.setScalar(ov);
+      const R = o.r * lerp(1.5, 1, ov), a = o.a + (still ? 0 : Math.sin(t * .12 + o.i) * .05);
+      o.grp.position.set(Math.sin(a) * R, -(o.y + Math.cos(a) * R * .2) + (still ? 0 : Math.sin(t * .8 + o.i * 1.3) * 6 * k), Math.cos(a) * R * .6);
+      o.grp.rotation.set(0, (still ? 20 : t * 14 + o.i * 40) * DEG, -Math.sin(t * .5 + o.i) * 6 * DEG); o.grp.scale.setScalar(ov);
     });
 
-    // notifications pop out of the phone one by one, stack up, then fly away
+    // notifications pop out of the phone one by one, stack up, then float away
     notes.forEach(n => {
-      const a = still ? (nf > .5 ? 1 : 0) : back(seg(p, .18 + n.i * .02, .215 + n.i * .02)), out = ease(seg(p, .265 + n.i * .006, .295 + n.i * .006));
+      const a = still ? (nf > .5 ? 1 : 0) : backS(seg(p, .18 + n.i * .02, .215 + n.i * .02)), out = ease(seg(p, .265 + n.i * .006, .295 + n.i * .006));
       const o = clamp(a * 2, 0, 1) * (1 - out);
       n.m.visible = o > .001; if (!n.m.visible) return;
       n.m.material.opacity = o;
-      const ty = lerp(-PH * .3, -vh * .3 + n.i * 66 * k, a) - out * vh * .35, tz2 = lerp(-40, 40 + (2 - n.i) * 14, a) + out * 120;
-      n.m.position.set((n.i - 1) * out * 160, -ty, tz2); n.m.rotation.x = -((1 - a) * -50 + out * 20) * DEG; n.m.scale.setScalar(lerp(.35, 1, a));
+      const ty = lerp(-PH * .3, -vh * .3 + n.i * 66 * k, a) - out * vh * .25, tz2 = lerp(-40, 40 + (2 - n.i) * 14, a) + out * 80;
+      n.m.position.set((n.i - 1) * out * 100, -ty, tz2); n.m.rotation.x = -((1 - a) * -40 + out * 12) * DEG; n.m.scale.setScalar(lerp(.35, 1, a));
     });
 
-    // exploded layers: open one after another with a springy overshoot, shadows on the screen, then snap shut with a pulse
+    // exploded layers: open one after another, shadows on the screen, then close with a soft pulse
     let open = 0;
     const scrB = ease(seg(p, .62, .65)) * (1 - ease(seg(p, .88, .91)));
     phoneRoot.updateMatrixWorld(); const face = Math.abs(phoneRoot.matrixWorld.elements[10]) / Math.max(.001, sc);
     const layerOp = on * (1 - scrB) * (1 - hw) * clamp((face - .12) / .25, 0, 1);
     layers.forEach(L => {
-      const e = p < .48 ? back(seg(p, .35 + (L.i + 1) * .014, .41 + (L.i + 1) * .014)) : 1 - ease(seg(p, .53, .57));
+      const e = p < .48 ? backS(seg(p, .35 + (L.i + 1) * .014, .41 + (L.i + 1) * .014)) : 1 - ease(seg(p, .53, .57));
       if (L.i === 2) open = e;
       L.grp.position.z = zS + (.8 + L.i * .25) * k + Math.max(0, e) * (L.i + 1) * 62 * k;
       L.mesh.material.opacity = layerOp;
-      if (L.shadow) { L.shadow.material.opacity = clamp(e, 0, 1) * .55 * layerOp; L.shadow.scale.setScalar(1 + Math.max(0, e) * .3); }
+      if (L.shadow) { L.shadow.material.opacity = clamp(e, 0, 1) * .5 * layerOp; L.shadow.scale.setScalar(1 + Math.max(0, e) * .3); }
     });
     MAT.bar.opacity = layerOp;
-    const pz = seg(p, .57, .61); pulseM.material.opacity = pz > 0 && pz < 1 ? (1 - pz) * .9 : 0; pulseM.scale.setScalar((1 + pz * .5) * sc); pulseM.position.y = -py;
+    const pz = seg(p, .57, .61); pulseM.material.opacity = pz > 0 && pz < 1 ? (1 - pz) * .5 : 0; pulseM.scale.setScalar((1 + pz * .35) * sc); pulseM.position.y = -py;
 
     // screen pages
-    MAT.scrA.color.setScalar(on); MAT.price.opacity = on * (1 - scrB); MAT.scrB.opacity = scrB * on;
+    MAT.scrA.color.setScalar(on); MAT.price.opacity = on * (1 - scrB); MAT.island.opacity = on; MAT.scrB.opacity = scrB * on;
     const outAll = seg(p, .66, .73), inAll = ease(seg(p, .85, .89));
     MAT.mini.opacity = scrB * clamp(1 - ease(seg(p, .66, .7)) + inAll, 0, 1);
 
-    // hologram: real gold candles rise out of the screen, a scanner passes through them, data floats up
+    // hologram: real gold candles rise out of the screen, a scanner passes through, data floats up
     if (hGlow) {
-      hGlow.material.opacity = hw * .8; hScan.material.opacity = hw * .45; hScan.visible = hw > .01;
-      hScan.position.z = zS + 8 * k + ((t * .5) % 1) * HMAX;
+      hGlow.material.opacity = hw * .7; hScan.material.opacity = hw * .3; hScan.visible = hw > .01;
+      hScan.position.z = zS + 8 * k + ((t * .3) % 1) * HMAX;
       hDots.visible = hw > .01 && !lite; hDots.material.uniforms.uOp.value = hw; hDots.material.uniforms.uT.value = t;
       holo.forEach(h => {
-        const g = still ? (hw > .5 ? 1 : 0) : back(seg(hp, .12 + h.i * .018, .22 + h.i * .018)) * (1 - ease(seg(hp, .84, .95)));
+        const g = still ? (hw > .5 ? 1 : 0) : backS(seg(hp, .12 + h.i * .018, .24 + h.i * .018), 1.1) * (1 - ease(seg(hp, .84, .95)));
         h.grp.visible = g > .003; if (h.grp.visible) h.grp.scale.z = Math.max(.001, g);
       });
     }
-    const hiV = win(hp, .42, .84, .04); $("hi").style.opacity = hiV;
+    const hiV = win(hp, .42, .84, .04); setOp("hi", hiV);
 
     // brokers: cards fly out into a ring, and each one is pointed out in turn
-    const rot = ease(seg(p, .73, .85)) * 315 + (still ? 0 : Math.sin(t * .8) * 4), live = p > .655 && p < .895;
+    const rot = ease(seg(p, .73, .85)) * 315, live = p > .655 && p < .895;
     let best = -1, bestZ = -1e9;
     cards.forEach(c => {
       c.grp.visible = live; if (!live) return;
-      const a = (c.i * 45 - rot) * Math.PI / 180, e = (still ? 1 : back(seg(outAll, c.i * .06, c.i * .06 + .5))) * (1 - inAll);
-      const x = Math.sin(a) * RR, z = Math.cos(a) * RR, y = Math.cos(a) * RR * .42 + 10 * k + (still ? 0 : Math.sin(t * 1.6 + c.i) * 4 * k);
+      const a = (c.i * 45 - rot) * Math.PI / 180, e = (still ? 1 : backS(seg(outAll, c.i * .06, c.i * .06 + .5))) * (1 - inAll);
+      const x = Math.sin(a) * RR, z = Math.cos(a) * RR, y = Math.cos(a) * RR * .42 + 10 * k + (still ? 0 : Math.sin(t * 1.2 + c.i) * 2.5 * k);
       const f = Math.max(0, Math.cos(a)) ** 4;
-      c.grp.position.set(x * e, -(y * e - (1 - e) * vh * .02), z * e);
-      c.grp.rotation.set(-(1 - e) * 60 * DEG, -Math.sin(a) * 25 * e * DEG, 0);
-      c.grp.scale.setScalar(lerp(.25, 1 + f * .18, e));
-      c.card.material.opacity = lerp(.2, .55 + .45 * f, clamp(e, 0, 1));
-      c.glow.material.opacity = f * clamp(e, 0, 1) * .9 * (.75 + .25 * pulseT);
+      c.grp.position.set(x * e, -(y * e - (1 - e) * vh * .02) + f * 6 * k, z * e);
+      c.grp.rotation.set(-(1 - e) * 50 * DEG, -Math.sin(a) * 22 * e * DEG, 0);
+      c.grp.scale.setScalar(lerp(.25, 1 + f * .16, e));
+      c.card.material.opacity = lerp(.2, .6 + .4 * f, clamp(e, 0, 1));
+      c.glow.material.opacity = f * clamp(e, 0, 1) * .55;
       if (z * e > bestZ) { bestZ = z * e; best = c.i; }
     });
     const bkV = win(p, .72, .86, .02);
-    $("bk").style.opacity = bkV;
+    setOp("bk", bkV);
     if (bkV > 0 && best !== front) {
-      front = best; scramble($("bkn"), cards[best].n, .45);
-      if (!still) gsap.fromTo("#bkn", { y: 10, opacity: .3 }, { y: 0, opacity: 1, duration: .45, ease: "power3.out", overwrite: true });
+      front = best; scramble($("bkn"), cards[best].n, .5);
+      if (!still) gsap.fromTo("#bkn", { y: 8, opacity: .4 }, { y: 0, opacity: 1, duration: .5, ease: "power3.out", overwrite: true });
     }
 
-    // the end: candles, coins and fireworks
-    if (p > .935 && !burstDone) { burstDone = true; burst(); } else if (p < .9) burstDone = false;
+    // the end: gold coins fall
+    if (p > .935 && !burstDone) { burstDone = true; dropCoins(); bear.poke(); bear.hop(); } else if (p < .9) burstDone = false;
+    stepCoins(dt);
 
-    // the camera: a slow handheld drift, rises for the hologram, pulls back at the end, shakes on impact
-    const cz = camZ() * lerp(1, 1.06, end) * lerp(1, .96, hw);
-    camera.position.set((still ? 0 : Math.sin(t * .27) * 7) + (Math.random() - .5) * shk, (still ? 0 : Math.sin(t * .35) * 5) + hw * 150 + bro * 40 + (Math.random() - .5) * shk, cz);
-    camera.lookAt(0, -hw * 30 + bro * 10, 0);
+    // the camera: steady; it rises a little for the hologram and pulls back at the end
+    camera.position.set(0, hw * 90 + bro * 30, camZ() * lerp(1, 1.05, end) * lerp(1, .97, hw));
+    camera.lookAt(0, -hw * 20 + bro * 8, 0);
     camera.updateMatrixWorld(); scene.updateMatrixWorld();
     if (mirror && mirror.visible) { mirror.matrix.multiplyMatrices(RM, shell.matrixWorld); mirror.updateMatrixWorld(true); }
 
+    // dust: drifts up through the light; your finger pushes it away
+    const fOn = t - finger.t < .5; finger.s = lerp(finger.s, fOn ? 1 : 0, 1 - Math.exp(-dt * 6));
+    ndc.set(finger.x / W * 2 - 1, -(finger.y / H) * 2 + 1); _v.set(ndc.x, ndc.y, .5).unproject(camera).sub(camera.position).normalize();
+    const tzf = -camera.position.z / _v.z; dust.material.uniforms.uF.value.copy(camera.position).addScaledVector(_v, tzf);
+    dust.material.uniforms.uFS.value = finger.s; dust.material.uniforms.uT.value = t; dust.material.uniforms.uO.value = rev;
+    bokeh.material.uniforms.uT.value = t; bokeh.material.uniforms.uO.value = rev;
+
     // texts
-    show("h-a", 1 - ease(seg(p, .02, .06)), -30);
-    show("h-b", win(p, .05, .15));
-    show("h-n", win(p, .19, .3));
-    show("c1", win(p, .4, .54)); show("c2", win(p, .42, .54)); show("c3", win(p, .44, .55));
-    show("h-h", win(hp, .06, .92), -16);
-    show("h-d", win(p, .64, .88), -16);
-    show("h-c", ease(seg(p, .93, .97)));
-    $("h-c").querySelector(".endcta").style.pointerEvents = p > .95 ? "auto" : "none";
-    heads.forEach(h => { const o = +$(h.id).style.opacity; if (o > .05 && !h.on) { h.on = true; playHead(h); } else if (o < .01) h.on = false; });
-    calls.forEach(c => { const o = +$(c.id).style.opacity; if (o > .05 && !c.on) { c.on = true; scramble(c.b, c.text, .7); } else if (o < .01) c.on = false; });
+    sh("h-a", 1 - ease(seg(p, .02, .06)), -30);
+    sh("h-b", win(p, .05, .15));
+    sh("h-n", win(p, .19, .3));
+    sh("c1", win(p, .4, .54)); sh("c2", win(p, .42, .54)); sh("c3", win(p, .44, .55));
+    sh("h-h", win(hp, .06, .92), -16);
+    sh("h-d", win(p, .64, .88), -16);
+    sh("h-c", ease(seg(p, .93, .97)));
+    const ctaOn = p > .95; if ($$("h-c")._cta !== ctaOn) { $$("h-c")._cta = ctaOn; $("h-c").querySelector(".endcta").style.pointerEvents = ctaOn ? "auto" : "none"; }
+    heads.forEach(h => { const o = shownV[h.id] ?? 0; if (o > .05 && !h.on) { h.on = true; playHead(h); } else if (o < .01) h.on = false; });
+    calls.forEach(c => { const o = shownV[c.id] ?? 0; if (o > .05 && !c.on) { c.on = true; scramble(c.b, c.text, .7); } else if (o < .01) c.on = false; });
 
     // lines from labels to what they talk about
-    const vr = view.getBoundingClientRect();
     [["c1", 2, 0], ["c2", 1, 1], ["c3", 0, 0]].forEach(([id, li, right], n) => {
-      const o = +$(id).style.opacity; if (o < .01) return link(LN[n], 0, 0, 0);
-      const cr = $(id).getBoundingClientRect(), from = [(right ? cr.right - 34 : cr.left + 34) - vr.left, cr.top - vr.top];
+      const o = shownV[id] ?? 0; if (o < .01) return link(LN[n], 0, 0, 0);
+      const A = anch[id], from = [right ? A.l + A.w - 34 : A.l + 34, A.t + (1 - o) * 16];
       link(LN[n], from, near(rectOf(layers[li].mesh, layers[li].w, layers[li].h), from[0], from[1]), o);
     });
-    if (bkV > .01 && best >= 0) {
-      const br = $("bk").getBoundingClientRect(), q = toView(cards[best].card, 0, -CHt / 2);
-      link(LN[3], [W / 2, br.top - vr.top - 6], [q[0], q[1] + 4], bkV);
-    } else link(LN[3], 0, 0, 0);
-    if (hiV > .01 && holoHi && holoHi.grp.visible) {
-      const hr = $("hi").getBoundingClientRect(), q = toView(holoHi.grp, 0, 0, holoHi.top);
-      link(LN[4], [hr.right - vr.left - 12, hr.top - vr.top - 4], q, hiV);
-    } else link(LN[4], 0, 0, 0);
+    if (bkV > .01 && best >= 0) { const q = toView(cards[best].card, 0, -CHt / 2); link(LN[3], [W / 2, anch.bk.t - 6], [q[0], q[1] + 4], bkV); }
+    else link(LN[3], 0, 0, 0);
+    if (hiV > .01 && holoHi && holoHi.grp.visible) link(LN[4], [anch.hi.l + anch.hi.w - 12, anch.hi.t - 4], toView(holoHi.grp, 0, 0, holoHi.top), hiV);
+    else link(LN[4], 0, 0, 0);
 
     // the bear reacts to each part
     if (sr.bottom < innerHeight * .6) bear.set("idle", "");
     else if (hw > .3) bear.set("happy", "Real gold candles, in 3D!");
-    else if (p < .04) bear.set("idle", still || age > 3.1 ? "Hi, I'm Ice! Scroll down" : "");
+    else if (p < .04) bear.set("idle", still || age > 3.3 ? "Hi, I'm Ice! Scroll down" : "");
     else if (nf > .3) bear.set("happy", "Lessons come to your phone");
     else if (iso > .3) bear.set("idle", "Real prices, real lessons");
     else if (bro > .3) bear.set("happy", "Practise on demo first!");
     else if (p > .92) bear.set("hello", "Join free!");
     else bear.set("idle", "");
 
-    // sky, shooting stars, soft lights
-    paintSky(t, dt, vel, ov, age);
-    shoot(t);
-    BOK.forEach(b => { const yy = ((b.y - P0 * b.d * 3) % 1 + 1) % 1; b.el.style.transform = `translate3d(${b.x * W - b.s / 2 + ptr.x * b.d * 50}px,${yy * (vh + b.s) - b.s}px,0)`; });
-
-    $("hint").style.opacity = p < .02 && age > 1.4 ? 1 : 0; $("prog").style.width = (P0 * 100).toFixed(1) + "%";
-    bgU.uT.value = t; bgU.uA.value = Math.max(open * openFlag, bro, nf * .6, hw); bgU.uS.value = vel; bgU.uK.value.set(tap[0], tap[1], t - tapT);
-    finish.uniforms.uT.value = t; if (!lite) finish.uniforms.uCA.value = .012 + Math.abs(vel) * .0025;
+    setOp("hint", p < .02 && age > 1.6 ? 1 : 0); const pw = (P0 * 100).toFixed(1) + "%"; if ($$("prog")._w !== pw) { $$("prog")._w = pw; $$("prog").style.width = pw; }
+    bgU.uT.value = t; bgU.uA.value = Math.max(open * openFlag, bro, nf * .6, hw); bgU.uK.value.set(tap[0], tap[1], t - tapT);
+    finish.uniforms.uT.value = t;
     composer.render(dt);
   });
 })();

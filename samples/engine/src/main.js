@@ -17,6 +17,8 @@ import { OutputPass } from "three/addons/postprocessing/OutputPass.js";
 import { ShaderPass } from "three/addons/postprocessing/ShaderPass.js";
 import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.js";
 import { createFX, SKY_TOP } from "./fx.js";
+import { createReal, WATER_V, WATER_F, FINISH_F } from "./fx2.js";
+import { createSound } from "./sound.js";
 
 (() => {
   const P = window.P; if (!P) return;
@@ -110,11 +112,11 @@ import { createFX, SKY_TOP } from "./fx.js";
   const rpMain = new RenderPass(scene, camera); rpMain.clear = false; rpMain.clearDepth = true;
   const bloom = new UnrealBloomPass(new Vector2(W, H), .55, .5, .92);
   const bloomSize = bloom.setSize.bind(bloom); bloom.setSize = (w, h) => bloomSize(Math.round(w * .6), Math.round(h * .6));
-  const finish = new ShaderPass({ uniforms: { tDiffuse: { value: null }, uT: { value: 0 } },
+  const finish = new ShaderPass({ uniforms: { tDiffuse: { value: null }, uT: { value: 0 }, tB: { value: null }, tH: { value: null }, uSun: { value: new Vector3() }, uL: { value: 0 }, uAsp: { value: 1 } },
     vertexShader: "varying vec2 vUv;void main(){vUv=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}",
-    fragmentShader: `uniform sampler2D tDiffuse;uniform float uT;varying vec2 vUv;
+    fragmentShader: COIN ? `uniform sampler2D tDiffuse;uniform float uT;varying vec2 vUv;
     void main(){vec3 c=texture2D(tDiffuse,vUv).rgb;vec2 d=vUv-.5;c*=1.-dot(d,d)*.5;
-      float n=fract(sin(dot(vUv*vec2(1931.1,1723.7)+fract(uT*.37),vec2(12.9898,78.233)))*43758.5453);c+=(n-.5)*.012;gl_FragColor=vec4(c,1.);}` });
+      float n=fract(sin(dot(vUv*vec2(1931.1,1723.7)+fract(uT*.37),vec2(12.9898,78.233)))*43758.5453);c+=(n-.5)*.012;gl_FragColor=vec4(c,1.);}` : FINISH_F });
   composer.addPass(new RenderPass(bgScene, bgCam)); composer.addPass(rpMain); composer.addPass(bloom); composer.addPass(new OutputPass()); composer.addPass(finish);
 
   /* ---------- a real studio to reflect: soft boxes in a dark room ---------- */
@@ -421,14 +423,14 @@ import { createFX, SKY_TOP } from "./fx.js";
     if (live) { spA.v.needsUpdate = true; spA.p.needsUpdate = true; spA.s.needsUpdate = true; spA.a.needsUpdate = true; }
     if (sp.dirtyCol) { spA.c.needsUpdate = true; sp.dirtyCol = false; }
     sparks3.visible = live > 0;
-    sparksR.visible = live > 0 && !lite; if (sparksR.visible) { sparksR.matrix.copy(RM); sparksR.matrixWorldNeedsUpdate = true; spMatR.uniforms.uFY.value = FY; }
+    sparksR.visible = live > 0 && !lite && !(real && real.st.on); if (sparksR.visible) { sparksR.matrix.copy(RM); sparksR.matrixWorldNeedsUpdate = true; spMatR.uniforms.uFY.value = FY; }
   }
 
   /* ---------- the studio floor: dark and glossy, a faint neon grid, waves of light that run across it, the phone reflected in it ---------- */
   const floorU = { uT: { value: 0 }, uW: { value: new Vector4(-9, -9, -9, -9) }, uC1: { value: sky ? sky.c1 : new Color() }, uC2: { value: sky ? sky.c2 : new Color() } };
   const floor = new Mesh(new PlaneGeometry(7000, 7000), new ShaderMaterial({ transparent: true, depthWrite: false, uniforms: floorU,
-    vertexShader: "varying vec3 vW;void main(){vec4 w=modelMatrix*vec4(position,1.);vW=w.xyz;gl_Position=projectionMatrix*viewMatrix*w;}",
-    fragmentShader: `uniform float uT;uniform vec4 uW;uniform vec3 uC1;uniform vec3 uC2;varying vec3 vW;float fh(float n){return fract(sin(n*91.7)*4375.85);}void main(){float d=length(vW.xz);
+    vertexShader: WATER_V,
+    fragmentShader: !COIN ? WATER_F : `uniform float uT;uniform vec4 uW;uniform vec3 uC1;uniform vec3 uC2;varying vec3 vW;float fh(float n){return fract(sin(n*91.7)*4375.85);}void main(){float d=length(vW.xz);
       vec2 g=vW.xz/46.;vec2 fw=max(fwidth(g),vec2(1e-4));vec2 q=abs(fract(g-.5)-.5)/fw;float line=1.-min(min(q.x,q.y),1.);
       float fl=(1.-smoothstep(150.,1500.,d))*(1.-smoothstep(-200.,320.,vW.z));
       float wave=0.;for(int i=0;i<4;i++){float age=uT-uW[i];if(age>0.&&age<2.4){wave+=exp(-pow((d-age*620.)/55.,2.))*(1.-age/2.4);}}
@@ -437,7 +439,12 @@ import { createFX, SKY_TOP } from "./fx.js";
       vec3 col=${COIN ? "vec3(.007,.004,.002)+vec3(.1,.065,.025)*exp(-d*d/90000.)+lc*line*fl*(.045+wave*1.5)+lc*wave*fl*.12" : "vec3(.005,.005,.012)+vec3(.05,.047,.09)*exp(-d*d/90000.)+lc*line*fl*(.2+wave*1.8+run*2.2)+lc*wave*fl*.1"};
       gl_FragColor=vec4(col,max(.86*(1.-smoothstep(500.,2300.,d)),line*fl*.45));}` }));
   floor.rotation.x = -Math.PI / 2; floor.renderOrder = 1; scene.add(floor);
+  if (!COIN) floor.scale.setScalar(3.6);
   const RM = new Matrix4(), _white = new Color(0xffffff);
+
+  const real = sky ? createReal({ renderer, scene, camera, bgScene, bgCam, bgU, sky, floorU, RM, still }) : null, snd = COIN ? null : createSound(), play = (n, g) => { if (snd) snd.play(n, g); };
+  const buzz = ms => { try { if (navigator.vibrate && navigator.userActivation && navigator.userActivation.hasBeenActive) navigator.vibrate(ms); } catch (e) {} };
+  if (real) { real.resize(W * dprCur, H * dprCur); real.onHit = () => play("tinkle", .035); }
 
   /* ---------- build the phone and everything around it (rebuilt when the screen size changes a lot) ---------- */
   const root = new Group(); scene.add(root);
@@ -726,6 +733,7 @@ import { createFX, SKY_TOP } from "./fx.js";
       return { k: so.k, url: so.url, grp, side, face, mir, a: 0, t0: 0, popped: false };
     });
     if (sky) sky.build({ add, G, M, root, phoneRoot, PW, PH, k, RAD, D, floorY: FY - root.position.y });
+    if (real) real.build({ add, G, M, shell, scrGeo, PH, D, zS, k });
     measure();
   }
   function socialTex(so) {
@@ -761,7 +769,22 @@ import { createFX, SKY_TOP } from "./fx.js";
   }
   const sweepNow = () => { if (!still) gsap.fromTo(MAT.sweep.uniforms.uS, { value: -.25 }, { value: 1.25, duration: .9, ease: "power2.inOut", overwrite: true }); };
   const _w = new Vector3(), _n = new Vector3(), _c = new Vector3();
-  function blast(c) { raysKick = Math.max(raysKick, .9); shockAt(); waveAt(); sweepNow(); burst(c, 150, { speed: 420, life: [.55, 1.3], size: [2.2, 5.8], pal: ["gold", "cyan", "violet", "white"], drag: 2.5, grav: 90 }); }
+  const slowmo = (a = .07, hold = .38, back = .7, wait = .12) => { if (real && !still) { gsap.killTweensOf(real.st); real.st.ts = 1; gsap.timeline().to(real.st, { ts: a, duration: .09, delay: wait }).to(real.st, { ts: 1, duration: back, delay: hold, ease: "power2.in" }); } };
+  const _a = new Vector3(), _b = new Vector3();
+  function bolts(n, r = 1.7, d = .34) {                      // lightning from the edge of the phone; some of it strikes the water
+    if (!real || still) return; phoneRoot.updateMatrixWorld();
+    for (let i = 0; i < n; i++) {
+      const sx = Math.random() < .5 ? -1 : 1; _a.set(sx * PW / 2, (Math.random() - .5) * PH * .9, 0); phoneRoot.localToWorld(_a);
+      if (i % 3 === 2) { _b.set(_a.x + sx * PW * (.2 + Math.random() * .7), FY, _a.z + (Math.random() - .4) * PW); real.ripple(_b.x, _b.z, 1); }
+      else _b.set(_a.x + sx * PW * (.35 + Math.random() * .6) * r * .8, _a.y + (Math.random() - .4) * PH * .5, _a.z + (Math.random() - .5) * PW);
+      real.arc(_a, _b, d * (.7 + Math.random() * .6), i * .045);
+      burst(_b, 8, { speed: 150, life: [.25, .6], size: [1.6, 3.4], pal: ["cyan", "white"], grav: 60 });
+    }
+    play("zap", .1);
+  }
+  const pose = { x: null, v: [0, 0, 0, 0, 0] }, kick = (i, a) => { if (!still) pose.v[i] += a; };   // 0 pitch, 1 turn, 2 lean, 3 height, 4 size
+  function blast(c) {
+    if (real) { bolts(4); play("whoosh"); play("boom", .4); kick(0, (Math.random() < .5 ? -1 : 1) * 70); kick(4, .9); } raysKick = Math.max(raysKick, .9); shockAt(); waveAt(); sweepNow(); burst(c, 150, { speed: 420, life: [.55, 1.3], size: [2.2, 5.8], pal: ["gold", "cyan", "violet", "white"], drag: 2.5, grav: 90 }); }
   function implode(c) {
     if (still) return;
     const n = lite ? 80 : 200, R0 = Math.max(W, H);
@@ -771,7 +794,8 @@ import { createFX, SKY_TOP } from "./fx.js";
       spawn(c.x + dx * d, c.y + dy * d, c.z + dz * d, -dx * d / .62, -dy * d / .62, -dz * d / .62, .62, (2 + Math.random() * 2.6) * k, PAL[["cyan", "violet", "white", "gold"][i % 4]], 0, 0, 1.6, 1);
     }
   }
-  function bang(c) { flashAt(3.2); shockAt(.4, 3.6); raysKick = 1.6; gsap.delayedCall(.14, () => shockAt(.3, 2.7, gold(2.2))); waveAt(); sweepNow(); burst(c, 320, { speed: 560, life: [.8, 1.8], size: [2.2, 6.5], pal: ["gold", "cyan", "violet", "white", "pink"], drag: 1.9, grav: 110, hdr: 1.6 }); }
+  function bang(c) {
+    if (real) { slowmo(.055, .42, .8, .13); real.shatter(c, 100, { w: PW, h: PH, speed: 760, size: [5, 21], up: 170, lite }); play("boom"); play("crack"); gsap.delayedCall(.1, () => bolts(5, 2)); kick(4, 1.6); } flashAt(3.2); shockAt(.4, 3.6); raysKick = 1.6; gsap.delayedCall(.14, () => shockAt(.3, 2.7, gold(2.2))); waveAt(); sweepNow(); burst(c, 320, { speed: 560, life: [.8, 1.8], size: [2.2, 6.5], pal: ["gold", "cyan", "violet", "white", "pink"], drag: 1.9, grav: 110, hdr: 1.6 }); }
   function fireworks() {
     [[0, ["gold", "white"]], [.45, ["cyan", "violet"]], [.9, ["pink", "gold"]], [1.35, ["violet", "cyan", "white"]]].forEach(([d, pal]) => gsap.delayedCall(d, () => {
       _c.set((Math.random() - .5) * W * .6, root.position.y + H * (.1 + Math.random() * .22), (Math.random() - .5) * 200);
@@ -877,21 +901,31 @@ import { createFX, SKY_TOP } from "./fx.js";
   const ray = new Raycaster(), ndc = new Vector2(), bump = { s: 1 };
   let dragging = false, dragYaw = 0, yawV = 0, lastX = 0, lastMoveT = 0, downX = 0, downY = 0, downT = 0;
   const finger = { x: 0, y: 0, t: -9, s: 0 };
+  let dragT = 0, holdT = -1, holdMode = false, charge = 0, chargeSnd = false;
+  function unleash() {                                        // let go after holding: everything you gathered goes off
+    const c = charge; holdMode = false; holdT = -1; if (c < .25 || !real) { return; }
+    const f = dust.material.uniforms.uF.value; _w.copy(f); burst(_w, Math.round(120 + 260 * c), { speed: 380 + 420 * c, life: [.6, 1.7], size: [2.2, 6.5], pal: ["cyan", "gold", "violet", "white"], drag: 1.9, grav: 110, hdr: 1.7 });
+    real.shatter(_w, Math.round(20 + 60 * c), { w: 40 * k, h: 40 * k, speed: 420 + 380 * c, size: [4, 15], up: 160, lite }); shockAt(.3, 2 + 2 * c); waveAt(); sweepNow(); flashAt(1.4 + 1.6 * c); raysKick = 1 + c; slowmo(.08, .16 + .22 * c, .5, .1);
+    bolts(3 + Math.round(3 * c), 2); kick(0, (finger.y / H - .5) * 260 * c); kick(1, (finger.x / W - .5) * -420 * c); kick(4, 1.8 * c); play("boom"); play("crack"); buzz(Math.round(20 + 40 * c)); bear.hop();
+  }
+  glCanvas.addEventListener("contextmenu", e => e.preventDefault());
   if (!still) addEventListener("pointerdown", e => {
     for (let i = 0; i < 8; i++) sparks.push({ x: e.clientX, y: e.clientY, a: i / 8 * Math.PI * 2, t: performance.now() });
     tap = [e.clientX / W, 1 - (e.clientY - vrTop) / H]; tapT = performance.now() / 1000;
     const tp = new Vector3((e.clientX / W) * 2 - 1, -((e.clientY - vrTop) / H) * 2 + 1, .5).unproject(camera).sub(camera.position).normalize();
     const tt = -camera.position.z / tp.z; burst(tp.multiplyScalar(tt).add(camera.position), 26, { speed: 240, life: [.35, .8], size: [1.8, 4], pal: ["cyan", "violet", "white"], grav: 60 });
   }, { passive: true });
-  glCanvas.addEventListener("pointerdown", e => { dragging = true; lastX = downX = e.clientX; downY = e.clientY; downT = lastMoveT = performance.now(); yawV = 0; });
+  glCanvas.addEventListener("pointerdown", e => { dragging = true; lastX = downX = e.clientX; downY = e.clientY; downT = lastMoveT = performance.now(); yawV = 0; dragYaw = ((dragYaw + 180) % 360 + 360) % 360 - 180; dragT = 0; if (real && !still) { holdT = performance.now(); finger.x = e.clientX; finger.y = e.clientY - vrTop; } });
   addEventListener("pointermove", e => {
     finger.x = e.clientX; finger.y = e.clientY - vrTop; finger.t = performance.now() / 1000;
-    if (!dragging) return; const now = performance.now(), dx = e.clientX - lastX;
+    if (!dragging) return; const now = performance.now(), dx = e.clientX - lastX; if (!holdMode && Math.hypot(e.clientX - downX, e.clientY - downY) > 10) holdT = -1; if (holdMode) { lastX = e.clientX; return; }
     dragYaw = clamp(dragYaw + dx * .45, -160, 160); yawV = dx * .45 / Math.max(.008, (now - lastMoveT) / 1000); lastX = e.clientX; lastMoveT = now;
   }, { passive: true });
-  addEventListener("pointercancel", () => { dragging = false; });
+  addEventListener("pointercancel", () => { dragging = false; holdT = -1; holdMode = false; });
   addEventListener("pointerup", e => {
-    if (!dragging) return; dragging = false; yawV = clamp(yawV, -500, 500);
+    if (!dragging) return; dragging = false; if (holdMode) { unleash(); yawV = 0; return; } holdT = -1;
+    if (performance.now() - lastMoveT > 90) yawV = 0;
+    if (real && Math.abs(yawV) > 420) { dragT = Math.sign(yawV) * 360 * clamp(Math.round(Math.abs(yawV) / 1100), 1, 3); yawV = clamp(yawV, -1500, 1500); play("whoosh", .2); } else yawV = clamp(yawV, -500, 500);
     if (Math.hypot(e.clientX - downX, e.clientY - downY) < 8 && performance.now() - downT < 450) {
       ndc.set(e.clientX / W * 2 - 1, -((e.clientY - vrTop) / H) * 2 + 1);
       ray.setFromCamera(ndc, camera);
@@ -900,6 +934,11 @@ import { createFX, SKY_TOP } from "./fx.js";
       const live = cards.filter(c => c.grp.visible).map(c => c.card), hitC = live.length ? ray.intersectObjects(live, false)[0] : null;
       if (hitC) { window.open(hitC.object.userData.url, "_blank", "noopener"); return; }
       const hitP = body ? ray.intersectObject(body, false)[0] : null;
+      if (hitP && real && !still) {                            // push the glass where you touch it: it cracks, tips away from your finger, and heals
+        const lp = shell.worldToLocal(hitP.point.clone()), nx = clamp(lp.x / (PW / 2), -1, 1), ny = clamp(lp.y / (PH / 2), -1, 1);
+        if (lp.z > 0) real.crack(lp.x / (PW - 2 * BS) + .5, lp.y / (PH - 2 * BS) + .5);
+        kick(1, nx * 260); kick(0, ny * 170); kick(4, -.9); real.shatter(hitP.point, 16, { w: 14 * k, h: 14 * k, speed: 330, size: [3, 9], up: 90, out: 1, lite }); play("crack"); buzz(14);
+      }
       if (hitP && !still) { gsap.fromTo(bump, { s: 1 }, { s: 1.035, duration: .16, ease: "power2.out", yoyo: true, repeat: 1, overwrite: true }); islandShow("Join Ice Update \u00B7 free"); shockAt(.5, 2.2); sweepNow(); burst(hitP.point, 40, { speed: 300, life: [.4, .9], size: [2, 4.5], pal: ["gold", "cyan", "white"], grav: 80 }); }
     }
   });
@@ -931,7 +970,7 @@ import { createFX, SKY_TOP } from "./fx.js";
           c.r.x += c.w.x * dt; c.r.y += c.w.y * dt; c.r.z += c.w.z * dt;
           const fl = c.fy + R * .16;
           if (c.p.y < fl) {
-            c.p.y = fl; if (Math.abs(c.v.y) > 60) { c.v.y = -c.v.y * .3; c.w.multiplyScalar(.55); } else c.v.y = 0;
+            c.p.y = fl; if (Math.abs(c.v.y) > 60) { if (real) { real.ripple(c.p.x, c.p.z, .55); play("tinkle", .05); } c.v.y = -c.v.y * .3; c.w.multiplyScalar(.55); } else c.v.y = 0;
             c.v.x *= .8; c.v.z *= .8;
             c.r.x = lerp(c.r.x, Math.round(c.r.x / Math.PI) * Math.PI, .2); c.r.z = lerp(c.r.z, Math.round(c.r.z / Math.PI) * Math.PI, .2); c.w.x *= .8; c.w.z *= .8;
           }
@@ -1054,6 +1093,12 @@ import { createFX, SKY_TOP } from "./fx.js";
   let chapHideT = 0, navShown = null;
 
   /* ---------- build, warm up so nothing stutters later, and resolution that adapts to the phone ---------- */
+  if (snd) {
+    const b = document.createElement("button"), I = on => `<svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9.5v5h3.5L12 18.5v-13L7.500 9.5z" fill="currentColor"/>${on ? '<path d="M15.500 9a4.200 4.200 0 0 1 0 6M18.200 6.500a8 8 0 0 1 0 11"/>' : '<path d="M16 9.500l5 5M21 9.500l-5 5"/>'}</svg>`;
+    b.type = "button"; b.id = "snd"; b.setAttribute("aria-label", "Turn sound on"); b.setAttribute("aria-pressed", "false"); b.innerHTML = I(false);
+    b.addEventListener("click", () => { const on = snd.toggle(); b.innerHTML = I(on); b.setAttribute("aria-pressed", on); b.setAttribute("aria-label", on ? "Turn sound off" : "Turn sound on"); if (on) play("ding"); });
+    document.addEventListener("visibilitychange", () => snd.hide(document.hidden)); const nv = document.querySelector("nav"); nv.insertBefore(b, nv.lastElementChild);
+  }
   buildAll();
   function warmUp() {
     const hidden = []; scene.traverse(o => { if (!o.visible) { hidden.push(o); o.visible = true; } });
@@ -1067,22 +1112,22 @@ import { createFX, SKY_TOP } from "./fx.js";
     W = view.clientWidth || innerWidth; H = view.clientHeight || innerHeight;
     renderer.setSize(W, H, false); composer.setSize(W, H);
     camera.aspect = W / H; camera.updateProjectionMatrix();
-    bgU.uV.value.set(W * dprCur, H * dprCur); if (sky) sky.resize(W * dprCur, H * dprCur);
+    bgU.uV.value.set(W * dprCur, H * dprCur); if (sky) sky.resize(W * dprCur, H * dprCur); if (real) real.resize(W * dprCur, H * dprCur);
     clearTimeout(rsT); rsT = setTimeout(() => { if (Math.abs(W - bW) > 2 || Math.abs(H - bH) / bH > .15) { bW = W; bH = H; buildAll(); warmUp(); } else measure(); }, 250);
   });
   function setDPR(v) {
-    if (sky) sky.resize(W * v, H * v);
+    if (sky) sky.resize(W * v, H * v); if (real) real.resize(W * v, H * v);
     dprCur = v; renderer.setPixelRatio(v); composer.setPixelRatio(v); composer.setSize(W, H); bgU.uV.value.set(W * v, H * v);
     spMat.uniforms.uD.value = v; spMat.uniforms.uRes.value.set(W * v, H * v); if (trail) trail.material.uniforms.uD.value = v;
     if (dust) dust.material.uniforms.uS.value = 1.6 * v; if (bokeh) bokeh.material.uniforms.uS.value = 70 * v; if (hDots) hDots.material.uniforms.uS.value = 2.6 * k * v;
   }
-  function goLite() { lite = true; bloom.enabled = false; if (mirror) mirror.visible = false; setDPR(1); }
+  function goLite() { lite = true; if (real) real.st.on = false; bloom.enabled = false; if (mirror) mirror.visible = false; setDPR(1); }
   let dropped = false, perfSum = 0, perfN = 0, goodRuns = 0, slowRuns = 0;
   function adapt(dt) {
     if (/[?&]full\b/.test(location.search)) return;
     perfSum += dt; if (++perfN < 36) return;
     const avg = perfSum / perfN; perfSum = 0; perfN = 0;
-    if (avg > 1 / 45) { goodRuns = 0; if (dprCur > 1.01) { dropped = true; setDPR(Math.max(1, dprCur - .25)); } else if (!lite && ++slowRuns >= 2) goLite(); }
+    if (avg > 1 / 45) { goodRuns = 0; if (real && real.st.on && dprCur < 1.3) { dropped = true; if (real.st.q > .4) { real.st.q = .34; real.st.every = 3; real.resize(W * dprCur, H * dprCur); } else real.st.on = false; } else if (dprCur > 1.01) { dropped = true; setDPR(Math.max(1, dprCur - .25)); } else if (!lite && ++slowRuns >= 2) goLite(); }
     else if (avg < 1 / 57) { if (++goodRuns >= 4 && Math.abs(Pv) < .002 && !slowRuns && !dropped && dprCur < Math.min(DPRMAX, 1.75) - .01) { goodRuns = 0; setDPR(Math.min(DPRMAX, 1.75, dprCur + .125)); } }
     else goodRuns = 0;
   }
@@ -1090,7 +1135,7 @@ import { createFX, SKY_TOP } from "./fx.js";
   /* ---------- the story, driven by (smoothed) scroll ---------- */
   let t0 = -1;
   let lastRx = 0, coinTrail = 0, coinLand = false, coinBoom = false, landBlast = false, boomBlast = false, coinSpot = 0;
-  let front = -1, burstDone = false, prevT = 0, lastChap = -1, chartTick = 0, Ps = 0, Pv = 0, trailAcc = 0, lineAcc = 0, islT = 0, started = false, introStage = 0, chapBlast = false, cardBlast = -1, lastSpin = 0;
+  let front = -1, burstDone = false, prevT = 0, lastChap = -1, chartTick = 0, Ps = 0, Pv = 0, trailAcc = 0, lineAcc = 0, islT = 0, frostV = still ? 0 : 1, wasSpin = false, started = false, introStage = 0, chapBlast = false, cardBlast = -1, lastSpin = 0;
   P.loop(t => {
     const dt = Math.min(.05, t - (prevT || t)); prevT = t; if (t0 < 0) t0 = t;
     const sr = stage.getBoundingClientRect(), vh = H, inView = sr.bottom > 0;
@@ -1119,9 +1164,9 @@ import { createFX, SKY_TOP } from "./fx.js";
     MAT.glow.opacity = still ? 0 : Math.sin(Math.PI * seg(age, .75, 1.5)) * .35;
 
     // chapters: spin (pausing on the back) · notifications · exploded view · hologram · brokers · end
-    const s1 = ease5(seg(p, .035, .09)), s2 = ease5(seg(p, .1, .145)), spinA = p < .145 ? 180 * s1 + 180 * s2 : 0;
+    const s1 = ease5(seg(p, .035, .09)), s2 = ease5(seg(p, .1, .145)), spinA = COIN && p < .145 ? 180 * s1 + 180 * s2 : 0;
     // whole turns between the parts: into the layers, into the brokers, into the ending
-    const turns = COIN ? 0 : 360 * (ease5(seg(p, .275, .35)) + ease5(seg(p, .618, .69)) + ease5(seg(p, .862, .935))), spinDeg = spinA + turns;
+    const turns = COIN ? 0 : 180 * s1 + 180 * s2 + 360 * (ease5(seg(p, .275, .35)) + ease5(seg(p, .618, .69)) + ease5(seg(p, .862, .935))), spinDeg = spinA + turns;
     const nf = ease(seg(p, .155, .19)) * (1 - ease(seg(p, .27, .3)));
     const iso = ease(seg(p, .3, .36)) * (1 - ease(seg(p, .55, .61)));
     const bro = ease(seg(p, .62, .67)) * (1 - ease(seg(p, .86, .9)));
@@ -1134,7 +1179,13 @@ import { createFX, SKY_TOP } from "./fx.js";
     let sc = lerp(1, .9, iso) * lerp(1, .6, bro) * lerp(1, .82, nf) * lerp(1, .86, end) * Math.max(.001, reveal) * bump.s;
     let py = float + iso * 10 - bro * vh * .05 + nf * vh * .1 - end * vh * .14 + (1 - rev) * 20;
     if (hw > 0) { const turn = ease(seg(hp, .25, .82)); rx = lerp(rx, 56 - ptr.y * 6, hw); ry = lerp(ry, ptr.x * 10 + turns, hw); rz = lerp(rz, turn * 35, hw); sc = lerp(sc, 1.06, hw); py = lerp(py, vh * .14 + float * .5, hw); }
-    if (!dragging) { yawV += (-24 * dragYaw - 2 * Math.sqrt(24) * yawV) * dt; dragYaw += yawV * dt; }
+    if (!dragging) { yawV += (-24 * (dragYaw - dragT) - (dragT ? 1.45 : 2) * Math.sqrt(24) * yawV) * dt; dragYaw += yawV * dt; if (dragT && Math.abs(dragYaw - dragT) < .6 && Math.abs(yawV) < 6) { dragYaw -= dragT; dragT = 0; } }
+    if (real) {                                               // hold: light and particles pour into your finger
+      if (holdT > 0 && !holdMode && performance.now() - holdT > 260) { holdMode = true; chargeSnd = false; }
+      charge = holdMode ? Math.min(1, charge + dt / 1.5) : Math.max(0, charge - dt * 5); if (holdMode) finger.t = t;
+      if (holdMode && !chargeSnd && charge > .1) { chargeSnd = true; play("charge", .5); buzz(10); }
+      if (holdMode && charge > .15 && !lite) { const f = dust.material.uniforms.uF.value; for (let i = 0; i < Math.floor(dt * 260 * charge + Math.random()); i++) { const a = Math.random() * 6.283, r = (150 + Math.random() * 170) * k; spawn(f.x + Math.cos(a) * r, f.y + Math.sin(a) * r, f.z + (Math.random() - .5) * 120, -Math.cos(a) * r / .5, -Math.sin(a) * r / .5, 0, .5, (1.8 + Math.random() * 2.6) * k, PAL[["cyan", "white", "gold"][Math.random() * 3 | 0]], 0, 0, 1.7, 1); } if (Math.random() < dt * 5 * charge) { _a.copy(f); const a = Math.random() * 6.283, r = 110 * k * (1 + charge); _b.set(f.x + Math.cos(a) * r, f.y + Math.sin(a) * r, f.z); real.arc(_a, _b, .16); } }
+    }
     if (COIN) {
       if (pc < .8) {
         // heads or tails: the coin floats, gets tossed (four flips), lands on its back, then bursts into the stacks
@@ -1149,6 +1200,13 @@ import { createFX, SKY_TOP } from "./fx.js";
         if (pc > .565 && !coinBoom) { coinBoom = true; boomBlast = true; } else if (pc < .5) coinBoom = false;
       } else { sc *= backS(seg(pc, .8, .835), 1.4); coinSpot = 0; }
       lastRx = rx;
+    }
+    if (real && !still) {                                     // a spring for every movement: it swings a touch too far, leans into its turns and settles, like something with weight
+      const T = [rx, ry, rz, py, sc], K = [[11, .5], [10, .58], [10, .55], [10, .62], [15, .5]];
+      if (!pose.x || Math.abs(pose.x[1] - ry) > 900) { pose.x = T.slice(); pose.v = [0, 0, 0, 0, 0]; }
+      for (let q = 0; q < 2; q++) for (let i = 0; i < 5; i++) { const h = dt / 2; pose.v[i] += ((T[i] - pose.x[i]) * K[i][0] * K[i][0] - 2 * K[i][1] * K[i][0] * pose.v[i]) * h; pose.x[i] += pose.v[i] * h; }
+      [rx, ry, rz, py, sc] = pose.x; sc = Math.max(.001, sc); rz -= clamp((pose.v[1] + yawV) * .011, -9, 9);
+      if (charge > .05) { rx += (Math.random() - .5) * charge * 1.3; rz += (Math.random() - .5) * charge * 1.1; sc *= 1 - charge * .05; }
     }
     pyNow = py; phoneRoot.position.set(sway * (1 - bro), -py, 0);
     phoneRoot.rotation.set(-rx * DEG, (ry + dragYaw) * DEG, -rz * DEG - sway * .004);
@@ -1239,7 +1297,7 @@ import { createFX, SKY_TOP } from "./fx.js";
       c.grp.position.set(x * e, -(y * e - (1 - e) * vh * .02) + f * 6 * k, z * e);
       c.grp.rotation.set(-(1 - e) * 50 * DEG, -Math.sin(a) * 22 * e * DEG, 0);
       c.grp.scale.setScalar(lerp(.25, 1 + f * .16, e));
-      c.card.material.opacity = lerp(.2, .6 + .4 * f, clamp(e, 0, 1));
+      c.card.material.opacity = lerp(.2, .6 + .4 * f, clamp(e, 0, 1)); if (!COIN) c.card.material.color.setScalar(.8);
       c.pulse = (c.pulse || 0) * Math.exp(-dt * 3); c.glow.material.opacity = f * clamp(e, 0, 1) * (COIN ? .55 : .4) + c.pulse * (COIN ? .7 : .35);
       if (z * e > bestZ) { bestZ = z * e; best = c.i; }
     });
@@ -1251,13 +1309,14 @@ import { createFX, SKY_TOP } from "./fx.js";
     }
 
     // the end: gold coins fall
-    if (p > .935 && !burstDone) { burstDone = true; dropCoins(); bear.poke(); bear.hop(); shockAt(.5, 3.6); waveAt(); flashAt(2.4); fireworks(); } else if (p < .9) burstDone = false;
+    if (p > .935 && !burstDone) { burstDone = true; dropCoins(); bear.poke(); bear.hop(); if (real) { slowmo(.1, .3, .6, .16); real.shatter(_c.set(0, root.position.y - py, 0), 80, { w: PW * .8, h: PH * .8, speed: 640, size: [5, 18], up: 200, lite }); gsap.delayedCall(.08, () => bolts(5, 2)); play("crack"); play("boom"); buzz([18, 40, 30]); } shockAt(.5, 3.6); waveAt(); flashAt(2.4); fireworks(); } else if (p < .9) burstDone = false;
     stepCoins(dt);
 
     // the camera: steady; it rises a little for the hologram and pulls back at the end
     camera.position.set(0, hw * 90 + bro * 30, camZ() * lerp(1, 1.05, end) * lerp(1, .97, hw));
     camera.lookAt(0, -hw * 20 + bro * 8, 0);
     camera.updateMatrixWorld(); scene.updateMatrixWorld();
+    if (mirror && real) mirror.visible = !lite && !real.st.on;
     if (mirror && mirror.visible) { mirror.matrix.multiplyMatrices(RM, shell.matrixWorld); mirror.updateMatrixWorld(true); }
     if (coinG) { if (bloom.strength > .4) bloom.strength = .36; coinG.scale.setScalar(1 - .3 * bro - .2 * end + (still ? 0 : Math.sin(t * 1.7) * .006)); coinG.updateMatrixWorld(true); coinMir.visible = !lite; if (!lite) { coinMir.matrix.multiplyMatrices(RM, coinG.matrixWorld); coinMir.updateMatrixWorld(true); } }
 
@@ -1293,7 +1352,7 @@ import { createFX, SKY_TOP } from "./fx.js";
     }
     if (chapBlast) { chapBlast = false; blast(_c.set(0, root.position.y - py, 0)); }
     notes.forEach(n => {
-      if ((n.a || 0) > .55 && !n.popped && n.m.visible) { n.popped = true; n.m.getWorldPosition(_w); burst(_w, 26, { speed: 220, life: [.4, .9], size: [2, 4.5], pal: ["cyan", "violet", "white"], grav: 40 }); }
+      if ((n.a || 0) > .55 && !n.popped && n.m.visible) { n.popped = true; n.m.getWorldPosition(_w); burst(_w, 26, { speed: 220, life: [.4, .9], size: [2, 4.5], pal: ["cyan", "violet", "white"], grav: 40 }); play("ding", .1); }
       else if ((n.a || 0) < .1) n.popped = false;
     });
     const spinSpeed = Math.abs(spinDeg - lastSpin) / Math.max(dt, .001); lastSpin = spinDeg;
@@ -1335,7 +1394,7 @@ import { createFX, SKY_TOP } from "./fx.js";
       else if (h.g < .1) h.popped = false;
     });
     // brokers: sparks when a new card comes to the front; light rises from the ring
-    if (cardBlast >= 0) { const c = cards[cardBlast]; c.card.getWorldPosition(_w); burst(_w, 34, { speed: 260, life: [.4, .9], size: [2, 4.5], pal: ["gold", "cyan", "white"], grav: 50 }); c.pulse = 1; cardBlast = -1; }
+    if (cardBlast >= 0) { play("tinkle");  const c = cards[cardBlast]; c.card.getWorldPosition(_w); burst(_w, 34, { speed: 260, life: [.4, .9], size: [2, 4.5], pal: ["gold", "cyan", "white"], grav: 50 }); c.pulse = 1; cardBlast = -1; }
     if (bro > .5 && !lite && !still) for (lineAcc = Math.min(6, lineAcc + dt * 110); lineAcc >= 1; lineAcc--) {
       const a = Math.random() * Math.PI * 2; _w.set(Math.cos(a) * RR * 1.2, ring.position.y, Math.sin(a) * RR * 1.2); root.localToWorld(_w);
       spawn(_w.x, _w.y, _w.z, 0, 50 + Math.random() * 60, 0, 1.2 + Math.random() * .6, (1.8 + Math.random() * 2) * k, PAL[Math.random() < .7 ? "cyan" : "violet"], .4, -10, 1.4);
@@ -1357,7 +1416,7 @@ import { createFX, SKY_TOP } from "./fx.js";
         so.grp.scale.setScalar(Math.max(sc, .001));
         if (a >= 1 && !so.popped) { so.popped = true; so.grp.getWorldPosition(_w); burst(_w, 36, { speed: 220, life: [.45, 1], size: [2, 4.4], pal: [so.k, so.k, "white"], grav: 50 }); }
         so.grp.updateMatrixWorld(true);
-        if (!lite && mirror) { so.mir.visible = true; so.mir.matrix.multiplyMatrices(RM, so.grp.matrixWorld); so.mir.updateMatrixWorld(true); } else so.mir.visible = false;
+        if (!lite && mirror && !(real && real.st.on)) { so.mir.visible = true; so.mir.matrix.multiplyMatrices(RM, so.grp.matrixWorld); so.mir.updateMatrixWorld(true); } else so.mir.visible = false;
       });
     }
     // comet trails behind the circling candles
@@ -1373,7 +1432,7 @@ import { createFX, SKY_TOP } from "./fx.js";
       });
       A.p.needsUpdate = true; A.s.needsUpdate = true; A.a.needsUpdate = true; trail.visible = orbit.some(o => o.hist.length);
     }
-    stepSparks(dt);
+    stepSparks(real ? dt * real.st.ts : dt);
     rays.material.uniforms.uT.value = t; raysKick = Math.max(0, raysKick - dt * 1.4); rays.material.uniforms.uO.value = (COIN ? rev * (.65 + .35 * Math.max(bro, end, hw, nf)) * (1 - iso * .5) : 0) + raysKick * rev; rays.visible = rays.material.uniforms.uO.value > .004; rays.position.y = -py;
     floorU.uT.value = t;
 
@@ -1387,7 +1446,12 @@ import { createFX, SKY_TOP } from "./fx.js";
     if (sky) {
       const T = (c, w = .03) => ease5(seg(P0, c - w * .45, c + w)), stageV = T(CH[1][1]) + T(CH[2][1]) + T(CH[3][1], .04) + T(H0, .035) + T(CH[5][1] - .02, .035) + T(CH[6][1] - .012, .035);
       const bornV = still ? 1 : 1 - Math.pow(1 - seg(age, .62, 2.3), 4);
-      sky.frame({ t, dt, stage: stageV, P: P0, vel: Pv, born: Math.max(.02, bornV), vis: still ? 1 : ease(seg(age, .6, 1.1)), py, glow: Math.max(open * openFlag, bro, nf * .6, hw), finger: dust.material.uniforms.uF.value, fingerS: finger.s, lite, dpr: dprCur, bodyO: on * (1 - iso * .55) * (1 - hw * .6) * (.8 + .2 * pulseT) });
+      sky.frame({ t, dt, stage: stageV, P: P0, vel: Pv, born: Math.max(.02, bornV), vis: still ? 1 : ease(seg(age, .6, 1.1)), py, glow: Math.max(open * openFlag, bro, nf * .6, hw), finger: dust.material.uniforms.uF.value, fingerS: finger.s, lite, dpr: dprCur, charge, bodyO: on * (1 - iso * .55) * (1 - hw * .6) * (.8 + .2 * pulseT) });
+      const fr = still ? 0 : Math.max((1 - ease(seg(age, 1.15, 3.1))) * 1.05, ease(seg(p, .79, .9)) * (burstDone ? 0 : 1) * (p < .935 ? 1 : 0)); frostV += (fr - frostV) * (1 - Math.exp(-dt * (burstDone ? 26 : 9)));
+      real.ball(charge, dust.material.uniforms.uF.value, t);
+      real.frame(dt, t, frostV < .004 ? 0 : frostV, FY);
+      const sp = sky.sun(W / H, P0), fu = finish.uniforms; fu.uSun.value.set(sp[0], sp[1], (.8 + .5 * end + raysKick * .5) * (1 - iso * .3)); fu.uAsp.value = W / H; fu.uL.value = lite || still ? 0 : rev; fu.tB.value = bloom.renderTargetsVertical[2].texture; fu.tH.value = bloom.renderTargetsHorizontal[3].texture;
+      scene.environmentRotation.set(0, (still ? 0 : Math.sin(t * .22) * .7) + P0 * 5 + ptr.x * 1.2, 0);
       halo.material.color.copy(sky.c1).multiplyScalar(.36); rimA.color.copy(sky.c1).lerp(_white, .45); rimB.color.copy(sky.c2).lerp(_white, .45);
     }
 
@@ -1424,7 +1488,7 @@ import { createFX, SKY_TOP } from "./fx.js";
     if (COIN && pc < .8) { if (pc < .06) bear.set("idle", still || age > 3.3 ? "Heads or tails? Scroll!" : ""); else if (pc < .43) bear.set("happy", "Don't guess. Learn!"); else if (pc < .6) bear.set("idle", ""); else bear.set("happy", "Real gold prices!"); }
     else if (sr.bottom < innerHeight * .6) bear.set("idle", "");
     else if (hw > .3) bear.set("happy", "Real gold candles, in 3D!");
-    else if (p < .04) bear.set("idle", still || age > 3.3 ? "Hi, I'm Ice! Scroll down" : "");
+    else if (p < .04) bear.set("idle", still ? "Hi, I'm Ice! Scroll down" : age < 3.3 ? "" : real && age > 7 && (age % 12) > 6 ? "Hold your finger on the sky!" : real && age > 7 ? "Tap the phone, it's ice!" : "Hi, I'm Ice! Scroll down");
     else if (nf > .3) bear.set("happy", "Lessons come to your phone");
     else if (iso > .3) bear.set("idle", "Real prices, real lessons");
     else if (bro > .3) bear.set("happy", "Practise on demo first!");
@@ -1434,6 +1498,7 @@ import { createFX, SKY_TOP } from "./fx.js";
     setOp("hint", p < .02 && age > 1.6 ? 1 : 0); const pw = (P0 * 100).toFixed(1) + "%"; if ($$("prog")._w !== pw) { $$("prog")._w = pw; $$("prog").style.width = pw; }
     bgU.uT.value = t; bgU.uA.value = COIN ? coinSpot : Math.max(open * openFlag, bro, nf * .6, hw); bgU.uK.value.set(tap[0], tap[1], t - tapT);
     finish.uniforms.uT.value = t;
+    if (real) real.reflect([floor, contact, floorGlow, mirror, bokeh, sparksR, beam]);
     composer.render(dt);
   });
 })();

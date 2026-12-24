@@ -161,7 +161,7 @@ import { createPowers } from "./powers.js";
       return l;
     })(),
     MEMO = FULL || /[?&](q=|lite)/.test(QS) ? null : memo(),
-    LIGHT0 = MEMO ? !!MEMO.lite : LEVEL === 0;
+    LIGHT0 = LEVEL === 0; // a good phone that was slow once keeps the moving 3D, in its light version
   if (LIGHT0 && !/[?&](lite|q=)/.test(QS)) {
     document.documentElement.classList.add("nogl"); // too weak for the 3D: the picture and all the words, which is always smooth
     return;

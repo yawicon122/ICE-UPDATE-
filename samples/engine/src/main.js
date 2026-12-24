@@ -16,11 +16,12 @@ import { UnrealBloomPass } from "three/addons/postprocessing/UnrealBloomPass.js"
 import { OutputPass } from "three/addons/postprocessing/OutputPass.js";
 import { ShaderPass } from "three/addons/postprocessing/ShaderPass.js";
 import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.js";
+import { createFX, SKY_TOP } from "./fx.js";
 
 (() => {
   const P = window.P; if (!P) return;
   const { ease, lerp, seg, clamp, $, win, ptr, still } = P;
-  const DEG = Math.PI / 180;
+  const DEG = Math.PI / 180, ease5 = x => { x = clamp(x, 0, 1); return x * x * x * (x * (x * 6 - 15) + 10); };
   const backS = (x, c = 1.2) => { x = clamp(x, 0, 1); return 1 + (c + 1) * (x - 1) ** 3 + c * (x - 1) ** 2; };
 
   /* ---------- WebGL 2, or the lighter page ---------- */
@@ -102,25 +103,10 @@ import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.j
   // a calm night studio behind everything: dark, a faint aurora haze, a few faint stars, a ripple where you tap
   const bgScene = new Scene(), bgCam = new OrthographicCamera(-1, 1, 1, -1, 0, 1);
   const bgU = { uV: { value: new Vector2(W * dprCur, H * dprCur) }, uT: { value: 0 }, uA: { value: 0 }, uK: { value: new Vector3(0, 0, 9) } };
+  const sky = COIN ? null : createFX({ renderer, bgCam, still }); if (sky) { Object.assign(bgU, sky.bgExtra); sky.resize(W * dprCur, H * dprCur); }
   bgScene.add(new Mesh(new PlaneGeometry(2, 2), new ShaderMaterial({ uniforms: bgU, depthTest: false, depthWrite: false,
     vertexShader: "void main(){gl_Position=vec4(position.xy,0.,1.);}",
-    fragmentShader: COIN ? COIN_BG : `uniform vec2 uV;uniform float uT;uniform float uA;uniform vec3 uK;
-    float hash(float n){return fract(sin(n)*43758.5453);}
-    void main(){vec2 uv=gl_FragCoord.xy/uV;float a=uV.x/uV.y;vec2 p=uv*vec2(a,1.);
-      vec3 col=mix(vec3(.006,.007,.018),vec3(.026,.024,.06),smoothstep(.15,1.,uv.y));
-      for(int i=0;i<3;i++){float fi=float(i);float x=a*(.2+.3*fi)+sin(uT*.08+fi*2.1)*.12*a;float d=p.x-x-(p.y-.6)*(.5-.45*fi);
-        float beam=exp(-d*d*(22.+fi*10.))*smoothstep(.1,1.,uv.y);
-        vec3 c=fi<.5?vec3(.5,.35,1.):fi<1.5?vec3(.15,.8,1.):vec3(.95,.35,.85);
-        col+=c*beam*(.11+.04*sin(uT*.5+fi*1.7));}
-      vec2 c=p-vec2(a*.5,.57);col+=vec3(.36,.3,.8)*exp(-dot(c,c)*4.)*(.07+uA*.12);
-      vec2 g=floor(gl_FragCoord.xy/2.5);float h=fract(sin(dot(g,vec2(12.9898,78.233)))*43758.5453);
-      col+=vec3(.75,.8,1.)*step(.9986,h)*(.35+.45*sin(uT*1.3+h*80.))*smoothstep(.3,.9,uv.y);
-      for(int i=0;i<2;i++){float fi=float(i);float per=4.5+fi*2.3;float cyc=floor((uT+fi*1.9)/per);float ph=fract((uT+fi*1.9)/per);
-        if(ph<.18){float q=ph/.18;vec2 s0=vec2((.1+.6*hash(cyc*7.1+fi))*a,.62+.33*hash(cyc*3.7+fi));vec2 dir=normalize(vec2(1.,-.38-.3*hash(cyc*1.3+fi)));
-          vec2 head=s0+dir*q*.55*a;vec2 rel=p-head;float along=dot(rel,-dir);float perp=length(rel+dir*along);
-          col+=vec3(.8,.9,1.)*step(0.,along)*exp(-along*9.)*exp(-perp*perp*60000.)*(1.-q)*1.2;}}
-      if(uK.z<1.2){vec2 tp=vec2(uK.x*a,uK.y);float dr=length(p-tp);col+=vec3(.35,.8,1.)*exp(-pow((dr-uK.z*.7)*26.,2.))*(1.-uK.z/1.2)*.4;}
-      gl_FragColor=vec4(pow(max(col,0.),vec3(2.2)),1.);}` })));
+    fragmentShader: COIN ? COIN_BG : SKY_TOP })));
   const rpMain = new RenderPass(scene, camera); rpMain.clear = false; rpMain.clearDepth = true;
   const bloom = new UnrealBloomPass(new Vector2(W, H), .55, .5, .92);
   const bloomSize = bloom.setSize.bind(bloom); bloom.setSize = (w, h) => bloomSize(Math.round(w * .6), Math.round(h * .6));
@@ -439,18 +425,19 @@ import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.j
   }
 
   /* ---------- the studio floor: dark and glossy, a faint neon grid, waves of light that run across it, the phone reflected in it ---------- */
-  const floorU = { uT: { value: 0 }, uW: { value: new Vector4(-9, -9, -9, -9) } };
+  const floorU = { uT: { value: 0 }, uW: { value: new Vector4(-9, -9, -9, -9) }, uC1: { value: sky ? sky.c1 : new Color() }, uC2: { value: sky ? sky.c2 : new Color() } };
   const floor = new Mesh(new PlaneGeometry(7000, 7000), new ShaderMaterial({ transparent: true, depthWrite: false, uniforms: floorU,
     vertexShader: "varying vec3 vW;void main(){vec4 w=modelMatrix*vec4(position,1.);vW=w.xyz;gl_Position=projectionMatrix*viewMatrix*w;}",
-    fragmentShader: `uniform float uT;uniform vec4 uW;varying vec3 vW;void main(){float d=length(vW.xz);
+    fragmentShader: `uniform float uT;uniform vec4 uW;uniform vec3 uC1;uniform vec3 uC2;varying vec3 vW;float fh(float n){return fract(sin(n*91.7)*4375.85);}void main(){float d=length(vW.xz);
       vec2 g=vW.xz/46.;vec2 fw=max(fwidth(g),vec2(1e-4));vec2 q=abs(fract(g-.5)-.5)/fw;float line=1.-min(min(q.x,q.y),1.);
       float fl=(1.-smoothstep(150.,1500.,d))*(1.-smoothstep(-200.,320.,vW.z));
       float wave=0.;for(int i=0;i<4;i++){float age=uT-uW[i];if(age>0.&&age<2.4){wave+=exp(-pow((d-age*620.)/55.,2.))*(1.-age/2.4);}}
-      vec3 lc=${COIN ? "vec3(1.,.68,.26)" : "mix(vec3(.56,.49,1.),vec3(.37,.9,1.),.5+.5*sin(vW.x*.004+vW.z*.003))"};
-      vec3 col=${COIN ? "vec3(.007,.004,.002)+vec3(.1,.065,.025)*exp(-d*d/90000.)+lc*line*fl*(.045+wave*1.5)+lc*wave*fl*.12" : "vec3(.005,.005,.012)+vec3(.05,.047,.09)*exp(-d*d/90000.)+lc*line*fl*(.2+wave*1.8)+lc*wave*fl*.1"};
+      vec2 li=floor(g+.5);float rz=pow(fract(vW.z/760.-uT*(.16+.2*fh(li.x))+fh(li.x+3.)),14.)*step(q.x,1.6)*step(.55,fh(li.x+8.));float rx=pow(fract(vW.x/760.+uT*(.14+.16*fh(li.y+5.))+fh(li.y)),14.)*step(q.y,1.6)*step(.7,fh(li.y+2.));float run=rz+rx;
+      vec3 lc=${COIN ? "vec3(1.,.68,.26)" : "mix(uC1,uC2,.5+.5*sin(vW.x*.004+vW.z*.003))"};
+      vec3 col=${COIN ? "vec3(.007,.004,.002)+vec3(.1,.065,.025)*exp(-d*d/90000.)+lc*line*fl*(.045+wave*1.5)+lc*wave*fl*.12" : "vec3(.005,.005,.012)+vec3(.05,.047,.09)*exp(-d*d/90000.)+lc*line*fl*(.2+wave*1.8+run*2.2)+lc*wave*fl*.1"};
       gl_FragColor=vec4(col,max(.86*(1.-smoothstep(500.,2300.,d)),line*fl*.45));}` }));
   floor.rotation.x = -Math.PI / 2; floor.renderOrder = 1; scene.add(floor);
-  const RM = new Matrix4();
+  const RM = new Matrix4(), _white = new Color(0xffffff);
 
   /* ---------- build the phone and everything around it (rebuilt when the screen size changes a lot) ---------- */
   const root = new Group(); scene.add(root);
@@ -738,6 +725,7 @@ import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.j
       const mir = add(scene, grp.clone(true)); mir.matrixAutoUpdate = false; mir.visible = false;
       return { k: so.k, url: so.url, grp, side, face, mir, a: 0, t0: 0, popped: false };
     });
+    if (sky) sky.build({ add, G, M, root, phoneRoot, PW, PH, k, RAD, D, floorY: FY - root.position.y });
     measure();
   }
   function socialTex(so) {
@@ -1079,29 +1067,30 @@ import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.j
     W = view.clientWidth || innerWidth; H = view.clientHeight || innerHeight;
     renderer.setSize(W, H, false); composer.setSize(W, H);
     camera.aspect = W / H; camera.updateProjectionMatrix();
-    bgU.uV.value.set(W * dprCur, H * dprCur);
+    bgU.uV.value.set(W * dprCur, H * dprCur); if (sky) sky.resize(W * dprCur, H * dprCur);
     clearTimeout(rsT); rsT = setTimeout(() => { if (Math.abs(W - bW) > 2 || Math.abs(H - bH) / bH > .15) { bW = W; bH = H; buildAll(); warmUp(); } else measure(); }, 250);
   });
   function setDPR(v) {
+    if (sky) sky.resize(W * v, H * v);
     dprCur = v; renderer.setPixelRatio(v); composer.setPixelRatio(v); composer.setSize(W, H); bgU.uV.value.set(W * v, H * v);
     spMat.uniforms.uD.value = v; spMat.uniforms.uRes.value.set(W * v, H * v); if (trail) trail.material.uniforms.uD.value = v;
     if (dust) dust.material.uniforms.uS.value = 1.6 * v; if (bokeh) bokeh.material.uniforms.uS.value = 70 * v; if (hDots) hDots.material.uniforms.uS.value = 2.6 * k * v;
   }
   function goLite() { lite = true; bloom.enabled = false; if (mirror) mirror.visible = false; setDPR(1); }
-  let perfSum = 0, perfN = 0, goodRuns = 0, slowRuns = 0;
+  let dropped = false, perfSum = 0, perfN = 0, goodRuns = 0, slowRuns = 0;
   function adapt(dt) {
     if (/[?&]full\b/.test(location.search)) return;
-    perfSum += dt; if (++perfN < 50) return;
+    perfSum += dt; if (++perfN < 36) return;
     const avg = perfSum / perfN; perfSum = 0; perfN = 0;
-    if (avg > 1 / 45) { goodRuns = 0; if (dprCur > 1.01) setDPR(Math.max(1, dprCur - .25)); else if (!lite && ++slowRuns >= 2) goLite(); }
-    else if (avg < 1 / 57) { if (++goodRuns >= 4 && dprCur < Math.min(DPRMAX, 1.75) - .01) { goodRuns = 0; setDPR(Math.min(DPRMAX, 1.75, dprCur + .125)); } }
+    if (avg > 1 / 45) { goodRuns = 0; if (dprCur > 1.01) { dropped = true; setDPR(Math.max(1, dprCur - .25)); } else if (!lite && ++slowRuns >= 2) goLite(); }
+    else if (avg < 1 / 57) { if (++goodRuns >= 4 && Math.abs(Pv) < .002 && !slowRuns && !dropped && dprCur < Math.min(DPRMAX, 1.75) - .01) { goodRuns = 0; setDPR(Math.min(DPRMAX, 1.75, dprCur + .125)); } }
     else goodRuns = 0;
   }
 
   /* ---------- the story, driven by (smoothed) scroll ---------- */
   let t0 = -1;
   let lastRx = 0, coinTrail = 0, coinLand = false, coinBoom = false, landBlast = false, boomBlast = false, coinSpot = 0;
-  let front = -1, burstDone = false, prevT = 0, lastChap = -1, chartTick = 0, Ps = 0, started = false, introStage = 0, chapBlast = false, cardBlast = -1, lastSpin = 0;
+  let front = -1, burstDone = false, prevT = 0, lastChap = -1, chartTick = 0, Ps = 0, Pv = 0, trailAcc = 0, lineAcc = 0, islT = 0, started = false, introStage = 0, chapBlast = false, cardBlast = -1, lastSpin = 0;
   P.loop(t => {
     const dt = Math.min(.05, t - (prevT || t)); prevT = t; if (t0 < 0) t0 = t;
     const sr = stage.getBoundingClientRect(), vh = H, inView = sr.bottom > 0;
@@ -1113,12 +1102,12 @@ import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.j
     if (started) adapt(dt); started = true;
 
     const Praw = P.prog(stage);
-    Ps += (Praw - Ps) * (1 - Math.exp(-dt * 8)); if (Math.abs(Praw - Ps) < 1e-5) Ps = Praw;
+    if (still) Ps = Praw; else { const w0 = 10.5, ex = Math.exp(-w0 * dt), dx = Ps - Praw, tmp = (Pv + w0 * dx) * dt; Pv = (Pv - w0 * tmp) * ex; Ps = Praw + (dx + tmp) * ex; if (Math.abs(Praw - Ps) < 1e-6 && Math.abs(Pv) < 1e-5) { Ps = Praw; Pv = 0; } }
     const P0 = Ps, pc = P0, p = COIN ? coinP(P0) : oldOf(P0), hp = COIN ? 0 : seg(P0, H0, H1);
     const hw = ease(seg(hp, 0, .14)) * (1 - ease(seg(hp, .86, 1)));
     if (grow < 1) { grow = clamp((performance.now() - gt0) / 380, 0, 1); if ((chartTick++ % 3) === 0 || grow >= 1) drawChart(grow); }
     if (priceDirty && (++priceTick % 2 === 0 || grow >= 1)) drawPrice();
-    if (isl.dirty || isl.e > .55) drawIsland(t);
+    if (isl.dirty || (isl.e > .55 && t - islT > .05)) { islT = t; drawIsland(t); }
     askTick(t);
     barFill.scale.x = Math.max(.001, barState.f);
 
@@ -1130,19 +1119,21 @@ import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.j
     MAT.glow.opacity = still ? 0 : Math.sin(Math.PI * seg(age, .75, 1.5)) * .35;
 
     // chapters: spin (pausing on the back) · notifications · exploded view · hologram · brokers · end
-    const s1 = ease(seg(p, .04, .085)), s2 = ease(seg(p, .105, .14)), spinDeg = p < .14 ? 180 * s1 + 180 * s2 : 0;
+    const s1 = ease5(seg(p, .035, .09)), s2 = ease5(seg(p, .1, .145)), spinA = p < .145 ? 180 * s1 + 180 * s2 : 0;
+    // whole turns between the parts: into the layers, into the brokers, into the ending
+    const turns = COIN ? 0 : 360 * (ease5(seg(p, .275, .35)) + ease5(seg(p, .618, .69)) + ease5(seg(p, .862, .935))), spinDeg = spinA + turns;
     const nf = ease(seg(p, .155, .19)) * (1 - ease(seg(p, .27, .3)));
     const iso = ease(seg(p, .3, .36)) * (1 - ease(seg(p, .55, .61)));
     const bro = ease(seg(p, .62, .67)) * (1 - ease(seg(p, .86, .9)));
     const end = ease(seg(p, .9, .95));
-    const float = still ? 0 : Math.sin(t * .9) * 4;
-    let ry = -18 + (still ? 0 : Math.sin(t * .45) * 6) + spinDeg + (still ? 0 : (1 - ease(seg(age, .62, 1.6))) * 120);
-    ry = lerp(ry, 0, Math.max(iso, bro, end, nf)); ry += ptr.x * 20 * (1 - bro);
+    const float = still ? 0 : COIN ? Math.sin(t * .9) * 4 : (Math.sin(t * .8) * 4.5 + Math.sin(t * 1.27 + 1) * 2) * k, sway = still || COIN ? 0 : (Math.sin(t * .53) * 4 + Math.sin(t * .91 + 2) * 1.5) * k;
+    let ry = -18 + (still ? 0 : Math.sin(t * .45) * 6) + spinA + (still ? 0 : (1 - ease(seg(age, .62, 1.6))) * 120);
+    ry = lerp(ry, 0, Math.max(iso, bro, end, nf)); ry += ptr.x * 20 * (1 - bro) + turns;
     let rx = lerp(6, 54, iso) - ptr.y * 8; rx = lerp(rx, 4, Math.max(bro, nf));
     let rz = lerp(0, -30, iso);
     let sc = lerp(1, .9, iso) * lerp(1, .6, bro) * lerp(1, .82, nf) * lerp(1, .86, end) * Math.max(.001, reveal) * bump.s;
     let py = float + iso * 10 - bro * vh * .05 + nf * vh * .1 - end * vh * .14 + (1 - rev) * 20;
-    if (hw > 0) { const turn = ease(seg(hp, .25, .82)); rx = lerp(rx, 56 - ptr.y * 6, hw); ry = lerp(ry, ptr.x * 10, hw); rz = lerp(rz, turn * 35, hw); sc = lerp(sc, 1.06, hw); py = lerp(py, vh * .14 + float * .5, hw); }
+    if (hw > 0) { const turn = ease(seg(hp, .25, .82)); rx = lerp(rx, 56 - ptr.y * 6, hw); ry = lerp(ry, ptr.x * 10 + turns, hw); rz = lerp(rz, turn * 35, hw); sc = lerp(sc, 1.06, hw); py = lerp(py, vh * .14 + float * .5, hw); }
     if (!dragging) { yawV += (-24 * dragYaw - 2 * Math.sqrt(24) * yawV) * dt; dragYaw += yawV * dt; }
     if (COIN) {
       if (pc < .8) {
@@ -1159,8 +1150,8 @@ import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.j
       } else { sc *= backS(seg(pc, .8, .835), 1.4); coinSpot = 0; }
       lastRx = rx;
     }
-    pyNow = py; phoneRoot.position.set(0, -py, 0);
-    phoneRoot.rotation.set(-rx * DEG, (ry + dragYaw) * DEG, -rz * DEG);
+    pyNow = py; phoneRoot.position.set(sway * (1 - bro), -py, 0);
+    phoneRoot.rotation.set(-rx * DEG, (ry + dragYaw) * DEG, -rz * DEG - sway * .004);
     phoneRoot.scale.setScalar(sc);
     MAT.scan.uniforms.uY.value = 1.3 - ((t * .22) % 1.3); MAT.scan.uniforms.uO.value = on;
 
@@ -1249,7 +1240,7 @@ import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.j
       c.grp.rotation.set(-(1 - e) * 50 * DEG, -Math.sin(a) * 22 * e * DEG, 0);
       c.grp.scale.setScalar(lerp(.25, 1 + f * .16, e));
       c.card.material.opacity = lerp(.2, .6 + .4 * f, clamp(e, 0, 1));
-      c.pulse = (c.pulse || 0) * Math.exp(-dt * 3); c.glow.material.opacity = f * clamp(e, 0, 1) * .55 + c.pulse * .7;
+      c.pulse = (c.pulse || 0) * Math.exp(-dt * 3); c.glow.material.opacity = f * clamp(e, 0, 1) * (COIN ? .55 : .4) + c.pulse * (COIN ? .7 : .35);
       if (z * e > bestZ) { bestZ = z * e; best = c.i; }
     });
     const bkV = win(p, .72, .86, .02);
@@ -1307,8 +1298,8 @@ import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.j
     });
     const spinSpeed = Math.abs(spinDeg - lastSpin) / Math.max(dt, .001); lastSpin = spinDeg;
     if (!still && !lite && rev > .9) {
-      if (spinSpeed > 70) edgeSparks(Math.min(5, Math.round(spinSpeed / 110 + Math.random())), ["cyan", "violet", "gold"]);
-      if (Math.abs(yawV) > 140) edgeSparks(Math.min(4, Math.round(Math.abs(yawV) / 160 + Math.random())), ["cyan", "white"]);
+      if (spinSpeed > 70) edgeSparks(Math.min(5, Math.floor(spinSpeed / 110 * dt * 60 + Math.random())), ["cyan", "violet", "gold"]);
+      if (Math.abs(yawV) > 140) edgeSparks(Math.min(4, Math.floor(Math.abs(yawV) / 160 * dt * 60 + Math.random())), ["cyan", "white"]);
     }
     if (!still && rev > .5) {
       emberAcc += dt * (lite ? 6 : 16);
@@ -1329,7 +1320,8 @@ import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.j
       beamL.geometry.attributes.position.needsUpdate = true;
       if (!lite && bo > .4) {
         _n.set(0, 0, 1).transformDirection(phoneRoot.matrixWorld);
-        for (let i = 0; i < 2; i++) {
+        lineAcc = Math.min(6, lineAcc + dt * 110);
+        while (lineAcc >= 1) { lineAcc -= 1;
           const L = layers[1 + (Math.random() * 2 | 0)], sx = Math.random() < .5 ? -1 : 1, sy3 = Math.random() < .5 ? -1 : 1;
           _w.set(sx * L.w / 2, L.grp.position.y + sy3 * L.h / 2, zS + .5 * k); phoneRoot.localToWorld(_w);
           const v = 110 + Math.random() * 80; spawn(_w.x, _w.y, _w.z, _n.x * v, _n.y * v, _n.z * v, .55 + Math.random() * .4, (1.6 + Math.random() * 1.8) * k, PAL.cyan, 0, 0, 1.6);
@@ -1344,7 +1336,7 @@ import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.j
     });
     // brokers: sparks when a new card comes to the front; light rises from the ring
     if (cardBlast >= 0) { const c = cards[cardBlast]; c.card.getWorldPosition(_w); burst(_w, 34, { speed: 260, life: [.4, .9], size: [2, 4.5], pal: ["gold", "cyan", "white"], grav: 50 }); c.pulse = 1; cardBlast = -1; }
-    if (bro > .5 && !lite && !still) for (let i = 0; i < 2; i++) {
+    if (bro > .5 && !lite && !still) for (lineAcc = Math.min(6, lineAcc + dt * 110); lineAcc >= 1; lineAcc--) {
       const a = Math.random() * Math.PI * 2; _w.set(Math.cos(a) * RR * 1.2, ring.position.y, Math.sin(a) * RR * 1.2); root.localToWorld(_w);
       spawn(_w.x, _w.y, _w.z, 0, 50 + Math.random() * 60, 0, 1.2 + Math.random() * .6, (1.8 + Math.random() * 2) * k, PAL[Math.random() < .7 ? "cyan" : "violet"], .4, -10, 1.4);
     }
@@ -1370,9 +1362,9 @@ import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.j
     }
     // comet trails behind the circling candles
     if (trail) {
-      const on2 = ov > .01 && !still && !lite, A = trailA;
+      const on2 = ov > .01 && !still && !lite, A = trailA; trailAcc += dt; const push = trailAcc >= 1 / 62; if (push) trailAcc = Math.min(trailAcc - 1 / 62, 1 / 62);
       orbit.forEach(o => {
-        if (on2) { o.grp.getWorldPosition(_w); o.hist.unshift([_w.x, _w.y, _w.z]); if (o.hist.length > TL) o.hist.pop(); } else if (o.hist.length) o.hist.pop();
+        if (on2) { o.grp.getWorldPosition(_w); if (push || !o.hist.length) { const q = o.hist.length >= TL ? o.hist.pop() : [0, 0, 0]; q[0] = _w.x; q[1] = _w.y; q[2] = _w.z; o.hist.unshift(q); } else { const q = o.hist[0]; q[0] = _w.x; q[1] = _w.y; q[2] = _w.z; } } else if (o.hist.length) o.hist.pop();
         for (let j = 0; j < TL; j++) {
           const idx = o.i * TL + j, h = o.hist[j];
           if (h) { A.p.array[idx * 3] = h[0]; A.p.array[idx * 3 + 1] = h[1]; A.p.array[idx * 3 + 2] = h[2]; const q = 1 - j / TL; A.s.array[idx] = (1.5 + 5 * q) * k; A.a.array[idx] = q * q * .55 * Math.max(ov, .25); }
@@ -1382,7 +1374,7 @@ import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.j
       A.p.needsUpdate = true; A.s.needsUpdate = true; A.a.needsUpdate = true; trail.visible = orbit.some(o => o.hist.length);
     }
     stepSparks(dt);
-    rays.material.uniforms.uT.value = t; raysKick = Math.max(0, raysKick - dt * 1.4); rays.material.uniforms.uO.value = rev * (.65 + .35 * Math.max(bro, end, hw, nf)) * (1 - iso * .5) + raysKick * rev; rays.position.y = -py;
+    rays.material.uniforms.uT.value = t; raysKick = Math.max(0, raysKick - dt * 1.4); rays.material.uniforms.uO.value = (COIN ? rev * (.65 + .35 * Math.max(bro, end, hw, nf)) * (1 - iso * .5) : 0) + raysKick * rev; rays.visible = rays.material.uniforms.uO.value > .004; rays.position.y = -py;
     floorU.uT.value = t;
 
     // dust: drifts up through the light; your finger pushes it away
@@ -1391,6 +1383,13 @@ import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.j
     const tzf = -camera.position.z / _v.z; dust.material.uniforms.uF.value.copy(camera.position).addScaledVector(_v, tzf);
     dust.material.uniforms.uFS.value = finger.s; dust.material.uniforms.uT.value = t; dust.material.uniforms.uO.value = rev;
     bokeh.material.uniforms.uT.value = t; bokeh.material.uniforms.uO.value = rev;
+
+    if (sky) {
+      const T = (c, w = .03) => ease5(seg(P0, c - w * .45, c + w)), stageV = T(CH[1][1]) + T(CH[2][1]) + T(CH[3][1], .04) + T(H0, .035) + T(CH[5][1] - .02, .035) + T(CH[6][1] - .012, .035);
+      const bornV = still ? 1 : 1 - Math.pow(1 - seg(age, .62, 2.3), 4);
+      sky.frame({ t, dt, stage: stageV, P: P0, vel: Pv, born: Math.max(.02, bornV), vis: still ? 1 : ease(seg(age, .6, 1.1)), py, glow: Math.max(open * openFlag, bro, nf * .6, hw), finger: dust.material.uniforms.uF.value, fingerS: finger.s, lite, dpr: dprCur, bodyO: on * (1 - iso * .55) * (1 - hw * .6) * (.8 + .2 * pulseT) });
+      halo.material.color.copy(sky.c1).multiplyScalar(.36); rimA.color.copy(sky.c1).lerp(_white, .45); rimB.color.copy(sky.c2).lerp(_white, .45);
+    }
 
     // texts
     if (COIN) {

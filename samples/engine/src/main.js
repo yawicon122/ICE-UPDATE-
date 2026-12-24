@@ -1,0 +1,1369 @@
+/* Ice Update · Pocket gold, real 3D (calm edition).
+   One WebGL scene (three.js) for the phone, hologram, cards, coins, light and floor; the page's text, bear and buttons stay as HTML on top.
+   Loaded after gsap, ScrollTrigger, SplitText, Lenis, replays.js, bear-data.js and common.js (window.P). */
+import {
+  WebGLRenderer, WebGLRenderTarget, Scene, PerspectiveCamera, OrthographicCamera, Group, Mesh, Points, LineSegments, InstancedMesh, Object3D,
+  PlaneGeometry, BoxGeometry, CylinderGeometry, CircleGeometry, SphereGeometry, TorusGeometry, ConeGeometry, RingGeometry,
+  ShapeGeometry, ExtrudeGeometry, LatheGeometry, EdgesGeometry, BufferGeometry, Float32BufferAttribute, Shape,
+  MeshBasicMaterial, MeshStandardMaterial, MeshPhysicalMaterial, ShaderMaterial, LineBasicMaterial,
+  CanvasTexture, Texture, Color, Vector2, Vector3, Vector4, Matrix4, Raycaster, PMREMGenerator,
+  AmbientLight, DirectionalLight, PointLight,
+  HalfFloatType, SRGBColorSpace, NeutralToneMapping, AdditiveBlending, DoubleSide, BackSide, LinearFilter, DynamicDrawUsage
+} from "three";
+import { EffectComposer } from "three/addons/postprocessing/EffectComposer.js";
+import { RenderPass } from "three/addons/postprocessing/RenderPass.js";
+import { UnrealBloomPass } from "three/addons/postprocessing/UnrealBloomPass.js";
+import { OutputPass } from "three/addons/postprocessing/OutputPass.js";
+import { ShaderPass } from "three/addons/postprocessing/ShaderPass.js";
+import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.js";
+
+(() => {
+  const P = window.P; if (!P) return;
+  const { ease, lerp, seg, clamp, $, win, ptr, still } = P;
+  const DEG = Math.PI / 180;
+  const backS = (x, c = 1.2) => { x = clamp(x, 0, 1); return 1 + (c + 1) * (x - 1) ** 3 + c * (x - 1) ** 2; };
+
+  /* ---------- WebGL 2, or the lighter page ---------- */
+  const glCanvas = $("gl");
+  let renderer = null;
+  try { renderer = new WebGLRenderer({ canvas: glCanvas, antialias: false, powerPreference: "high-performance", stencil: false }); } catch (e) { renderer = null; }
+  const COIN = window.ICE_MODE === "coin";
+  if (!renderer || !renderer.capabilities.isWebGL2) { if (window.ICE_FALLBACK) location.replace(window.ICE_FALLBACK); else document.documentElement.classList.add("nogl"); return; }
+
+  const LEN = P.smooth(); P.band();
+  const LOGOS = window.ICE_LOGOS ?? "logos/", BEAR = window.ICE_BEAR ?? "";
+  const BROKERS = [
+    ["Exness", "exness", "https://one.toexness.com/a/u7ri74yyki"],
+    ["TMGM", "tmgm", "https://portal.tmgm.com/register?r_code=IB1750392878A"],
+    ["Alchemy Markets", "alchemy-markets", "https://account.alchemymarkets.com/register?brd=1&sidc=D037F675-FE13-4D23-9264-D6F46D9039B4"],
+    ["GIFX Prime", "gifx-prime", "https://secure.gifxprime.com/register?refcode=G8033308"],
+    ["MH Markets", "mh-markets", "https://client.mhmarkets-asia.com/signup?partnerCode=A4CFMDIG"],
+    ["CPT Markets", "cpt-markets", "https://portal.cptmarkets.com/user/register?inviteid=jTc85GWUB-MT4&inviteType=1"],
+    ["Sthirix", "sthirix", "https://crm.sthirix.com/signup?type=client&referral=SXSEK7HZ3S4J"],
+    ["Ambitious Fincorp", "ambitious-fincorp", "https://trade.ambitiousfincorp.com/register?refcode=R3142067"]
+  ];
+  const NOTES = [
+    ["#6a4cff", "play", "New lesson is live", "Support and resistance, in 60 seconds", "now"],
+    ["#d9971a", "diamond", "Gold update", "What moved gold today, in plain words", "2m"],
+    ["#2a2550", "snow", "Ask Ice answered you", "\u201CWhy did gold go up today?\u201D", "5m"]
+  ];
+  const img = s => `${LOGOS}${s}.jpg`;
+  $("bgrid").innerHTML = BROKERS.map(([n, s, u]) => `<a href="${u}" target="_blank" rel="noopener sponsored" aria-label="${n}"><img src="${img(s)}" alt="${n}" loading="lazy"></a>`).join("");
+
+  /* ---------- the story map: the chapters keep their timing, the 3D hologram sits between H0 and H1 ---------- */
+  const H0 = .5, H1 = .7, OLD = .615;
+  const oldOf = x => x < H0 ? x * OLD / H0 : x < H1 ? OLD : OLD + (x - H1) * (1 - OLD) / (1 - H1);
+  const newOf = o => o <= OLD ? o * H0 / OLD : H1 + (o - OLD) * (1 - H1) / (1 - OLD);
+  const CH = [["Start", 0], ["Spin", newOf(.045)], ["Alerts", newOf(.17)], ["Inside", newOf(.33)], ["3D", H0 + .015], ["Brokers", newOf(.665)], ["Join", newOf(.935)]];
+
+  /* ---------- real gold data ---------- */
+  const days = P.goldDays();
+  // Ice's channels: links from his site's config.js, icons from his site's social-icons.js
+  const SOC = [{"k": "instagram", "name": "Instagram", "bg": "linear-gradient(45deg,#feda75 0%,#fa7e1e 25%,#d62976 50%,#962fbf 75%,#4f5bd5 100%)", "fg": "#ffffff", "color": "#e1306c", "full": false, "svg": "<rect x=\"3.4\" y=\"3.4\" width=\"17.2\" height=\"17.2\" rx=\"5.2\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\"/><circle cx=\"12\" cy=\"12\" r=\"4\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\"/><circle cx=\"17.2\" cy=\"6.8\" r=\"1.2\" fill=\"currentColor\"/>", "url": "https://www.instagram.com/nanayawasmahannan/"}, {"k": "facebook", "name": "Facebook", "bg": "#ffffff", "fg": "#1877f2", "color": "#1877f2", "full": true, "svg": "<path fill=\"currentColor\" d=\"M9.101 23.691v-7.98H6.627v-3.667h2.474v-1.58c0-4.085 1.848-5.978 5.858-5.978.401 0 .955.042 1.468.103a8.68 8.68 0 0 1 1.141.195v3.325a8.623 8.623 0 0 0-.653-.036 26.805 26.805 0 0 0-.733-.009c-.707 0-1.259.096-1.675.309a1.686 1.686 0 0 0-.679.622c-.258.42-.374.995-.374 1.752v1.297h3.919l-.386 2.103-.287 1.564h-3.246v8.245C19.396 23.238 24 18.179 24 12.044c0-6.627-5.373-12-12-12s-12 5.373-12 12c0 5.628 3.874 10.35 9.101 11.647Z\"/>", "url": "https://www.facebook.com/profile.php?id=61595902044097"}, {"k": "youtube", "name": "YouTube", "bg": "#ff0000", "fg": "#ffffff", "color": "#ff3b3b", "full": false, "svg": "<rect x=\"2.6\" y=\"5.6\" width=\"18.8\" height=\"12.8\" rx=\"4\" fill=\"currentColor\"/><path fill=\"#ff0000\" d=\"M10 9.2v5.6l5-2.8z\"/>", "url": "https://www.youtube.com/@nanayawasmahannan"}, {"k": "whatsapp", "name": "WhatsApp", "bg": "#25d366", "fg": "#ffffff", "color": "#25d366", "full": false, "svg": "<path fill=\"currentColor\" d=\"M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413Z\"/>", "url": "https://whatsapp.com/channel/0029VbE7s6hDuMRfollXDG0P"}, {"k": "telegram", "name": "Telegram", "bg": "#ffffff", "fg": "#26a5e4", "color": "#26a5e4", "full": true, "svg": "<path fill=\"currentColor\" d=\"M11.944 0A12 12 0 0 0 0 12a12 12 0 0 0 12 12 12 12 0 0 0 12-12A12 12 0 0 0 12 0a12 12 0 0 0-.056 0zm4.962 7.224c.1-.002.321.023.465.14a.506.506 0 0 1 .171.325c.016.093.036.306.02.472-.18 1.898-.962 6.502-1.36 8.627-.168.9-.499 1.201-.82 1.23-.696.065-1.225-.46-1.9-.902-1.056-.693-1.653-1.124-2.678-1.8-1.185-.78-.417-1.21.258-1.91.177-.184 3.247-2.977 3.307-3.23.007-.032.014-.15-.056-.212s-.174-.041-.249-.024c-.106.024-1.793 1.14-5.061 3.345-.48.33-.913.49-1.302.48-.428-.008-1.252-.241-1.865-.44-.752-.245-1.349-.374-1.297-.789.027-.216.325-.437.893-.663 3.498-1.524 5.83-2.529 6.998-3.014 3.332-1.386 4.025-1.627 4.476-1.635z\"/>", "url": "https://t.me/iceupdate100"}];
+  const rangeOf = d => { const s = d.b.slice(-16); return Math.max(...s.map(x => x[1])) - Math.min(...s.map(x => x[2])); };
+  const HDAY = days.length ? days.slice().sort((a, b) => rangeOf(b) - rangeOf(a))[0] : null;
+  let di = 0, bi = 6, grow = 1, shown = null, gt0 = 0;
+
+  /* ---------- cached elements, and style writes only when something changed ---------- */
+  const elc = {}, $$ = id => elc[id] || (elc[id] = $(id));
+  const shownV = {};
+  function sh(id, v, dy = 16) {
+    v = Math.round(clamp(v, 0, 1) * 400) / 400; if (shownV[id] === v) return; shownV[id] = v;
+    const e = $$(id); e.style.opacity = v; e.style.transform = v >= 1 ? "none" : `translateY(${(1 - v) * dy}px)`;
+  }
+  const setOp = (id, v) => { v = Math.round(clamp(v, 0, 1) * 400) / 400; if (shownV[id] === v) return; shownV[id] = v; $$(id).style.opacity = v; };
+
+  /* ---------- renderer, camera, post effects ---------- */
+  const stage = $("stage"), view = $("view"), chapNav = $("chap");
+  let W = view.clientWidth || innerWidth, H = view.clientHeight || innerHeight;
+  const DPRMAX = Math.min(devicePixelRatio || 1, 2);
+  let dprCur = Math.min(DPRMAX, 1.5), lite = false;
+  let k = 1, PW = 172, PH = 356, D = 15, BS = 3.5, RAD = 30, FY = -300, RR = 140, CW = 116, CHt = 70, NW = 330, HMAX = 190, zS = 7.5;
+  const FOV = 40, camZ = () => H / (2 * Math.tan(FOV / 2 * DEG));
+  renderer.setPixelRatio(dprCur); renderer.setSize(W, H, false);
+  renderer.toneMapping = NeutralToneMapping; renderer.toneMappingExposure = still ? .95 : .1;
+  const composer = new EffectComposer(renderer, new WebGLRenderTarget(W * dprCur, H * dprCur, { type: HalfFloatType, samples: 2 }));
+  composer.setPixelRatio(dprCur); composer.setSize(W, H);
+  const camera = new PerspectiveCamera(FOV, W / H, 5, 20000); camera.position.set(0, 0, camZ());
+  const scene = new Scene();
+
+  // a calm night studio behind everything: dark, a faint aurora haze, a few faint stars, a ripple where you tap
+  const bgScene = new Scene(), bgCam = new OrthographicCamera(-1, 1, 1, -1, 0, 1);
+  const bgU = { uV: { value: new Vector2(W * dprCur, H * dprCur) }, uT: { value: 0 }, uA: { value: 0 }, uK: { value: new Vector3(0, 0, 9) } };
+  bgScene.add(new Mesh(new PlaneGeometry(2, 2), new ShaderMaterial({ uniforms: bgU, depthTest: false, depthWrite: false,
+    vertexShader: "void main(){gl_Position=vec4(position.xy,0.,1.);}",
+    fragmentShader: `uniform vec2 uV;uniform float uT;uniform float uA;uniform vec3 uK;
+    float hash(float n){return fract(sin(n)*43758.5453);}
+    void main(){vec2 uv=gl_FragCoord.xy/uV;float a=uV.x/uV.y;vec2 p=uv*vec2(a,1.);
+      vec3 col=mix(vec3(.006,.007,.018),vec3(.026,.024,.06),smoothstep(.15,1.,uv.y));
+      for(int i=0;i<3;i++){float fi=float(i);float x=a*(.2+.3*fi)+sin(uT*.08+fi*2.1)*.12*a;float d=p.x-x-(p.y-.6)*(.5-.45*fi);
+        float beam=exp(-d*d*(22.+fi*10.))*smoothstep(.1,1.,uv.y);
+        vec3 c=fi<.5?vec3(.5,.35,1.):fi<1.5?vec3(.15,.8,1.):vec3(.95,.35,.85);
+        col+=c*beam*(.11+.04*sin(uT*.5+fi*1.7));}
+      vec2 c=p-vec2(a*.5,.57);col+=vec3(.36,.3,.8)*exp(-dot(c,c)*4.)*(.07+uA*.12);
+      vec2 g=floor(gl_FragCoord.xy/2.5);float h=fract(sin(dot(g,vec2(12.9898,78.233)))*43758.5453);
+      col+=vec3(.75,.8,1.)*step(.9986,h)*(.35+.45*sin(uT*1.3+h*80.))*smoothstep(.3,.9,uv.y);
+      for(int i=0;i<2;i++){float fi=float(i);float per=4.5+fi*2.3;float cyc=floor((uT+fi*1.9)/per);float ph=fract((uT+fi*1.9)/per);
+        if(ph<.18){float q=ph/.18;vec2 s0=vec2((.1+.6*hash(cyc*7.1+fi))*a,.62+.33*hash(cyc*3.7+fi));vec2 dir=normalize(vec2(1.,-.38-.3*hash(cyc*1.3+fi)));
+          vec2 head=s0+dir*q*.55*a;vec2 rel=p-head;float along=dot(rel,-dir);float perp=length(rel+dir*along);
+          col+=vec3(.8,.9,1.)*step(0.,along)*exp(-along*9.)*exp(-perp*perp*60000.)*(1.-q)*1.2;}}
+      if(uK.z<1.2){vec2 tp=vec2(uK.x*a,uK.y);float dr=length(p-tp);col+=vec3(.35,.8,1.)*exp(-pow((dr-uK.z*.7)*26.,2.))*(1.-uK.z/1.2)*.4;}
+      gl_FragColor=vec4(pow(max(col,0.),vec3(2.2)),1.);}` })));
+  const rpMain = new RenderPass(scene, camera); rpMain.clear = false; rpMain.clearDepth = true;
+  const bloom = new UnrealBloomPass(new Vector2(W, H), .55, .5, .92);
+  const bloomSize = bloom.setSize.bind(bloom); bloom.setSize = (w, h) => bloomSize(Math.round(w * .6), Math.round(h * .6));
+  const finish = new ShaderPass({ uniforms: { tDiffuse: { value: null }, uT: { value: 0 } },
+    vertexShader: "varying vec2 vUv;void main(){vUv=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}",
+    fragmentShader: `uniform sampler2D tDiffuse;uniform float uT;varying vec2 vUv;
+    void main(){vec3 c=texture2D(tDiffuse,vUv).rgb;vec2 d=vUv-.5;c*=1.-dot(d,d)*.5;
+      float n=fract(sin(dot(vUv*vec2(1931.1,1723.7)+fract(uT*.37),vec2(12.9898,78.233)))*43758.5453);c+=(n-.5)*.012;gl_FragColor=vec4(c,1.);}` });
+  composer.addPass(new RenderPass(bgScene, bgCam)); composer.addPass(rpMain); composer.addPass(bloom); composer.addPass(new OutputPass()); composer.addPass(finish);
+
+  /* ---------- a real studio to reflect: soft boxes in a dark room ---------- */
+  const pmrem = new PMREMGenerator(renderer), envScene = new Scene();
+  envScene.add(new Mesh(new SphereGeometry(100, 48, 24), new ShaderMaterial({ side: BackSide, depthWrite: false,
+    vertexShader: "varying vec3 vP;void main(){vP=normalize(position);gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}",
+    fragmentShader: "varying vec3 vP;void main(){float y=vP.y;vec3 top=vec3(.2,.19,.3),hor=vec3(.13,.15,.22),bot=vec3(.015,.015,.025);vec3 c=y>0.?mix(hor,top,smoothstep(0.,.7,y)):mix(hor*.5,bot,smoothstep(0.,-.35,y));gl_FragColor=vec4(c*.6,1.);}" })));
+  const softbox = (w, h, x, y, z, col, s) => { const m = new Mesh(new PlaneGeometry(w, h), new MeshBasicMaterial({ color: new Color(col).multiplyScalar(s), side: DoubleSide })); m.position.set(x, y, z); m.lookAt(0, 0, 0); envScene.add(m); };
+  softbox(80, 18, 0, 78, 20, 0xffffff, 4); softbox(14, 80, 88, 5, 15, 0xd6ecff, 2.2); softbox(14, 80, -88, 5, 25, 0xe6e0ff, 1.6); softbox(60, 30, 10, 25, -88, 0xffffff, .8);
+  scene.environment = pmrem.fromScene(envScene, .02, .1, 1000).texture;
+  scene.add(new AmbientLight(0x9098b8, .18));
+  const key = new DirectionalLight(0xffffff, 1.1); key.position.set(-300, 600, 800); scene.add(key);
+  const rimA = new PointLight(0xb8a8ff, .75, 0, 0), rimB = new PointLight(0xa8ecff, .75, 0, 0); scene.add(rimA, rimB);
+  if (COIN) { const warm = new PointLight(0xffd59a, .55, 0, 0), warm2 = new PointLight(0xffc070, .3, 0, 0); warm.position.set(-300, 460, 760); warm2.position.set(340, -120, 520); scene.add(warm, warm2); }
+
+  /* ---------- drawing helpers for the screen, cards and glows ---------- */
+  const ANI = Math.min(8, renderer.capabilities.getMaxAnisotropy());
+  const mkC = (w, h) => { const c = document.createElement("canvas"); c.width = w; c.height = h; return [c, c.getContext("2d")]; };
+  const ctex = (c, srgb = true, mip = true) => { const t = new CanvasTexture(c); if (srgb) t.colorSpace = SRGBColorSpace; t.anisotropy = ANI; if (!mip) { t.generateMipmaps = false; t.minFilter = LinearFilter; } return t; };
+  const FONT = "Inter, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif", F = (w, px) => `${w} ${px}px ${FONT}`;
+  const rr = (g, x, y, w, h, r) => { g.beginPath(); g.roundRect(x, y, w, h, r); };
+  function snowflake(g, cx, cy, r, col, lw) {
+    g.save(); g.strokeStyle = col; g.lineWidth = lw; g.lineCap = "round";
+    for (let i = 0; i < 6; i++) { g.save(); g.translate(cx, cy); g.rotate(i * Math.PI / 3); g.beginPath(); g.moveTo(0, 0); g.lineTo(0, -r); g.moveTo(-r * .3, -r * .72); g.lineTo(0, -r * .48); g.lineTo(r * .3, -r * .72); g.stroke(); g.restore(); }
+    g.restore();
+  }
+  const playIcon = (g, cx, cy, s, col) => { g.fillStyle = col; g.beginPath(); g.moveTo(cx - s * .35, cy - s * .45); g.lineTo(cx + s * .5, cy); g.lineTo(cx - s * .35, cy + s * .45); g.closePath(); g.fill(); };
+  const diamondIcon = (g, cx, cy, s, col) => { g.fillStyle = col; g.beginPath(); g.moveTo(cx, cy - s * .55); g.lineTo(cx + s * .45, cy); g.lineTo(cx, cy + s * .55); g.lineTo(cx - s * .45, cy); g.closePath(); g.fill(); };
+  function radialTex(stops, size = 256) {
+    const [c, g] = mkC(size, size), gr = g.createRadialGradient(size / 2, size / 2, 0, size / 2, size / 2, size / 2);
+    stops.forEach(([o, col]) => gr.addColorStop(o, col)); g.fillStyle = gr; g.fillRect(0, 0, size, size); return ctex(c, false);
+  }
+  const glowTex = radialTex([[0, "rgba(255,255,255,1)"], [.25, "rgba(255,255,255,.45)"], [.6, "rgba(255,255,255,.1)"], [1, "rgba(255,255,255,0)"]]);
+  const shadowTex = radialTex([[0, "rgba(0,0,0,.9)"], [.45, "rgba(0,0,0,.45)"], [1, "rgba(0,0,0,0)"]]);
+  function frameTex(w, h, inset, r) {
+    const [c, g] = mkC(w, h); g.shadowColor = "#ffffff"; g.shadowBlur = inset * .8; g.strokeStyle = "#ffffff"; g.lineWidth = 3;
+    rr(g, inset, inset, w - inset * 2, h - inset * 2, r); g.stroke(); g.stroke(); return ctex(c, false);
+  }
+  const TX = {
+    cardFrame: frameTex(256, 160, 16, 30),
+    phoneFrame: frameTex(256, 530, 12, 40),
+    holoFrame: (() => { const [c, g] = mkC(256, 512); g.fillStyle = "rgba(255,255,255,.08)"; rr(g, 4, 4, 248, 504, 20); g.fill(); g.strokeStyle = "#fff"; g.lineWidth = 3; g.stroke(); return ctex(c, false); })(),
+    roundA: (() => { const [c, g] = mkC(256, 154); g.fillStyle = "#000"; g.fillRect(0, 0, 256, 154); g.fillStyle = "#fff"; rr(g, 0, 0, 256, 154, 30); g.fill(); return ctex(c, false); })(),
+    snowMask: (() => { const [c, g] = mkC(256, 256); g.fillStyle = "#000"; g.fillRect(0, 0, 256, 256); snowflake(g, 128, 128, 92, "#ffffff", 15); return ctex(c, false); })(),
+    bar: (() => { const [c, g] = mkC(256, 8); const gr = g.createLinearGradient(0, 0, 256, 0); gr.addColorStop(0, "#8f7dff"); gr.addColorStop(1, "#5ee7ff"); g.fillStyle = gr; g.fillRect(0, 0, 256, 8); return ctex(c); })()
+  };
+
+  // the phone screen (in screen units: 165 wide): status bar, header, the price strip, the brokers page, and the Dynamic Island
+  const SU = 512 / 165;
+  function screenBg(g) {
+    const gr = g.createLinearGradient(0, 0, 512 * .4, 1083);
+    gr.addColorStop(0, "#141a33"); gr.addColorStop(.6, "#0a0d1a"); gr.addColorStop(1, "#121a33");
+    g.fillStyle = gr; g.fillRect(0, 0, 512, 1083);
+    const u = SU; g.fillStyle = "#e9edff"; g.textBaseline = "middle"; g.font = F(600, 10 * u); g.fillText("9:41", 20 * u, 17 * u);
+    for (let i = 0; i < 4; i++) { rr(g, (118 + i * 4) * u, (20 - 2 - i * 1.4) * u, 2.6 * u, (2 + i * 1.4) * u, .6 * u); g.fill(); }
+    g.strokeStyle = "rgba(233,237,255,.7)"; g.lineWidth = .8 * u; rr(g, 138 * u, 13.5 * u, 15 * u, 7 * u, 2 * u); g.stroke();
+    rr(g, 139.4 * u, 14.9 * u, 9.5 * u, 4.2 * u, 1.2 * u); g.fill(); rr(g, 153.6 * u, 15.8 * u, 1.2 * u, 2.4 * u, .5 * u); g.fill();
+  }
+  const [scA, gA] = mkC(512, 1083), TXA = ctex(scA);
+  function drawScreenA() {
+    const g = gA, u = SU; screenBg(g);
+    g.textBaseline = "top"; g.fillStyle = "rgba(233,237,255,.8)"; g.font = F(600, 10 * u); g.fillText("Ice Update", 16 * u, 31 * u);
+    snowflake(g, 512 - 18 * u, 36 * u, 5 * u, "rgba(233,237,255,.8)", 1.2 * u);
+    g.fillStyle = "rgba(233,237,255,.66)"; g.fillText("Gold \u00B7 XAUUSD", 16 * u, 47 * u);
+    const d = days[di]; g.textBaseline = "bottom"; g.font = F(600, 8 * u); g.fillStyle = "rgba(233,237,255,.5)";
+    if (d) g.fillText("Replay of real gold \u00B7 " + P.dateOf(d.t), 16 * u, 1083 - 9 * u);
+    TXA.needsUpdate = true;
+  }
+  const [scB, gB] = mkC(512, 1083), TXB = ctex(scB);
+  function drawScreenB() {
+    const g = gB, u = SU; screenBg(g);
+    g.textBaseline = "top"; g.fillStyle = "#e9edff"; g.font = F(800, 20 * u); g.fillText("Brokers", 16 * u, 36 * u);
+    g.fillStyle = "rgba(233,237,255,.66)"; g.font = F(600, 10 * u); g.fillText("8 trusted brokers", 16 * u, 62 * u);
+    TXB.needsUpdate = true;
+  }
+  const [scP, gP] = mkC(512, 133), TXP = ctex(scP, true, false);
+  let priceTxt = "\u2014", chgTxt = "", chgCol = "#3ee6a4", priceDirty = true, priceTick = 0;
+  const [scCo, gCo] = mkC(512, 512), TXCOIN = ctex(scCo, true, true);
+  function drawCoinFace() {
+    const g = gCo; g.clearRect(0, 0, 512, 512); g.textAlign = "center"; g.textBaseline = "middle";
+    g.shadowColor = "rgba(255,190,100,.7)"; g.shadowBlur = 16;
+    g.font = "700 25px Inter, system-ui, sans-serif"; g.fillStyle = "rgba(255,236,200,.9)"; g.fillText("GOLD \u00B7 XAUUSD", 256, 168);
+    g.font = "800 88px Inter, system-ui, sans-serif"; g.fillStyle = "#fff8ea"; g.fillText(priceTxt, 256, 246);
+    g.font = "700 30px Inter, system-ui, sans-serif"; g.fillStyle = chgCol; g.fillText(chgTxt, 256, 312);
+    const bars = days[di].b.slice(0, Math.max(2, bi)), lo = Math.min(...bars.map(b => b[2])), hi = Math.max(...bars.map(b => b[1])), n = bars.length;
+    g.shadowBlur = 12; g.shadowColor = chgCol; g.strokeStyle = chgCol; g.lineWidth = 4; g.lineJoin = "round"; g.beginPath();
+    bars.forEach((b, i) => { const x = 166 + i / Math.max(1, days[di].b.length - 1) * 180, y = 392 - (b[3] - lo) / Math.max(.01, hi - lo) * 46; i ? g.lineTo(x, y) : g.moveTo(x, y); }); g.stroke();
+    g.shadowBlur = 0; TXCOIN.needsUpdate = true;
+  }
+  function drawPrice() {
+    const g = gP, u = SU; g.clearRect(0, 0, 512, 133); g.textBaseline = "top";
+    g.font = F(800, 22 * u); g.fillStyle = "#ffffff"; g.fillText(priceTxt, 16 * u, 2 * u);
+    g.font = F(600, 10 * u); g.fillStyle = chgCol; g.fillText(chgTxt, 16 * u, 29 * u);
+    TXP.needsUpdate = true; priceDirty = false; if (COIN) drawCoinFace();
+  }
+  const [scM, gM] = mkC(512, 680), TXM = ctex(scM);
+  const logoImgs = [], logoTex = BROKERS.map(([n, s], i) => {
+    const im = new Image(), t = new Texture(im); t.colorSpace = SRGBColorSpace; t.anisotropy = ANI;
+    im.onload = () => { t.needsUpdate = true; try { renderer.initTexture(t); } catch (e) {} drawMini(); }; im.src = img(s); logoImgs[i] = im; return t;
+  });
+  function drawMini() {
+    const g = gM, cw = 512 * .464, chh = cw * .6, gap = 512 - cw * 2, rowGap = (680 - chh * 4) / 3;
+    g.clearRect(0, 0, 512, 680);
+    logoImgs.forEach((im, i) => {
+      if (!im || !im.complete || !im.naturalWidth) return;
+      const x = (i % 2) * (cw + gap), y = Math.floor(i / 2) * (chh + rowGap);
+      g.save(); rr(g, x, y, cw, chh, 26); g.clip(); g.drawImage(im, x, y, cw, chh); g.restore();
+    });
+    TXM.needsUpdate = true;
+  }
+  const [scI, gI] = mkC(512, 123), TXI = ctex(scI, true, false);
+  const isl = { e: 0, msg: "", dirty: true };
+  function drawIsland(t = 0) {
+    const g = gI, s = 512 / 150, e = clamp(isl.e, 0, 1.2), w = lerp(53, 148, e) * s, h = lerp(15.5, 30, Math.min(1, e)) * s;
+    g.clearRect(0, 0, 512, 123); rr(g, 256 - w / 2, 61.5 - h / 2, w, h, h / 2); g.fillStyle = "#000"; g.fill();
+    if (e > .55) {
+      const a = clamp((e - .55) / .4, 0, 1); g.globalAlpha = a; g.textBaseline = "middle";
+      const x0 = 256 - w / 2 + 14 * s;
+      g.fillStyle = "#f3c969"; g.beginPath(); g.arc(x0, 61.5, (2.2 + .6 * Math.sin(t * 6)) * s, 0, Math.PI * 2); g.fill();
+      g.font = F(700, 8.5 * s); g.fillText(isl.msg.startsWith("Gold") ? "LIVE" : "ICE", x0 + 6 * s, 62);
+      g.fillStyle = "#ffffff"; g.font = F(600, 9 * s); g.textAlign = "right"; g.fillText(isl.msg, 256 + w / 2 - 12 * s, 62); g.textAlign = "left";
+      g.globalAlpha = 1;
+    }
+    TXI.needsUpdate = true; isl.dirty = false;
+  }
+  // the chart layer: a replay of real gold, the newest candle grows, the price counts up
+  const [scC, gC] = mkC(384, 288), TXC = ctex(scC, true, false);
+  function drawChart(gw) {
+    const d = days[di]; if (!d) return;
+    const g = gC, Wc = 384, Hc = 288, bars = d.b.slice(0, bi), n = d.b.length, u = 384 / 152;
+    let lo = Infinity, hi = -Infinity; d.b.forEach(b => { lo = Math.min(lo, b[2]); hi = Math.max(hi, b[1]); });
+    const y = v => 6 * u + (hi - v) / (hi - lo) * (Hc - 12 * u), sp = Wc / n;
+    g.clearRect(0, 0, Wc, Hc);
+    g.strokeStyle = "rgba(255,255,255,.07)"; g.lineWidth = 2;
+    for (let q = 1; q < 4; q++) { g.beginPath(); g.moveTo(0, Hc * q / 4); g.lineTo(Wc, Hc * q / 4); g.stroke(); }
+    bars.forEach(([o, h, l, c], i) => {
+      const last = i === bars.length - 1, s = last ? gw : 1, x = sp * i + sp / 2, col = c >= o ? "#3ee6a4" : "#ff6a86";
+      const bot = y(Math.min(o, c)), top = y(Math.max(o, c)), wl = y(l), wh = y(h);
+      g.globalAlpha = last ? .4 + .6 * s : 1; g.strokeStyle = g.fillStyle = col; g.lineWidth = 2;
+      g.beginPath(); g.moveTo(x, wl); g.lineTo(x, wl - (wl - wh) * s); g.stroke();
+      const bh = Math.max(3, bot - top) * s; g.fillRect(x - sp * .32, bot - bh, sp * .64, bh);
+      g.globalAlpha = 1;
+    });
+    const last = bars[bars.length - 1][3], open = d.b[0][0], ch = last - open;
+    g.setLineDash([6, 6]); g.strokeStyle = "rgba(255,255,255,.3)"; g.lineWidth = 2; g.beginPath(); g.moveTo(0, y(last)); g.lineTo(Wc, y(last)); g.stroke(); g.setLineDash([]);
+    TXC.needsUpdate = true;
+    const from = shown == null ? last : shown, now = from + (last - from) * ease(gw);
+    priceTxt = "$" + now.toFixed(2); if (gw >= 1) shown = last;
+    chgTxt = (ch >= 0 ? "\u25B2 +" : "\u25BC ") + ch.toFixed(2) + " today"; chgCol = ch >= 0 ? "#3ee6a4" : "#ff6a86"; priceDirty = true;
+    if (isl.e > .5 && isl.msg.startsWith("Gold")) { isl.msg = "Gold " + priceTxt; isl.dirty = true; }
+  }
+  // the two cards on the screen
+  const LU = 512 / 148;
+  const [scL, gL] = mkC(512, 173), TXL = ctex(scL);
+  function drawLesson() {
+    const g = gL, u = LU; g.clearRect(0, 0, 512, 173);
+    rr(g, 0, 0, 512, 173, 14 * u); g.fillStyle = "rgba(246,246,250,.96)"; g.fill();
+    rr(g, 12 * u, 10 * u, 30 * u, 30 * u, 10 * u); g.fillStyle = "#6a4cff"; g.fill(); playIcon(g, 27 * u, 25 * u, 13 * u, "#fff");
+    g.textBaseline = "top"; g.fillStyle = "#17132a"; g.font = F(600, 10.5 * u); g.fillText("Lesson 12", 52 * u, 9 * u);
+    g.fillStyle = "#6a6480"; g.font = F(500, 10 * u); g.fillText("Support and resistance", 52 * u, 22 * u);
+    rr(g, 52 * u, 37 * u, 84 * u, 4 * u, 2 * u); g.fillStyle = "#e4e1f2"; g.fill();
+    TXL.needsUpdate = true;
+  }
+  const [scK, gK] = mkC(512, 173), TXK = ctex(scK, true, false);
+  let askText = "", askTyping = false, askDots = -1;
+  function drawAsk(t = 0) {
+    const g = gK, u = LU; g.clearRect(0, 0, 512, 173);
+    rr(g, 0, 0, 512, 173, 14 * u); g.fillStyle = "rgba(246,246,250,.96)"; g.fill();
+    rr(g, 12 * u, 10 * u, 30 * u, 30 * u, 10 * u); g.fillStyle = "#17132a"; g.fill(); snowflake(g, 27 * u, 25 * u, 8 * u, "#fff", 1.8 * u);
+    g.textBaseline = "top"; g.fillStyle = "#17132a"; g.font = F(600, 10.5 * u); g.fillText("Ask Ice", 52 * u, 11 * u);
+    g.fillStyle = "#6a6480"; g.font = F(500, 10 * u);
+    if (askTyping) {
+      g.fillText("Ice is typing", 52 * u, 25 * u); const x0 = 52 * u + g.measureText("Ice is typing ").width;
+      for (let i = 0; i < 3; i++) { const b = Math.max(0, Math.sin(t * 7 - i * .9)); g.globalAlpha = .4 + .6 * b; g.beginPath(); g.arc(x0 + i * 7 * u, 31 * u - b * 2 * u, 1.7 * u, 0, Math.PI * 2); g.fill(); }
+      g.globalAlpha = 1;
+    } else {
+      let s = askText; while (s.length > 1 && g.measureText(s).width > 90 * u) s = s.slice(0, -1);
+      g.fillText(s, 52 * u, 25 * u);
+    }
+    TXK.needsUpdate = true;
+  }
+  function noteTex([col, icon, title, sub, when]) {
+    const w = 660, h = 120, s = 2, [c, g] = mkC(w, h);
+    rr(g, 2, 2, w - 4, h - 4, 18 * s); g.fillStyle = "rgba(24,26,40,.95)"; g.fill(); g.strokeStyle = "rgba(255,255,255,.12)"; g.lineWidth = 2; g.stroke();
+    rr(g, 12 * s, (h - 32 * s) / 2, 32 * s, 32 * s, 10 * s); g.fillStyle = col; g.fill();
+    const cx = 28 * s, cy = h / 2;
+    if (icon === "play") playIcon(g, cx, cy, 13 * s, "#fff"); else if (icon === "diamond") diamondIcon(g, cx, cy, 14 * s, "#fff"); else snowflake(g, cx, cy, 8 * s, "#fff", 2.2 * s);
+    g.textBaseline = "alphabetic"; g.fillStyle = "#f1f2ff"; g.font = F(600, 12 * s); g.fillText(title, 54 * s, h / 2 - 3 * s);
+    g.fillStyle = "#9aa0c2"; g.font = F(500, 11 * s); g.fillText(sub, 54 * s, h / 2 + 13 * s);
+    g.fillStyle = "#8a85a0"; g.font = F(500, 10 * s); g.textAlign = "right"; g.fillText(when, w - 12 * s, 22 * s); g.textAlign = "left";
+    return ctex(c);
+  }
+  const noteTexs = NOTES.map(noteTex);
+  function drawStatic() { drawScreenA(); drawScreenB(); drawLesson(); drawAsk(); drawChart(1); drawPrice(); drawMini(); drawIsland(); NOTES.forEach((n, i) => { const t = noteTex(n); noteTexs[i].image = t.image; noteTexs[i].needsUpdate = true; t.dispose(); }); }
+  drawStatic();
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(drawStatic);
+
+  /* ---------- materials ---------- */
+  const cyan = s => new Color(0x5ee7ff).multiplyScalar(s), gold = s => new Color(0xffc45a).multiplyScalar(s);
+  const MAT = {
+    titanium: new MeshStandardMaterial({ color: 0x8c8f9a, metalness: 1, roughness: .3, envMapIntensity: 1 }),
+    band: new MeshStandardMaterial({ color: 0x1c1d22, metalness: .1, roughness: .6 }),
+    backGlass: new MeshStandardMaterial({ color: 0x3b3e4b, metalness: 0, roughness: .48, envMapIntensity: 1.05 }),
+    bump: new MeshStandardMaterial({ color: 0x3a3d49, metalness: 0, roughness: .14, envMapIntensity: 1.15 }),
+    lensRing: new MeshStandardMaterial({ color: 0xa4a7b2, metalness: 1, roughness: .14, envMapIntensity: 1.1 }),
+    lensGlass: new MeshPhysicalMaterial({ color: 0x050608, metalness: 0, roughness: .04, clearcoat: 1, iridescence: 1, iridescenceIOR: 1.5, envMapIntensity: 1.4 }),
+    pupil: new MeshStandardMaterial({ color: 0x020203, roughness: .1, metalness: 0, emissive: 0x111a44, emissiveIntensity: .5 }),
+    dark: new MeshStandardMaterial({ color: 0x050507, roughness: .4, metalness: 0 }),
+    flash: new MeshBasicMaterial({ color: new Color(0xfff3dc) }),
+    logo: new MeshStandardMaterial({ color: 0xd4d7e0, metalness: 1, roughness: .1, envMapIntensity: 1.3, alphaMap: TX.snowMask, alphaTest: .45 }),
+    scrA: new MeshBasicMaterial({ map: TXA }),
+    scrB: new MeshBasicMaterial({ map: TXB, transparent: true, opacity: 0, depthWrite: false }),
+    price: new MeshBasicMaterial({ map: TXP, transparent: true, depthWrite: false }),
+    island: new MeshBasicMaterial({ map: TXI, transparent: true, depthWrite: false }),
+    mini: new MeshBasicMaterial({ map: TXM, transparent: true, opacity: 0, depthWrite: false }),
+    chart: new MeshBasicMaterial({ map: TXC, transparent: true, depthWrite: false }),
+    lesson: new MeshBasicMaterial({ map: TXL, transparent: true, depthWrite: false }),
+    ask: new MeshBasicMaterial({ map: TXK, transparent: true, depthWrite: false }),
+    bar: new MeshBasicMaterial({ map: TX.bar, transparent: true, depthWrite: false }),
+    glow: new MeshBasicMaterial({ color: new Color(0xc9bcff), transparent: true, opacity: 0, blending: AdditiveBlending, depthWrite: false }),
+    glass: new MeshStandardMaterial({ color: 0x000000, metalness: 0, roughness: .05, envMapIntensity: 1.2, transparent: true, blending: AdditiveBlending, depthWrite: false }),
+    scan: new ShaderMaterial({ transparent: true, depthWrite: false, blending: AdditiveBlending, uniforms: { uY: { value: 0 }, uO: { value: 1 } },
+      vertexShader: "varying vec2 vUv;void main(){vUv=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}",
+      fragmentShader: "uniform float uY;uniform float uO;varying vec2 vUv;void main(){float d=vUv.y-uY;float a=(d>0.&&d<.3)?(1.-d/.3)*.05:0.;a+=exp(-d*d*9000.)*.22;gl_FragColor=vec4(vec3(.45,.85,1.)*a*uO,a*uO);}" }),
+    coin: new MeshStandardMaterial({ color: 0xe9b949, metalness: 1, roughness: .24, envMapIntensity: 1.25 }),
+    sweep: new ShaderMaterial({ transparent: true, depthWrite: false, blending: AdditiveBlending, uniforms: { uS: { value: -1 } },
+      vertexShader: "varying vec2 vUv;void main(){vUv=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}",
+      fragmentShader: "uniform float uS;varying vec2 vUv;void main(){float d=(vUv.x*.55+vUv.y)-uS*1.9+.2;float a=exp(-d*d*160.)*.3;gl_FragColor=vec4(vec3(.92,.96,1.)*a,a);}" })
+  };
+  // light rays fanning out behind the phone
+  const GR = new ShaderMaterial({ transparent: true, depthWrite: false, blending: AdditiveBlending, uniforms: { uT: { value: 0 }, uO: { value: 0 } },
+    vertexShader: "varying vec2 vUv;void main(){vUv=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}",
+    fragmentShader: `uniform float uT;uniform float uO;varying vec2 vUv;void main(){vec2 p=vUv-.5;float r=length(p);float a=atan(p.y,p.x);
+      float rays=pow(.5+.5*sin(a*14.+uT*.15+sin(a*5.-uT*.1)*2.),6.)+pow(.5+.5*sin(a*9.-uT*.12),8.)*.6;
+      float fall=smoothstep(.5,.06,r)*smoothstep(.02,.14,r);vec3 col=mix(vec3(.55,.45,1.),vec3(.4,.85,1.),.5+.5*sin(a*2.+uT*.1));
+      float o=rays*fall*.2*uO;gl_FragColor=vec4(col*o,o);}` });
+  const HM = {};
+  [["up", 0x5ee7ff], ["dn", 0xff6aa8]].forEach(([s, hex]) => {
+    const c = new Color(hex);
+    HM[s] = {
+      fill: new MeshBasicMaterial({ color: c.clone().multiplyScalar(.9), transparent: true, opacity: .22, blending: AdditiveBlending, depthWrite: false }),
+      edge: new LineBasicMaterial({ color: c.clone().multiplyScalar(1.6), transparent: true, opacity: .9, blending: AdditiveBlending, depthWrite: false }),
+      wick: new MeshBasicMaterial({ color: c.clone().multiplyScalar(1.3), transparent: true, opacity: .85, blending: AdditiveBlending, depthWrite: false })
+    };
+  });
+  const OM = {
+    up: new MeshStandardMaterial({ color: 0x2fdc9c, emissive: 0x2fdc9c, emissiveIntensity: .45, roughness: .35, metalness: .25 }),
+    dn: new MeshStandardMaterial({ color: 0xf0577f, emissive: 0xf0577f, emissiveIntensity: .45, roughness: .35, metalness: .25 })
+  };
+
+  /* ---------- sparks: one pool of glowing particles for every blast ---------- */
+  const SPN = 1600, sp = { pos: new Float32Array(SPN * 3), vel: new Float32Array(SPN * 3), col: new Float32Array(SPN * 3), size: new Float32Array(SPN), alpha: new Float32Array(SPN),
+    life: new Float32Array(SPN), max: new Float32Array(SPN), drag: new Float32Array(SPN), grav: new Float32Array(SPN), s0: new Float32Array(SPN), kind: new Float32Array(SPN), head: 0, dirtyCol: false };
+  const spGeo = new BufferGeometry();
+  const spA = { v: new Float32BufferAttribute(sp.vel, 3), p: new Float32BufferAttribute(sp.pos, 3), c: new Float32BufferAttribute(sp.col, 3), s: new Float32BufferAttribute(sp.size, 1), a: new Float32BufferAttribute(sp.alpha, 1) };
+  Object.values(spA).forEach(x => x.setUsage(DynamicDrawUsage));
+  // Float32BufferAttribute copies its array, so the sparks must write into the attributes' own arrays
+  sp.vel = spA.v.array; sp.pos = spA.p.array; sp.col = spA.c.array; sp.size = spA.s.array; sp.alpha = spA.a.array;
+  spGeo.setAttribute("position", spA.p); spGeo.setAttribute("color", spA.c); spGeo.setAttribute("size", spA.s); spGeo.setAttribute("alpha", spA.a); spGeo.setAttribute("vel", spA.v);
+  const SPV = `attribute vec3 color;attribute float size;attribute float alpha;attribute vec3 vel;uniform float uD;uniform vec2 uRes;uniform float uSt;uniform float uRef;uniform float uFY;
+    varying vec3 vC;varying float vA;varying vec2 vDir;varying float vR;varying float vL;
+    void main(){vC=color;vA=alpha;if(uRef>.5){float hh=position.y-uFY;vA*=hh>0.?exp(-hh/240.)*.4:0.;}if(vA<.015){gl_PointSize=0.;gl_Position=vec4(2.,2.,2.,1.);return;}vec4 mv=modelViewMatrix*vec4(position,1.);vec4 p1=projectionMatrix*mv;vec4 p2=projectionMatrix*(modelViewMatrix*vec4(position-vel*uSt,1.));
+      vec2 s1=p1.xy/p1.w,s2=p2.xy/p2.w;vec2 d=(s1-s2)*.5*uRes;float L=length(d);float sz=max(size*1.75*uD*(1000./-mv.z),1.);
+      float Lm=clamp(L,0.,max(90.*uD-sz,0.));vDir=L>.01?d/L:vec2(1.,0.);float ps=sz+Lm;vR=sz/ps;vL=Lm/ps;
+      vec2 mid=s1-vDir*Lm/uRes;gl_PointSize=ps;gl_Position=vec4(mid*p1.w,p1.z,p1.w);}`;
+  const SPF = `varying vec3 vC;varying float vA;varying vec2 vDir;varying float vR;varying float vL;
+    void main(){vec2 p=gl_PointCoord-.5;p.y=-p.y;float a=dot(p,vDir),c=dot(p,vec2(-vDir.y,vDir.x));float h=clamp(a,-vL*.5,vL*.5);
+      float dist=length(vec2(a-h,c))/(vR*.5);float t=vL>.001?clamp((a+vL*.5)/vL,0.,1.):1.;float tail=mix(.12,1.,t*t);
+      float g=smoothstep(1.,0.,dist);g*=g;vec3 col=vC*(g+smoothstep(.4,0.,dist)*1.1*t);float o=vA*tail;gl_FragColor=vec4(col*o,g*o);}`;
+  const spMat = new ShaderMaterial({ transparent: true, depthWrite: false, blending: AdditiveBlending, uniforms: { uD: { value: dprCur }, uRes: { value: new Vector2(800, 1600) }, uSt: { value: .055 }, uRef: { value: 0 }, uFY: { value: 0 } }, vertexShader: SPV, fragmentShader: SPF });
+  const spMatR = new ShaderMaterial({ transparent: true, depthWrite: false, blending: AdditiveBlending, uniforms: { uD: spMat.uniforms.uD, uRes: spMat.uniforms.uRes, uSt: spMat.uniforms.uSt, uRef: { value: 1 }, uFY: { value: 0 } }, vertexShader: SPV, fragmentShader: SPF });
+  const sparks3 = new Points(spGeo, spMat); sparks3.frustumCulled = false; sparks3.renderOrder = 50; sparks3.visible = false; scene.add(sparks3);
+  const sparksR = new Points(spGeo, spMatR); sparksR.frustumCulled = false; sparksR.renderOrder = 49; sparksR.matrixAutoUpdate = false; sparksR.visible = false; scene.add(sparksR);
+  const PAL = { gold: [1, .78, .35], cyan: [.37, .9, 1], violet: [.62, .52, 1], pink: [1, .42, .66], white: [1, 1, 1], green: [.2, .95, .6], instagram: [1, .3, .55], facebook: [.2, .55, 1], youtube: [1, .25, .25], whatsapp: [.2, .9, .45], telegram: [.25, .7, 1] };
+  function spawn(x, y, z, vx, vy, vz, life, size, c, drag = 2, grav = 0, hdr = 1.5, kind = 0) {
+    const i = sp.head; sp.head = (sp.head + 1) % SPN; const j = i * 3;
+    sp.pos[j] = x; sp.pos[j + 1] = y; sp.pos[j + 2] = z; sp.vel[j] = vx; sp.vel[j + 1] = vy; sp.vel[j + 2] = vz;
+    sp.col[j] = c[0] * hdr; sp.col[j + 1] = c[1] * hdr; sp.col[j + 2] = c[2] * hdr;
+    sp.life[i] = 0; sp.max[i] = life; sp.drag[i] = drag; sp.grav[i] = grav; sp.s0[i] = size; sp.size[i] = size; sp.alpha[i] = 0; sp.kind[i] = kind; sp.dirtyCol = true;
+  }
+  function burst(at, n, o = {}) {
+    if (still) return;
+    const { speed = 320, life = [.6, 1.3], size = [2.5, 6], pal = ["gold", "cyan", "violet"], drag = 2.4, grav = 160, hdr = 1.5 } = o;
+    const m = lite ? Math.ceil(n * .4) : n;
+    for (let i = 0; i < m; i++) {
+      const u = Math.random() * 2 - 1, a = Math.random() * Math.PI * 2, s2 = Math.sqrt(1 - u * u), v = speed * (.35 + Math.random() * .65);
+      spawn(at.x, at.y, at.z, s2 * Math.cos(a) * v, u * v, s2 * Math.sin(a) * v, lerp(life[0], life[1], Math.random()), lerp(size[0], size[1], Math.random()) * k, PAL[pal[Math.random() * pal.length | 0]], drag, grav, hdr);
+    }
+  }
+  function stepSparks(dt) {
+    let live = 0;
+    for (let i = 0; i < SPN; i++) {
+      if (sp.max[i] <= 0) continue;
+      live++; sp.life[i] += dt; const q = sp.life[i] / sp.max[i];
+      const j = i * 3;
+      if (q >= 1) { sp.max[i] = 0; sp.alpha[i] = 0; sp.size[i] = 0; sp.vel[j] = sp.vel[j + 1] = sp.vel[j + 2] = 0; continue; }
+      const dm = Math.exp(-sp.drag[i] * dt);
+      sp.vel[j] *= dm; sp.vel[j + 1] = sp.vel[j + 1] * dm - sp.grav[i] * dt; sp.vel[j + 2] *= dm;
+      sp.pos[j] += sp.vel[j] * dt; sp.pos[j + 1] += sp.vel[j + 1] * dt; sp.pos[j + 2] += sp.vel[j + 2] * dt;
+      if (sp.kind[i] === 1) { sp.alpha[i] = Math.min(1, q * 5) * (.45 + .45 * q) * Math.min(1, (1 - q) * 7); sp.size[i] = sp.s0[i] * (1 + q * .5); }
+      else { sp.alpha[i] = Math.min(1, q * 12) * Math.pow(1 - q, 1.4); sp.size[i] = sp.s0[i] * (1 - q * .45); }
+    }
+    if (live) { spA.v.needsUpdate = true; spA.p.needsUpdate = true; spA.s.needsUpdate = true; spA.a.needsUpdate = true; }
+    if (sp.dirtyCol) { spA.c.needsUpdate = true; sp.dirtyCol = false; }
+    sparks3.visible = live > 0;
+    sparksR.visible = live > 0 && !lite; if (sparksR.visible) { sparksR.matrix.copy(RM); sparksR.matrixWorldNeedsUpdate = true; spMatR.uniforms.uFY.value = FY; }
+  }
+
+  /* ---------- the studio floor: dark and glossy, a faint neon grid, waves of light that run across it, the phone reflected in it ---------- */
+  const floorU = { uT: { value: 0 }, uW: { value: new Vector4(-9, -9, -9, -9) } };
+  const floor = new Mesh(new PlaneGeometry(7000, 7000), new ShaderMaterial({ transparent: true, depthWrite: false, uniforms: floorU,
+    vertexShader: "varying vec3 vW;void main(){vec4 w=modelMatrix*vec4(position,1.);vW=w.xyz;gl_Position=projectionMatrix*viewMatrix*w;}",
+    fragmentShader: `uniform float uT;uniform vec4 uW;varying vec3 vW;void main(){float d=length(vW.xz);
+      vec2 g=vW.xz/46.;vec2 fw=max(fwidth(g),vec2(1e-4));vec2 q=abs(fract(g-.5)-.5)/fw;float line=1.-min(min(q.x,q.y),1.);
+      float fl=(1.-smoothstep(150.,1500.,d))*(1.-smoothstep(-200.,320.,vW.z));
+      float wave=0.;for(int i=0;i<4;i++){float age=uT-uW[i];if(age>0.&&age<2.4){wave+=exp(-pow((d-age*620.)/55.,2.))*(1.-age/2.4);}}
+      vec3 lc=mix(vec3(.56,.49,1.),vec3(.37,.9,1.),.5+.5*sin(vW.x*.004+vW.z*.003));
+      vec3 col=vec3(.005,.005,.012)+vec3(.05,.047,.09)*exp(-d*d/90000.)+lc*line*fl*(.2+wave*1.8)+lc*wave*fl*.1;
+      gl_FragColor=vec4(col,max(.86*(1.-smoothstep(500.,2300.,d)),line*fl*.45));}` }));
+  floor.rotation.x = -Math.PI / 2; floor.renderOrder = 1; scene.add(floor);
+  const RM = new Matrix4();
+
+  /* ---------- build the phone and everything around it (rebuilt when the screen size changes a lot) ---------- */
+  const root = new Group(); scene.add(root);
+  let built = [], junk = [];
+  const G = x => (junk.push(x), x), M = x => (junk.push(x), x);
+  function normalTex(w, h, draw, strength) {
+    const c = document.createElement("canvas"); c.width = w; c.height = h; const g = c.getContext("2d"); draw(g, w, h);
+    const src = g.getImageData(0, 0, w, h).data, out = g.createImageData(w, h), o = out.data;
+    const hv = (x, y) => src[(Math.min(h - 1, Math.max(0, y)) * w + ((x + w) % w)) * 4] / 255;
+    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+      const dx = (hv(x + 1, y) - hv(x - 1, y)) * strength, dy = (hv(x, y + 1) - hv(x, y - 1)) * strength, l = Math.hypot(dx, dy, 1), i = (y * w + x) * 4;
+      o[i] = (-dx / l * .5 + .5) * 255; o[i + 1] = (dy / l * .5 + .5) * 255; o[i + 2] = (1 / l * .5 + .5) * 255; o[i + 3] = 255;
+    }
+    g.putImageData(out, 0, 0); return ctex(c, false);
+  }
+  function ringText(g, c, r, txt, px) {
+    g.save(); g.translate(c, c); g.fillStyle = "#dcdcdc"; g.font = `800 ${px}px Arial, sans-serif`; g.textAlign = "center"; g.textBaseline = "middle";
+    for (let i = 0; i < txt.length; i++) { g.save(); g.rotate(i / txt.length * Math.PI * 2); g.translate(0, -r); g.fillText(txt[i], 0, 0); g.restore(); }
+    g.restore();
+  }
+  function beads(g, c, r, n, rad) { for (let i = 0; i < n; i++) { const a = i / n * Math.PI * 2; g.fillStyle = "#b4b4b4"; g.beginPath(); g.arc(c + Math.cos(a) * r, c + Math.sin(a) * r, rad, 0, 7); g.fill(); } }
+  let bigN = null;
+  const bigCoinMaps = () => bigN || (bigN = {
+    front: normalTex(640, 640, (g, w) => {
+      const c = w / 2; g.fillStyle = "#000"; g.fillRect(0, 0, w, w);
+      g.save(); g.translate(c, c); for (let i = 0; i < 200; i++) { g.rotate(Math.PI / 100); g.fillStyle = i % 2 ? "#161616" : "#030303"; g.fillRect(0, -1.3, c * .7, 2.6); } g.restore();
+      g.filter = "blur(1px)"; g.strokeStyle = "#a0a0a0"; g.lineWidth = 5; g.beginPath(); g.arc(c, c, c * .71, 0, 7); g.stroke();
+      beads(g, c, c * .955, 90, 4); ringText(g, c, c * .835, "ICE UPDATE \u2022 FREE TRADING LESSONS \u2022 REAL GOLD \u2022 ", 33);
+    }, 6),
+    back: normalTex(640, 640, (g, w) => {
+      const c = w / 2; g.fillStyle = "#000"; g.fillRect(0, 0, w, w);
+      g.save(); g.translate(c, c); for (let i = 0; i < 48; i++) { g.rotate(Math.PI / 24); g.fillStyle = "#121212"; g.beginPath(); g.moveTo(0, 0); g.lineTo(c * .7, -6); g.lineTo(c * .7, 6); g.fill(); } g.restore();
+      g.filter = "blur(1.2px)"; g.fillStyle = "#e6e6e6"; g.textAlign = "center"; g.textBaseline = "middle"; g.font = "700 270px Georgia, serif"; g.fillText("\u2744", c, c * .96);
+      g.strokeStyle = "#a0a0a0"; g.lineWidth = 5; g.beginPath(); g.arc(c, c, c * .71, 0, 7); g.stroke();
+      beads(g, c, c * .955, 90, 4); ringText(g, c, c * .835, "LEARN \u2022 PRACTISE \u2022 GROW \u2022 ICE UPDATE \u2022 ", 33);
+    }, 6),
+    edge: normalTex(1024, 8, (g, w, h) => { for (let x = 0; x < w; x++) { const v = 128 + 127 * Math.sin(x / w * Math.PI * 2 * 150); g.fillStyle = `rgb(${v},${v},${v})`; g.fillRect(x, 0, 1, h); } }, 3)
+  });
+  let coinN = null;
+  const coinMaps = () => coinN || (coinN = {
+    face: normalTex(256, 256, (g, w) => {
+      g.fillStyle = "#000"; g.fillRect(0, 0, w, w); g.filter = "blur(1.5px)";
+      g.fillStyle = "#fff"; g.beginPath(); g.arc(128, 128, 126, 0, 7); g.fill(); g.fillStyle = "#1a1a1a"; g.beginPath(); g.arc(128, 128, 110, 0, 7); g.fill();
+      g.strokeStyle = "#707070"; g.lineWidth = 3; g.beginPath(); g.arc(128, 128, 101, 0, 7); g.stroke();
+      for (let i = 0; i < 48; i++) { const a = i / 48 * Math.PI * 2; g.fillStyle = "#888"; g.beginPath(); g.arc(128 + Math.cos(a) * 93, 128 + Math.sin(a) * 93, 2.2, 0, 7); g.fill(); }
+      g.fillStyle = "#f0f0f0"; g.textAlign = "center"; g.textBaseline = "middle"; g.font = "700 88px Georgia, serif"; g.fillText("\u2744", 128, 112); g.font = "800 34px Arial, sans-serif"; g.fillText("ICE", 128, 178);
+    }, 5),
+    edge: normalTex(512, 8, (g, w, h) => { for (let x = 0; x < w; x++) { const v = 128 + 127 * Math.sin(x / w * Math.PI * 2 * 90); g.fillStyle = `rgb(${v},${v},${v})`; g.fillRect(x, 0, 1, h); } }, 3)
+  });
+  const add = (parent, o) => { parent.add(o); built.push(o); return o; };
+  function rrShape(w, h, r) {
+    const s = new Shape(), x = -w / 2, y = -h / 2;
+    s.moveTo(x + r, y); s.lineTo(x + w - r, y); s.absarc(x + w - r, y + r, r, -Math.PI / 2, 0, false);
+    s.lineTo(x + w, y + h - r); s.absarc(x + w - r, y + h - r, r, 0, Math.PI / 2, false);
+    s.lineTo(x + r, y + h); s.absarc(x + r, y + h - r, r, Math.PI / 2, Math.PI, false);
+    s.lineTo(x, y + r); s.absarc(x + r, y + r, r, Math.PI, Math.PI * 1.5, false);
+    return s;
+  }
+  function shapeGeo(w, h, r) {
+    const g = new ShapeGeometry(rrShape(w, h, r), 14), p = g.attributes.position, uv = g.attributes.uv;
+    for (let i = 0; i < p.count; i++) uv.setXY(i, p.getX(i) / w + .5, p.getY(i) / h + .5);
+    uv.needsUpdate = true; return g;
+  }
+  let phoneRoot, shell, mirror, body, layers = [], scr = {}, barFill, holo = [], holoHi = null, hGlow, hScan, hDots, cards = [], notes = [], props = [], orbit = [], trail = null, trailA = null, shocks = [], coinG = null, coinMir = null, coinR = 140, coinT = 24, socials = [], socialsOut = false, flashM = null, rays = null, beamL = null, hRings = [], ring, ringGlow, halo, pulseM, contact, floorGlow, beam, dust, bokeh, coins;
+  const TL = 20, COINS = 60, coinS = Array.from({ length: COINS }, () => ({ p: new Vector3(), v: new Vector3(), r: new Vector3(), w: new Vector3(), age: 9, life: 0, fy: 0 }));
+  function buildAll() {
+    built.forEach(o => o.parent && o.parent.remove(o)); built = []; junk.forEach(x => x.dispose && x.dispose()); junk = [];
+    k = Math.min(W / 390, H / 800, 1.6); PW = 172 * k; PH = 356 * k; D = 15 * k; BS = 3.5 * k; RAD = 30 * k; zS = D / 2;
+    root.position.y = H * .03;
+    FY = root.position.y - PH / 2 - 80 * k;
+    RM.makeTranslation(0, FY, 0).multiply(new Matrix4().makeScale(1, -1, 1)).multiply(new Matrix4().makeTranslation(0, -FY, 0));
+    floor.position.y = FY;
+
+    phoneRoot = add(root, new Group()); phoneRoot.rotation.order = "XZY";
+    shell = new Group(); phoneRoot.add(shell);
+    // titanium body with rounded corners and edges, antenna bands, buttons, port and speaker
+    const bt = 4 * k, bodyGeo = G(new ExtrudeGeometry(rrShape(PW, PH, RAD), { depth: D - 2 * bt, bevelEnabled: true, bevelThickness: bt, bevelSize: BS, bevelOffset: -BS, bevelSegments: 5, curveSegments: 14 }));
+    bodyGeo.translate(0, 0, -(D - 2 * bt) / 2);
+    body = new Mesh(bodyGeo, [MAT.backGlass, MAT.titanium]); shell.add(body);
+    const bandG = G(new BoxGeometry(1.4 * k, 1.3 * k, D * .62)), bandG2 = G(new BoxGeometry(1.3 * k, 1.4 * k, D * .62));
+    [[-1, 1], [1, 1], [-1, -1], [1, -1]].forEach(([sx, sy2]) => { const b = new Mesh(bandG, MAT.band); b.position.set(sx * (PW / 2 + .05 * k), sy2 * (PH / 2 - 46 * k), 0); shell.add(b); });
+    [[-1, -1], [1, -1]].forEach(([sx, sy2]) => { const b = new Mesh(bandG2, MAT.band); b.position.set(sx * (PW / 2 - 34 * k), sy2 * (PH / 2 + .05 * k), 0); shell.add(b); });
+    const btn = (h, x, y) => { const m = new Mesh(G(new RoundedBoxGeometry(2.4 * k, h * k, 5.5 * k, 2, 1 * k)), MAT.titanium); m.position.set(x, y, 0); shell.add(m); };
+    btn(32, PW / 2 + .5 * k, PH * .16); btn(22, -PW / 2 - .5 * k, PH * .26); btn(22, -PW / 2 - .5 * k, PH * .14); btn(12, -PW / 2 - .5 * k, PH * .36);
+    const port = new Mesh(G(new RoundedBoxGeometry(14 * k, 1.2 * k, 4 * k, 2, .5 * k)), MAT.dark); port.position.set(0, -PH / 2 + .2 * k, 0); shell.add(port);
+    const holeG = G(new CylinderGeometry(.9 * k, .9 * k, 1.2 * k, 10));
+    for (let i = 0; i < 6; i++) { const hh = new Mesh(holeG, MAT.dark); hh.position.set((18 + i * 3.4) * k, -PH / 2 + .2 * k, 0); shell.add(hh); const h2 = hh.clone(); h2.position.x *= -1; shell.add(h2); }
+    // the screen: page, price strip, brokers page, Dynamic Island, scan light, switch-on glow, and the glass on top
+    const sw = PW - 2 * BS, shh = PH - 2 * BS, sr = RAD - BS, scrGeo = G(shapeGeo(sw, shh, sr));
+    const sy = s => (PH / 2 - BS) - s * k;
+    scr.A = new Mesh(scrGeo, MAT.scrA); scr.A.position.z = zS + .2 * k; shell.add(scr.A);
+    scr.B = new Mesh(scrGeo, MAT.scrB); scr.B.position.z = zS + .3 * k; scr.B.renderOrder = 2; shell.add(scr.B);
+    const phh = sw * 133 / 512;
+    scr.price = new Mesh(G(new PlaneGeometry(sw, phh)), MAT.price); scr.price.position.set(0, sy(60) - phh / 2, zS + .35 * k); scr.price.renderOrder = 2; shell.add(scr.price);
+    const mh = sw * .84 * 680 / 512;
+    scr.mini = new Mesh(G(new PlaneGeometry(sw * .84, mh)), MAT.mini); scr.mini.position.set(0, sy(84) - mh / 2, zS + .4 * k); scr.mini.renderOrder = 3; shell.add(scr.mini);
+    scr.island = new Mesh(G(new PlaneGeometry(150 * k, 36 * k)), MAT.island); scr.island.position.set(0, sy(17), zS + .45 * k); scr.island.renderOrder = 4; shell.add(scr.island);
+    scr.scan = new Mesh(scrGeo, MAT.scan); scr.scan.position.z = zS + .5 * k; scr.scan.renderOrder = 5; shell.add(scr.scan);
+    scr.glow = new Mesh(scrGeo, MAT.glow); scr.glow.position.z = zS + .55 * k; scr.glow.renderOrder = 5; shell.add(scr.glow);
+    scr.glass = new Mesh(scrGeo, MAT.glass); scr.glass.position.z = zS + 1.9 * k; scr.glass.renderOrder = 12; shell.add(scr.glass);
+    scr.sweep = new Mesh(scrGeo, MAT.sweep); scr.sweep.position.z = zS + 2 * k; scr.sweep.renderOrder = 13; shell.add(scr.sweep);
+    // the layers that float up in the exploded view
+    layers = [["chart", 152, 114, 161, MAT.chart], ["lesson", 148, 50, 253.5, MAT.lesson], ["ask", 148, 50, 311.5, MAT.ask]].map(([nm, w0, h0, cy, mat], i) => {
+      const w = w0 * k, h = h0 * k, grp = new Group(); grp.position.set(0, sy(cy), zS + (.8 + i * .25) * k);
+      const mesh = new Mesh(G(new PlaneGeometry(w, h)), mat); mesh.renderOrder = 6 + i; grp.add(mesh); phoneRoot.add(grp);
+      let shadow = null;
+      if (i) { shadow = new Mesh(G(new PlaneGeometry(w * 1.15, h * 1.5)), M(new MeshBasicMaterial({ map: shadowTex, transparent: true, opacity: 0, depthWrite: false }))); shadow.position.set(0, sy(cy) - 4 * k, zS + .42 * k); shadow.renderOrder = 3; phoneRoot.add(shadow); }
+      return { grp, mesh, w, h, shadow, i };
+    });
+    const bw = 84 * k, barGeo = G(new PlaneGeometry(bw, 4 * k)); barGeo.translate(bw / 2, 0, 0);
+    barFill = new Mesh(barGeo, MAT.bar); barFill.position.set(-74 * k + 52 * k, 25 * k - 39 * k, .3 * k); barFill.renderOrder = 10; layers[1].grp.add(barFill);
+    // the back: glass camera plateau, coated lenses, flash, LiDAR, mic, and a polished snowflake
+    const bz = -D / 2, bump = new Group(); bump.position.set(PW / 2 - 47 * k, PH / 2 - 47 * k, bz); shell.add(bump);
+    const bumpGeo = G(new ExtrudeGeometry(rrShape(70 * k, 70 * k, 22 * k), { depth: 1.2 * k, bevelEnabled: true, bevelThickness: 1.4 * k, bevelSize: 1.4 * k, bevelOffset: -1.4 * k, bevelSegments: 4, curveSegments: 12 }));
+    bumpGeo.translate(0, 0, -2.6 * k); bump.add(new Mesh(bumpGeo, MAT.bump));
+    const backZ = -4 * k, ringGeo = G(new CylinderGeometry(10.5 * k, 10.5 * k, 2.4 * k, 40)); ringGeo.rotateX(Math.PI / 2);
+    const lensGeo = G(new CircleGeometry(8.3 * k, 40)), pupGeo = G(new CircleGeometry(3.4 * k, 28)), smallG = G(new CircleGeometry(3 * k, 24)), micG = G(new CircleGeometry(1 * k, 12));
+    [[12, 12], [-14, 12], [12, -14]].forEach(([x, y]) => {
+      const r = new Mesh(ringGeo, MAT.lensRing); r.position.set(x * k, y * k, backZ - 1.2 * k); bump.add(r);
+      const l = new Mesh(lensGeo, MAT.lensGlass); l.position.set(x * k, y * k, backZ - 2.45 * k); l.rotation.y = Math.PI; bump.add(l);
+      const pp = new Mesh(pupGeo, MAT.pupil); pp.position.set(x * k, y * k, backZ - 2.5 * k); pp.rotation.y = Math.PI; bump.add(pp);
+    });
+    const fl = new Mesh(G(new CircleGeometry(3.6 * k, 24)), MAT.flash); fl.position.set(-14 * k, -6 * k, backZ - .1 * k); fl.rotation.y = Math.PI; bump.add(fl);
+    const lidar = new Mesh(smallG, MAT.dark); lidar.position.set(-14 * k, -18 * k, backZ - .1 * k); lidar.rotation.y = Math.PI; bump.add(lidar);
+    const mic = new Mesh(micG, MAT.dark); mic.position.set(-1 * k, -1 * k, backZ - .1 * k); mic.rotation.y = Math.PI; bump.add(mic);
+    const logo = new Mesh(G(new PlaneGeometry(42 * k, 42 * k)), MAT.logo); logo.position.set(0, -14 * k, bz - .15 * k); logo.rotation.y = Math.PI; shell.add(logo);
+    // its reflection in the floor, a soft contact shadow, a faint pool of screen light
+    mirror = add(scene, shell.clone(true)); mirror.matrixAutoUpdate = false; mirror.visible = !lite;
+    contact = add(scene, new Mesh(G(new PlaneGeometry(PW * 2.2, PW * .9)), M(new MeshBasicMaterial({ map: shadowTex, transparent: true, opacity: .6, depthWrite: false }))));
+    contact.rotation.x = -Math.PI / 2; contact.position.set(0, FY + .5, 0); contact.renderOrder = 3;
+    floorGlow = add(scene, new Mesh(G(new PlaneGeometry(PW * 3.4, PW * 1.4)), M(new MeshBasicMaterial({ map: glowTex, color: new Color(0x9fa8ff).multiplyScalar(.35), transparent: true, opacity: .8, blending: AdditiveBlending, depthWrite: false }))));
+    floorGlow.rotation.x = -Math.PI / 2; floorGlow.position.set(0, FY + .8, 0); floorGlow.renderOrder = 4;
+    // a soft beam of light from above, with dust floating in it
+    const bH = H * 1.5, bR = PW * 1.9;
+    beam = add(scene, new Mesh(G(new ConeGeometry(bR, bH, 48, 1, true)), M(new ShaderMaterial({ transparent: true, depthWrite: false, blending: AdditiveBlending, side: DoubleSide,
+      uniforms: { uO: { value: 1 }, uH: { value: bH } },
+      vertexShader: "uniform float uH;varying vec3 vN;varying vec3 vV;varying float vY;void main(){vN=normalize(normalMatrix*normal);vec4 mv=modelViewMatrix*vec4(position,1.);vV=normalize(-mv.xyz);vY=position.y/uH+.5;gl_Position=projectionMatrix*mv;}",
+      fragmentShader: "uniform float uO;varying vec3 vN;varying vec3 vV;varying float vY;void main(){float f=pow(abs(dot(vN,vV)),2.2);float a=f*(.25+.75*vY)*smoothstep(1.,.82,vY)*smoothstep(0.,.12,vY)*.075*uO;gl_FragColor=vec4(vec3(.82,.84,1.)*a,a);}" }))));
+    beam.position.set(0, FY + bH / 2, -40 * k); beam.renderOrder = 8;
+    const ND = 300, dp = new Float32Array(ND * 3), ds = new Float32Array(ND);
+    for (let i = 0; i < ND; i++) { dp[i * 3] = (Math.random() - .5) * W * 1.2; dp[i * 3 + 1] = FY + Math.random() * H * 1.4; dp[i * 3 + 2] = (Math.random() - .5) * 900; ds[i] = Math.random(); }
+    const dg = G(new BufferGeometry()); dg.setAttribute("position", new Float32BufferAttribute(dp, 3)); dg.setAttribute("seed", new Float32BufferAttribute(ds, 1));
+    dust = add(scene, new Points(dg, M(new ShaderMaterial({ transparent: true, depthWrite: false, blending: AdditiveBlending,
+      uniforms: { uT: { value: 0 }, uF: { value: new Vector3(0, 0, 0) }, uFS: { value: 0 }, uS: { value: 1.6 * dprCur }, uFY: { value: FY }, uHt: { value: H * 1.4 }, uR: { value: bR }, uO: { value: 1 } },
+      vertexShader: `attribute float seed;uniform float uT;uniform vec3 uF;uniform float uFS;uniform float uS;uniform float uFY;uniform float uHt;uniform float uR;varying float vA;
+      void main(){vec3 p=position;float tt=uT*(.15+seed*.2);
+        p.y=uFY+mod(p.y-uFY+tt*26.,uHt);p.x+=sin(tt*.9+seed*40.)*16.;p.z+=cos(tt*.7+seed*30.)*16.;
+        vec2 d=p.xy-uF.xy;float r=length(d);if(r<150.&&r>.01)p.xy+=d/r*(150.-r)*.55*uFS;
+        float hb=clamp((p.y-uFY)/uHt,0.,1.);float br=uR*(1.-hb*.85);float inB=1.-smoothstep(br*.5,br*1.05,length(p.xz));
+        vA=(.18+.82*inB)*(.55+.45*sin(uT*1.1+seed*50.));
+        vec4 mv=modelViewMatrix*vec4(p,1.);gl_PointSize=uS*(1.+seed*1.6)*(1000./-mv.z);gl_Position=projectionMatrix*mv;}`,
+      fragmentShader: "uniform float uO;varying float vA;void main(){vec2 d=gl_PointCoord-.5;float a=smoothstep(.5,.05,length(d))*vA*uO*.75;gl_FragColor=vec4(vec3(1.,.95,.86)*a,a);}" }))));
+    dust.frustumCulled = false; dust.renderOrder = 9;
+    const NB = 9, bp = new Float32Array(NB * 3), bs = new Float32Array(NB);
+    for (let i = 0; i < NB; i++) { bp[i * 3] = (i % 2 ? 1 : -1) * W * (.25 + Math.random() * .35); bp[i * 3 + 1] = (Math.random() - .3) * H * .9; bp[i * 3 + 2] = 450 + Math.random() * 350; bs[i] = Math.random(); }
+    const bg2 = G(new BufferGeometry()); bg2.setAttribute("position", new Float32BufferAttribute(bp, 3)); bg2.setAttribute("seed", new Float32BufferAttribute(bs, 1));
+    bokeh = add(scene, new Points(bg2, M(new ShaderMaterial({ transparent: true, depthWrite: false, blending: AdditiveBlending,
+      uniforms: { uT: { value: 0 }, uS: { value: 70 * dprCur }, uO: { value: 1 } },
+      vertexShader: "attribute float seed;uniform float uT;uniform float uS;varying float vS;void main(){vec3 p=position;p.y+=sin(uT*.12+seed*9.)*30.;p.x+=cos(uT*.1+seed*7.)*20.;vS=seed;vec4 mv=modelViewMatrix*vec4(p,1.);gl_PointSize=uS*(.6+seed)*(1000./-mv.z);gl_Position=projectionMatrix*mv;}",
+      fragmentShader: "uniform float uO;varying float vS;void main(){float r=length(gl_PointCoord-.5);float a=(smoothstep(.5,.42,r)*.55+smoothstep(.5,0.,r)*.45)*.05*uO;vec3 c=mix(vec3(.6,.55,1.),vec3(.55,.9,1.),vS);gl_FragColor=vec4(c*a,a);}" }))));
+    bokeh.frustumCulled = false; bokeh.renderOrder = 40;
+    // a soft glow behind the phone, and the pulse when the layers close
+    const hs = Math.max(W, H) * 1.1;
+    halo = add(root, new Mesh(G(new PlaneGeometry(hs, hs)), M(new MeshBasicMaterial({ map: glowTex, color: new Color(0x6a58d8).multiplyScalar(.42), transparent: true, opacity: .8, blending: AdditiveBlending, depthWrite: false }))));
+    halo.position.z = -320 * k;
+    pulseM = add(root, new Mesh(G(new PlaneGeometry(PW / .906, PH / .955)), M(new MeshBasicMaterial({ map: TX.phoneFrame, color: cyan(1.3), transparent: true, opacity: 0, blending: AdditiveBlending, depthWrite: false }))));
+    pulseM.position.z = 30 * k;
+    // the hologram: real gold candles that rise out of the screen
+    holo = []; holoHi = null; hGlow = hScan = hDots = null;
+    if (HDAY) {
+      const bars = HDAY.b.slice(-16), n = bars.length;
+      let lo = Infinity, hi = -Infinity; bars.forEach(b => { lo = Math.min(lo, b[2]); hi = Math.max(hi, b[1]); });
+      HMAX = 190 * k; const K = HMAX / (hi - lo), len = PH - 50 * k, sp = len / n, w = Math.min(15 * k, sp * .7), base = 8 * k;
+      hGlow = new Mesh(scrGeo, M(new MeshBasicMaterial({ map: glowTex, color: cyan(.8), transparent: true, opacity: 0, blending: AdditiveBlending, depthWrite: false })));
+      hGlow.position.z = zS + 1 * k; hGlow.renderOrder = 13; phoneRoot.add(hGlow);
+      hScan = new Mesh(G(new PlaneGeometry(PW - 26 * k, len)), M(new MeshBasicMaterial({ map: TX.holoFrame, color: cyan(.8), transparent: true, opacity: 0, blending: AdditiveBlending, depthWrite: false, side: DoubleSide })));
+      hScan.renderOrder = 14; phoneRoot.add(hScan);
+      const boxGeo = G(new BoxGeometry(1, 1, 1)), edgeGeo = G(new EdgesGeometry(boxGeo));
+      bars.forEach(([o, h, l, c], i) => {
+        const m = c >= o ? HM.up : HM.dn, z0 = (Math.min(o, c) - lo) * K, bh = Math.max(3 * k, Math.abs(c - o) * K), wl = Math.max(2, (h - l) * K);
+        const grp = new Group(); grp.position.set(0, sp * (i + .5) - len / 2, zS + 1 * k); grp.scale.z = .001; grp.visible = false;
+        const bx = new Mesh(boxGeo, m.fill); bx.scale.set(w, w, bh); bx.position.z = base + z0 + bh / 2; bx.renderOrder = 15;
+        const ed = new LineSegments(edgeGeo, m.edge); ed.scale.copy(bx.scale); ed.position.copy(bx.position); ed.renderOrder = 16;
+        const wk = new Mesh(boxGeo, m.wick); wk.scale.set(1.6 * k, 1.6 * k, wl); wk.position.z = base + ((h + l) / 2 - lo) * K; wk.renderOrder = 15;
+        grp.add(bx, ed, wk); phoneRoot.add(grp);
+        const rec = { grp, i, top: base + (h - lo) * K, up: c >= o, g: 0, popped: false }; holo.push(rec); if (h === hi) holoHi = rec;
+      });
+      const N = 120, pos = new Float32Array(N * 3), sd = new Float32Array(N);
+      for (let i = 0; i < N; i++) { pos[i * 3] = (Math.random() - .5) * (sw - 20 * k); pos[i * 3 + 1] = (Math.random() - .5) * (PH - 60 * k); sd[i] = Math.random(); }
+      const hg = G(new BufferGeometry()); hg.setAttribute("position", new Float32BufferAttribute(pos, 3)); hg.setAttribute("seed", new Float32BufferAttribute(sd, 1));
+      hDots = new Points(hg, M(new ShaderMaterial({ transparent: true, depthWrite: false, blending: AdditiveBlending,
+        uniforms: { uT: { value: 0 }, uH: { value: HMAX }, uZ0: { value: zS + 2 * k }, uOp: { value: 0 }, uS: { value: 2.6 * k * dprCur }, uC: { value: cyan(1.2) } },
+        vertexShader: "attribute float seed;uniform float uT;uniform float uH;uniform float uZ0;uniform float uS;varying float vA;void main(){vec3 p=position;float z=mod(seed*uH+uT*uH*.12,uH);p.z=uZ0+z;vA=sin(3.14159*z/uH);vec4 mv=modelViewMatrix*vec4(p,1.);gl_PointSize=uS*(900./-mv.z);gl_Position=projectionMatrix*mv;}",
+        fragmentShader: "uniform float uOp;uniform vec3 uC;varying float vA;void main(){vec2 d=gl_PointCoord-.5;float a=smoothstep(.5,0.,length(d))*vA*uOp*.8;gl_FragColor=vec4(uC*a,a);}" })));
+      hDots.frustumCulled = false; hDots.visible = false; hDots.renderOrder = 17; phoneRoot.add(hDots);
+      $("hiv").textContent = "$" + hi.toFixed(2);
+      $("h-h-p").textContent = `Every candle is 5 minutes of real gold, ${P.dateOf(HDAY.t)}.`;
+    }
+    // notifications
+    NW = Math.min(330, W * .86); const NH = NW * 120 / 660;
+    notes = noteTexs.map((t, i) => { const m = add(root, new Mesh(G(new PlaneGeometry(NW, NH)), M(new MeshBasicMaterial({ map: t, transparent: true, opacity: 0, depthWrite: false })))); m.renderOrder = 30 + i; m.visible = false; return { m, i }; });
+    // broker cards, and the soft ring under them
+    CW = 116 * k; CHt = CW * .6; RR = Math.min(140 * k, W * .33);
+    cards = BROKERS.map(([n, s, u], i) => {
+      const grp = add(root, new Group()); grp.visible = false; grp.rotation.order = "YXZ";
+      const glow = new Mesh(G(new PlaneGeometry(CW / .875, CHt / .8)), M(new MeshBasicMaterial({ map: TX.cardFrame, color: cyan(1.2), transparent: true, opacity: 0, blending: AdditiveBlending, depthWrite: false })));
+      glow.position.z = -.6 * k; grp.add(glow);
+      const card = new Mesh(G(new PlaneGeometry(CW, CHt)), M(new MeshBasicMaterial({ map: logoTex[i], alphaMap: TX.roundA, transparent: true })));
+      card.userData.url = u; grp.add(card);
+      return { grp, card, glow, i, n, u };
+    });
+    ring = add(root, new Mesh(G(new TorusGeometry(RR * 1.2, .8 * k, 8, 200)), M(new MeshBasicMaterial({ color: cyan(1.3), transparent: true, opacity: 0, blending: AdditiveBlending, depthWrite: false }))));
+    ring.rotation.x = Math.PI / 2;
+    ringGlow = add(root, new Mesh(G(new PlaneGeometry(RR * 3.4, RR * 3.4)), M(new MeshBasicMaterial({ map: glowTex, color: cyan(.3), transparent: true, opacity: 0, blending: AdditiveBlending, depthWrite: false }))));
+    ringGlow.rotation.x = -Math.PI / 2;
+    // candles circling the phone, with glowing comet trails
+    orbit = [];
+    for (let i = 0; i < 8; i++) {
+      const up = i % 3 !== 1, h = (16 + (i * 7) % 20) * k, w = 9 * k, grp = add(root, new Group());
+      grp.add(new Mesh(G(new BoxGeometry(w, h, w)), up ? OM.up : OM.dn), new Mesh(G(new BoxGeometry(1.5 * k, h + 14 * k, 1.5 * k)), up ? OM.up : OM.dn));
+      orbit.push({ grp, i, col: up ? PAL.green : PAL.pink, sp: .7 + (i % 3) * .15, yo: ((i * 37) % 60 - 30) * k, hist: [] });
+    }
+    const TN = 8 * TL, tg = G(new BufferGeometry());
+    trailA = { p: new Float32BufferAttribute(new Float32Array(TN * 3), 3), c: new Float32BufferAttribute(new Float32Array(TN * 3), 3), s: new Float32BufferAttribute(new Float32Array(TN), 1), a: new Float32BufferAttribute(new Float32Array(TN), 1) };
+    Object.values(trailA).forEach(x => x.setUsage(DynamicDrawUsage));
+    orbit.forEach(o => { for (let j = 0; j < TL; j++) { const q = (o.i * TL + j) * 3; trailA.c.array[q] = o.col[0] * 1.3; trailA.c.array[q + 1] = o.col[1] * 1.3; trailA.c.array[q + 2] = o.col[2] * 1.3; } });
+    tg.setAttribute("position", trailA.p); tg.setAttribute("color", trailA.c); tg.setAttribute("size", trailA.s); tg.setAttribute("alpha", trailA.a);
+    trail = add(scene, new Points(tg, M(new ShaderMaterial({ transparent: true, depthWrite: false, blending: AdditiveBlending, uniforms: { uD: { value: dprCur } }, vertexShader: SPV, fragmentShader: SPF }))));
+    trail.frustumCulled = false; trail.renderOrder = 45;
+    // rings of light that burst out of the phone, a flash, and rays behind it
+    shocks = [0, 1, 2].map(() => { const m = add(root, new Mesh(G(new TorusGeometry(1, .012, 8, 96)), M(new MeshBasicMaterial({ color: cyan(2), transparent: true, opacity: 0, blending: AdditiveBlending, depthWrite: false })))); m.visible = false; return m; });
+    flashM = add(root, new Mesh(G(new PlaneGeometry(1, 1)), M(new MeshBasicMaterial({ map: glowTex, color: new Color(1, .96, 1).multiplyScalar(1.2), transparent: true, opacity: 0, blending: AdditiveBlending, depthWrite: false }))));
+    flashM.position.z = 60 * k; flashM.renderOrder = 60;
+    const rs = Math.min(W, H) * 1.9;
+    rays = add(root, new Mesh(G(new PlaneGeometry(rs, rs)), GR)); rays.position.z = -140 * k; rays.renderOrder = -2;
+    // energy beams that hold the floating layers, and rings that spread across the screen in the hologram
+    const bg3 = G(new BufferGeometry()); bg3.setAttribute("position", new Float32BufferAttribute(new Float32Array(24 * 3), 3)); bg3.attributes.position.setUsage(DynamicDrawUsage);
+    beamL = new LineSegments(bg3, M(new LineBasicMaterial({ color: cyan(1.6), transparent: true, opacity: 0, blending: AdditiveBlending, depthWrite: false }))); beamL.frustumCulled = false; beamL.renderOrder = 11; phoneRoot.add(beamL);
+    hRings = [0, 1, 2].map(() => { const m = new Mesh(G(new RingGeometry(PW * .47, PW * .5, 72)), M(new MeshBasicMaterial({ color: cyan(1.3), transparent: true, opacity: 0, blending: AdditiveBlending, depthWrite: false }))); m.position.z = zS + 1.5 * k; m.renderOrder = 14; m.visible = false; phoneRoot.add(m); return m; });
+    // gold coins for the finale
+    const cm = coinMaps(), coinEdge = M(MAT.coin.clone()), coinFace = M(MAT.coin.clone()); coinEdge.normalMap = cm.edge; coinFace.normalMap = cm.face; coinFace.roughness = .2;
+    coins = add(root, new InstancedMesh(G(new CylinderGeometry(1, 1, .16, 48)), [coinEdge, coinFace, coinFace], COINS)); coins.instanceMatrix.setUsage(DynamicDrawUsage); coins.visible = false; coins.frustumCulled = false;
+    if (COIN) {
+      shell.traverse(o => o.layers.set(1)); if (mirror) mirror.traverse(o => o.layers.set(1));
+      const CR = Math.min(W * .32, 136 * k), CT = CR * .17; coinR = CR; coinT = CT;
+      coinG = add(phoneRoot, new Group());
+      const cm2 = bigCoinMaps(), gold = M(new MeshPhysicalMaterial({ color: 0xe3ad45, metalness: 1, roughness: .26, envMapIntensity: .95, clearcoat: .15, clearcoatRoughness: .35 }));
+      const rimM = M(gold.clone()); rimM.side = DoubleSide; rimM.roughness = .2;
+      const fF = M(gold.clone()); fF.normalMap = cm2.front; fF.roughness = .32;
+      const fB = M(gold.clone()); fB.normalMap = cm2.back; fB.roughness = .32;
+      const eM = M(gold.clone()); eM.normalMap = cm2.edge; eM.roughness = .22;
+      const edge = new Mesh(G(new CylinderGeometry(CR, CR, CT * .7, 180, 1, true)), eM); edge.rotation.x = Math.PI / 2; coinG.add(edge);
+      const rimGeo = G(new LatheGeometry([[CR * .85, 0], [CR * .872, CT * .12], [CR * .93, CT * .165], [CR * .985, CT * .13], [CR, CT * .05], [CR, 0]].map(([x, y]) => new Vector2(x, y)), 180));
+      const rimF = new Mesh(rimGeo, rimM); rimF.rotation.x = Math.PI / 2; rimF.position.z = CT * .35; coinG.add(rimF);
+      const rimB = new Mesh(rimGeo, rimM); rimB.rotation.x = -Math.PI / 2; rimB.position.z = -CT * .35; coinG.add(rimB);
+      const fGeo = G(new CircleGeometry(CR * .86, 160));
+      const front = new Mesh(fGeo, fF); front.position.z = CT * .35; coinG.add(front);
+      const back = new Mesh(fGeo, fB); back.position.z = -CT * .35; back.rotation.y = Math.PI; coinG.add(back);
+      const priceM = new Mesh(G(new PlaneGeometry(CR * 1.3, CR * 1.3)), M(new MeshBasicMaterial({ map: TXCOIN, transparent: true, depthWrite: false, toneMapped: false })));
+      priceM.position.z = CT * .35 + .7 * k; priceM.renderOrder = 6; coinG.add(priceM);
+      const hit = new Mesh(G(new CylinderGeometry(CR, CR, CT, 32)), M(new MeshBasicMaterial({ visible: false }))); hit.rotation.x = Math.PI / 2; coinG.add(hit); body = hit;
+      coinMir = add(scene, coinG.clone(true)); coinMir.matrixAutoUpdate = false; coinMir.visible = !lite;
+      drawCoinFace();
+    }
+    // follow Ice: five glossy tiles (Instagram, Facebook, YouTube, WhatsApp, Telegram) that circle the phone at the end
+    const TS = 46 * k, tileGeo = G(new ExtrudeGeometry(rrShape(TS, TS, TS * .24), { depth: 6 * k, bevelEnabled: true, bevelThickness: 2 * k, bevelSize: 2 * k, bevelSegments: 4, curveSegments: 10 })), faceGeo = G(new PlaneGeometry(TS, TS));
+    tileGeo.translate(0, 0, -3 * k);
+    socials = SOC.map((so, i) => {
+      const grp = add(root, new Group()); grp.visible = false;
+      const side = new Mesh(tileGeo, M(new MeshPhysicalMaterial({ color: new Color(so.color).multiplyScalar(.6), metalness: .25, roughness: .3, clearcoat: 1, clearcoatRoughness: .06, envMapIntensity: 1.15 })));
+      const face = new Mesh(faceGeo, M(new MeshPhysicalMaterial({ map: socialTex(so), roughness: .2, metalness: 0, clearcoat: 1, clearcoatRoughness: .03, transparent: true, envMapIntensity: .9 })));
+      face.position.z = 5.3 * k; side.userData.url = face.userData.url = so.url; grp.add(side, face);
+      const mir = add(scene, grp.clone(true)); mir.matrixAutoUpdate = false; mir.visible = false;
+      return { k: so.k, url: so.url, grp, side, face, mir, a: 0, t0: 0, popped: false };
+    });
+    measure();
+  }
+  function socialTex(so) {
+    const c = document.createElement("canvas"); c.width = c.height = 256; const g = c.getContext("2d"), t = ctex(c);
+    const paint = img => {
+      g.clearRect(0, 0, 256, 256); g.save(); rr(g, 0, 0, 256, 256, 60); g.clip();
+      if (so.bg.indexOf("gradient") >= 0) { const gr = g.createLinearGradient(0, 256, 256, 0); [["#feda75", 0], ["#fa7e1e", .25], ["#d62976", .5], ["#962fbf", .75], ["#4f5bd5", 1]].forEach(([cc, o]) => gr.addColorStop(o, cc)); g.fillStyle = gr; } else g.fillStyle = so.bg;
+      g.fillRect(0, 0, 256, 256);
+      const gl = g.createLinearGradient(0, 0, 0, 256); gl.addColorStop(0, "rgba(255,255,255,.2)"); gl.addColorStop(.45, "rgba(255,255,255,0)"); gl.addColorStop(1, "rgba(0,0,0,.12)"); g.fillStyle = gl; g.fillRect(0, 0, 256, 256);
+      if (img) { const pd = so.full ? 22 : 58; g.drawImage(img, pd, pd, 256 - 2 * pd, 256 - 2 * pd); }
+      g.restore(); t.needsUpdate = true;
+    };
+    paint(null);
+    const im = new Image(); im.onload = () => paint(im);
+    im.src = "data:image/svg+xml;charset=utf-8," + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="256" height="256" color="' + so.fg + '">' + so.svg + "</svg>");
+    return t;
+  }
+
+  /* ---------- blasts: a ring of light, a wave across the floor, a flash, a sweep over the glass ---------- */
+  let shockI = 0, pyNow = 0, raysKick = 0, emberAcc = 0;
+  function shockAt(s0 = .55, s1 = 3.1, col = null) {
+    if (still || !shocks.length) return;
+    const m = shocks[shockI++ % shocks.length]; m.visible = true; m.position.set(0, -pyNow, 30 * k);
+    if (col) m.material.color.copy(col); else m.material.color.copy(cyan(2));
+    gsap.fromTo(m.scale, { x: PW * s0, y: PW * s0, z: PW * s0 }, { x: PW * s1, y: PW * s1, z: PW * s1, duration: 1.15, ease: "power2.out", overwrite: true });
+    gsap.fromTo(m.material, { opacity: .85 }, { opacity: 0, duration: 1.15, ease: "power2.out", overwrite: true, onComplete: () => m.visible = false });
+  }
+  function waveAt() { const w = floorU.uW.value; w.set(performance.now() / 1000, w.x, w.y, w.z); }
+  function flashAt(s = 3) {
+    if (still || !flashM) return; flashM.position.y = -pyNow;
+    gsap.fromTo(flashM.scale, { x: 1, y: 1 }, { x: PW * s, y: PW * s, duration: .6, ease: "power2.out", overwrite: true });
+    gsap.fromTo(flashM.material, { opacity: .7 }, { opacity: 0, duration: .75, ease: "power2.out", overwrite: true });
+  }
+  const sweepNow = () => { if (!still) gsap.fromTo(MAT.sweep.uniforms.uS, { value: -.25 }, { value: 1.25, duration: .9, ease: "power2.inOut", overwrite: true }); };
+  const _w = new Vector3(), _n = new Vector3(), _c = new Vector3();
+  function blast(c) { raysKick = Math.max(raysKick, .9); shockAt(); waveAt(); sweepNow(); burst(c, 150, { speed: 420, life: [.55, 1.3], size: [2.2, 5.8], pal: ["gold", "cyan", "violet", "white"], drag: 2.5, grav: 90 }); }
+  function implode(c) {
+    if (still) return;
+    const n = lite ? 80 : 200, R0 = Math.max(W, H);
+    for (let i = 0; i < n; i++) {
+      const u = Math.random() * 2 - 1, a = Math.random() * Math.PI * 2, s2 = Math.sqrt(1 - u * u), d = R0 * (.55 + Math.random() * .35);
+      const dx = s2 * Math.cos(a), dy = u, dz = s2 * Math.sin(a) * .5;
+      spawn(c.x + dx * d, c.y + dy * d, c.z + dz * d, -dx * d / .62, -dy * d / .62, -dz * d / .62, .62, (2 + Math.random() * 2.6) * k, PAL[["cyan", "violet", "white", "gold"][i % 4]], 0, 0, 1.6, 1);
+    }
+  }
+  function bang(c) { flashAt(3.2); shockAt(.4, 3.6); raysKick = 1.6; gsap.delayedCall(.14, () => shockAt(.3, 2.7, gold(2.2))); waveAt(); sweepNow(); burst(c, 320, { speed: 560, life: [.8, 1.8], size: [2.2, 6.5], pal: ["gold", "cyan", "violet", "white", "pink"], drag: 1.9, grav: 110, hdr: 1.6 }); }
+  function fireworks() {
+    [[0, ["gold", "white"]], [.45, ["cyan", "violet"]], [.9, ["pink", "gold"]], [1.35, ["violet", "cyan", "white"]]].forEach(([d, pal]) => gsap.delayedCall(d, () => {
+      _c.set((Math.random() - .5) * W * .6, root.position.y + H * (.1 + Math.random() * .22), (Math.random() - .5) * 200);
+      burst(_c, 150, { speed: 430, life: [1.1, 2.1], size: [2.2, 5.5], pal, drag: 1.5, grav: 170, hdr: 1.6 });
+    }));
+  }
+  function edgeSparks(n, pal) {
+    for (let i = 0; i < n; i++) {
+      if (COIN) { const a = Math.random() * Math.PI * 2; _w.set(Math.cos(a) * coinR, Math.sin(a) * coinR, (Math.random() - .5) * coinT); }
+      else if (Math.random() < .5) _w.set((Math.random() < .5 ? -1 : 1) * PW / 2, (Math.random() - .5) * PH, (Math.random() - .5) * D);
+      else _w.set((Math.random() - .5) * PW, (Math.random() < .5 ? -1 : 1) * PH / 2, (Math.random() - .5) * D);
+      phoneRoot.localToWorld(_w); _n.copy(_w).sub(_c.set(0, root.position.y - pyNow, 0)).normalize();
+      const v = 90 + Math.random() * 140;
+      spawn(_w.x, _w.y, _w.z, _n.x * v, _n.y * v + 30, _n.z * v, .5 + Math.random() * .5, (1.8 + Math.random() * 2.6) * k, PAL[pal[Math.random() * pal.length | 0]], 2.5, 60, 1.5);
+    }
+  }
+
+  /* ---------- the replay ticks: a new candle every 0.7 s, the price glows green or red ---------- */
+  setInterval(() => {
+    const prevDay = di;
+    if (++bi > days[di].b.length) { di = (di + 1) % days.length; bi = 6; shown = null; }
+    if (di !== prevDay) drawScreenA();
+    gt0 = performance.now(); grow = 0;
+    const b = days[di].b, up = b[bi - 1][3] >= (b[bi - 2] || b[bi - 1])[3];
+    if (!still) gsap.fromTo(MAT.price.color, up ? { r: .55, g: 1, b: .8 } : { r: 1, g: .55, b: .65 }, { r: 1, g: 1, b: 1, duration: .9, overwrite: true });
+  }, still ? 4000 : 700);
+
+  /* ---------- Ask Ice types its question, then Ice is typing... ---------- */
+  const Q = "\u201CWhy did gold go up today?\u201D";
+  let askI = 0, askNext = 0, askPhase = 0;
+  function askTick(t) {
+    if (still) { if (askText !== Q) { askText = Q; askTyping = false; drawAsk(); } return; }
+    if (t < askNext) { if (askTyping && Math.floor(t * 10) !== askDots) { askDots = Math.floor(t * 10); drawAsk(t); } return; }
+    if (askPhase === 0) { askText = Q.slice(0, ++askI); askTyping = false; drawAsk(t); askNext = t + .06; if (askI >= Q.length) { askPhase = 1; askNext = t + 1.3; } }
+    else if (askPhase === 1) { askTyping = true; drawAsk(t); askPhase = 2; askNext = t + 2.2; }
+    else { askTyping = false; askI = 0; askPhase = 0; askText = ""; drawAsk(t); askNext = t + .3; }
+  }
+  const barState = { f: .62 };
+  if (!still) gsap.fromTo(barState, { f: 0 }, { f: 1, duration: 6, ease: "none", repeat: -1 });
+  // the Dynamic Island opens now and then with the live gold price
+  function islandShow(msg) {
+    if (still) return;
+    isl.msg = msg; gsap.killTweensOf(isl);
+    gsap.timeline().to(isl, { e: 1, duration: .6, ease: "back.out(1.7)", onUpdate: () => isl.dirty = true })
+      .to(isl, { e: 0, duration: .45, ease: "power2.inOut", delay: 2.6, onUpdate: () => isl.dirty = true });
+  }
+  if (!still) setInterval(() => { if (!document.hidden) islandShow("Gold " + priceTxt); }, 8000);
+
+  /* ---------- Ice's polar bear: walks in, waves, reacts to each part of the story, tap him ---------- */
+  const bear = (() => {
+    const c = $("bearc"), g = c.getContext("2d"), dpr = Math.min(2, devicePixelRatio || 1);
+    c.width = 96 * dpr; c.height = 136 * dpr;
+    if (!window.BD) return { frame() {}, set() {}, poke() {}, hop() {} };
+    const atl = BD.atlas.map((n, i) => { if (i > 1 && i !== 5) return { ok: false }; const a = { img: new Image(), ok: false }; a.img.onload = () => a.ok = true; a.img.src = BEAR + n; return a; });
+    const count = n => { let i = 0; while (BD.f[n + i]) i++; return i; };
+    const N = { idle: count("idle"), happy: count("happy"), hello: count("hello"), rw: count("rw") };
+    let mode = still || !N.rw ? "hello" : "rw", f = 0, acc = 0, want = "idle", said = null, typeTw = null, lock = 0, lastF = "";
+    if (mode === "rw") gsap.fromTo("#bear", { x: -130 }, { x: 0, duration: 2.2, ease: "power1.inOut", delay: .9, onComplete: () => { mode = "hello"; f = 0; } });
+    function frame(dt) {
+      acc += dt; const fps = mode === "idle" ? 10 : 12;
+      while (acc > 1 / fps) { acc -= 1 / fps; if (++f >= N[mode]) { f = 0; if (mode !== "rw") mode = want; } }
+      const key2 = mode + f; if (key2 === lastF) return;
+      const d = BD.f[key2] || BD.f.idle0, a = atl[d[0]];
+      if (!a || !a.ok) return;
+      lastF = key2;
+      g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, c.width, c.height);
+      const kq = c.height * .92 / 160 / (d[0] === 5 ? (BD.rwq || 1) : 1); g.translate(c.width / 2, c.height - 2 * dpr);
+      g.drawImage(a.img, d[1], d[2], d[3], d[4], -d[5] * kq, -d[6] * kq, d[3] * kq, d[4] * kq);
+    }
+    function say(text) {
+      if (text === said) return; said = text; const b = $("bub"); if (typeTw) typeTw.kill();
+      if (!text) { gsap.to(b, { opacity: 0, scale: .7, duration: .3 }); return; }
+      b.textContent = ""; gsap.fromTo(b, { opacity: 0, scale: .7, y: 6 }, { opacity: 1, scale: 1, y: 0, duration: .5, ease: "back.out(1.8)" });
+      const o = { n: 0 }; typeTw = gsap.to(o, { n: text.length, duration: still ? 0 : Math.min(.9, text.length * .03), ease: "none", onUpdate: () => b.textContent = text.slice(0, Math.round(o.n)) });
+    }
+    function set(m, text) {
+      if (performance.now() < lock) return;
+      if (m !== want) { want = m; if (mode === "idle") { mode = m; f = 0; } }
+      say(text);
+    }
+    function poke(text) { if (mode !== "rw") { mode = "happy"; f = 0; } if (text) { say(text); lock = performance.now() + 1800; } }
+    function hop() { if (!still) gsap.fromTo(c, { y: 0 }, { y: -12, duration: .25, ease: "power2.out", yoyo: true, repeat: 1, overwrite: true }); }
+    c.addEventListener("pointerdown", () => { poke("Hehe! Tap Join free"); hop(); });
+    return { frame, set, poke, hop };
+  })();
+
+  /* ---------- taps: sparks, a soft ripple in the sky, open a broker card, nudge the phone; drag sideways to turn it ---------- */
+  const fx = $("fx"), fg = fx.getContext("2d"), sparks = [];
+  let tap = [0, 0], tapT = -9, vrTop = 0;
+  const sizeFx = () => { const d = Math.min(2, devicePixelRatio || 1); fx.width = innerWidth * d; fx.height = innerHeight * d; fg.setTransform(d, 0, 0, d, 0, 0); };
+  sizeFx(); addEventListener("resize", sizeFx);
+  function drawSparks() {
+    if (!sparks.length) return;
+    fg.clearRect(0, 0, innerWidth, innerHeight); const now = performance.now();
+    for (let i = sparks.length - 1; i >= 0; i--) {
+      const s = sparks[i], e = (now - s.t) / 500; if (e >= 1) { sparks.splice(i, 1); continue; }
+      const q = 1 - (1 - e) ** 3, d1 = q * 30, len = 10 * (1 - e);
+      fg.strokeStyle = `rgba(190,230,255,${(1 - e) * .8})`; fg.lineWidth = 1.6; fg.beginPath();
+      fg.moveTo(s.x + Math.cos(s.a) * d1, s.y + Math.sin(s.a) * d1); fg.lineTo(s.x + Math.cos(s.a) * (d1 + len), s.y + Math.sin(s.a) * (d1 + len)); fg.stroke();
+    }
+    if (!sparks.length) fg.clearRect(0, 0, innerWidth, innerHeight);
+  }
+  const ray = new Raycaster(), ndc = new Vector2(), bump = { s: 1 };
+  let dragging = false, dragYaw = 0, yawV = 0, lastX = 0, lastMoveT = 0, downX = 0, downY = 0, downT = 0;
+  const finger = { x: 0, y: 0, t: -9, s: 0 };
+  if (!still) addEventListener("pointerdown", e => {
+    for (let i = 0; i < 8; i++) sparks.push({ x: e.clientX, y: e.clientY, a: i / 8 * Math.PI * 2, t: performance.now() });
+    tap = [e.clientX / W, 1 - (e.clientY - vrTop) / H]; tapT = performance.now() / 1000;
+    const tp = new Vector3((e.clientX / W) * 2 - 1, -((e.clientY - vrTop) / H) * 2 + 1, .5).unproject(camera).sub(camera.position).normalize();
+    const tt = -camera.position.z / tp.z; burst(tp.multiplyScalar(tt).add(camera.position), 26, { speed: 240, life: [.35, .8], size: [1.8, 4], pal: ["cyan", "violet", "white"], grav: 60 });
+  }, { passive: true });
+  glCanvas.addEventListener("pointerdown", e => { dragging = true; lastX = downX = e.clientX; downY = e.clientY; downT = lastMoveT = performance.now(); yawV = 0; });
+  addEventListener("pointermove", e => {
+    finger.x = e.clientX; finger.y = e.clientY - vrTop; finger.t = performance.now() / 1000;
+    if (!dragging) return; const now = performance.now(), dx = e.clientX - lastX;
+    dragYaw = clamp(dragYaw + dx * .45, -160, 160); yawV = dx * .45 / Math.max(.008, (now - lastMoveT) / 1000); lastX = e.clientX; lastMoveT = now;
+  }, { passive: true });
+  addEventListener("pointercancel", () => { dragging = false; });
+  addEventListener("pointerup", e => {
+    if (!dragging) return; dragging = false; yawV = clamp(yawV, -500, 500);
+    if (Math.hypot(e.clientX - downX, e.clientY - downY) < 8 && performance.now() - downT < 450) {
+      ndc.set(e.clientX / W * 2 - 1, -((e.clientY - vrTop) / H) * 2 + 1);
+      ray.setFromCamera(ndc, camera);
+      const liveS = socials.filter(so => so.grp.visible && so.a > .6).flatMap(so => [so.side, so.face]), hitS = liveS.length ? ray.intersectObjects(liveS, false)[0] : null;
+      if (hitS) { window.open(hitS.object.userData.url, "_blank", "noopener"); return; }
+      const live = cards.filter(c => c.grp.visible).map(c => c.card), hitC = live.length ? ray.intersectObjects(live, false)[0] : null;
+      if (hitC) { window.open(hitC.object.userData.url, "_blank", "noopener"); return; }
+      const hitP = body ? ray.intersectObject(body, false)[0] : null;
+      if (hitP && !still) { gsap.fromTo(bump, { s: 1 }, { s: 1.035, duration: .16, ease: "power2.out", yoyo: true, repeat: 1, overwrite: true }); islandShow("Join Ice Update \u00B7 free"); shockAt(.5, 2.2); sweepNow(); burst(hitP.point, 40, { speed: 300, life: [.4, .9], size: [2, 4.5], pal: ["gold", "cyan", "white"], grav: 80 }); }
+    }
+  });
+
+  /* ---------- gold coins at the end: they fall, spin, bounce on the floor and settle ---------- */
+  const dummy = new Object3D();
+  let coinsOn = false;
+  function dropCoins() {
+    if (still || !coins) return;
+    coinsOn = true; coins.visible = true;
+    const fyl = FY - root.position.y;
+    coinS.forEach(c => {
+      c.p.set((Math.random() - .5) * W * .95, H * .55 + Math.random() * H * .45, -380 + Math.random() * 520);
+      c.v.set((Math.random() - .5) * 70, -Math.random() * 180, (Math.random() - .5) * 50);
+      c.r.set(Math.random() * 6.28, Math.random() * 6.28, Math.random() * 6.28);
+      c.w.set((Math.random() - .5) * 9, (Math.random() - .5) * 5, (Math.random() - .5) * 9);
+      c.age = -Math.random() * 1.1; c.life = 4.2 + Math.random() * 1.2; c.fy = fyl;
+    });
+  }
+  function stepCoins(dt) {
+    if (!coinsOn) return;
+    const R = 9 * k; let running = 0;
+    coinS.forEach((c, i) => {
+      let s = 0;
+      if (c.age < c.life) {
+        running++; c.age += dt;
+        if (c.age > 0) {
+          c.v.y -= 1350 * dt; c.p.addScaledVector(c.v, dt);
+          c.r.x += c.w.x * dt; c.r.y += c.w.y * dt; c.r.z += c.w.z * dt;
+          const fl = c.fy + R * .16;
+          if (c.p.y < fl) {
+            c.p.y = fl; if (Math.abs(c.v.y) > 60) { c.v.y = -c.v.y * .3; c.w.multiplyScalar(.55); } else c.v.y = 0;
+            c.v.x *= .8; c.v.z *= .8;
+            c.r.x = lerp(c.r.x, Math.round(c.r.x / Math.PI) * Math.PI, .2); c.r.z = lerp(c.r.z, Math.round(c.r.z / Math.PI) * Math.PI, .2); c.w.x *= .8; c.w.z *= .8;
+          }
+          s = R * clamp((c.life - c.age) / .6, 0, 1);
+        }
+      }
+      dummy.position.copy(c.p); dummy.rotation.set(c.r.x, c.r.y, c.r.z); dummy.scale.setScalar(Math.max(s, .0001)); dummy.updateMatrix(); coins.setMatrixAt(i, dummy.matrix);
+    });
+    coins.instanceMatrix.needsUpdate = true;
+    if (!running) { coinsOn = false; coins.visible = false; }
+  }
+
+  /* ---------- headline letters, the changing word, decoding labels, magnetic buttons, label lines ---------- */
+  const heads = ["h-a", "h-b", "h-n", "h-h", "h-d", "h-c"].map(id => {
+    const el = $(id).querySelector("h1,h2"); let chars = [];
+    if (window.SplitText && !still) { try { chars = new SplitText(el, { type: "words,chars" }).chars; } catch (e) {} }
+    return { id, chars, on: false };
+  });
+  const playHead = h => h.chars.length && gsap.fromTo(h.chars, { yPercent: 60, opacity: 0 }, { yPercent: 0, opacity: 1, duration: .8, stagger: .02, ease: "power3.out", overwrite: true });
+  const ROT = ["gold.", "lessons.", "answers.", "brokers."]; let ri = 0;
+  if (!still) setInterval(() => {
+    const el = $("rot"); if ((shownV["h-a"] ?? 1) < .5) return;
+    ri = (ri + 1) % ROT.length;
+    gsap.to(el.children, { yPercent: -60, opacity: 0, duration: .3, stagger: .015, ease: "power2.in", onComplete: () => {
+      el.innerHTML = ROT[ri].split("").map(ch => `<span>${ch}</span>`).join("");
+      gsap.from(el.children, { yPercent: 60, opacity: 0, duration: .55, stagger: .03, ease: "power3.out" });
+    } });
+  }, 3000);
+  const GL = "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789";
+  function scramble(el, text, dur = .6) {
+    if (still) { el.textContent = text; return; }
+    const st = performance.now(); cancelAnimationFrame(el._sr);
+    const step = () => {
+      const q = Math.min(1, (performance.now() - st) / (dur * 1000)), n = Math.floor(q * text.length);
+      let o = text.slice(0, n); for (let i = n; i < text.length; i++) o += text[i] === " " ? " " : GL[Math.random() * GL.length | 0];
+      el.textContent = o; if (q < 1) el._sr = requestAnimationFrame(step);
+    };
+    step();
+  }
+  const calls = ["c1", "c2", "c3"].map(id => { const b = $(id).querySelector("b"); return { id, b, text: b.textContent, on: false }; });
+  const mags = [...document.querySelectorAll(".mag,.cta a,.endcta a")]; mags.forEach(m => m.classList.add("mag"));
+  if (!still) addEventListener("pointermove", e => mags.forEach(m => {
+    const r = m.getBoundingClientRect(), dx = e.clientX - (r.left + r.width / 2), dy = e.clientY - (r.top + r.height / 2), on = Math.hypot(dx, dy) < 100;
+    if (on || m._mag) { m._mag = on; gsap.to(m, { x: on ? dx * .25 : 0, y: on ? dy * .25 : 0, duration: .6, ease: "power3.out" }); }
+  }), { passive: true });
+  const svg = $("lines"), NS = "http://www.w3.org/2000/svg";
+  const mkLine = () => { const g = document.createElementNS(NS, "g"), l = document.createElementNS(NS, "line"), c = document.createElementNS(NS, "circle"); c.setAttribute("r", 3.5); g.append(l, c); svg.appendChild(g); return { g, l, c, o: -1 }; };
+  const LN = [mkLine(), mkLine(), mkLine(), mkLine(), mkLine()];
+  function link(L, from, to, o) {
+    o = Math.round(o * 200) / 200; if (o !== L.o) { L.o = o; L.g.style.opacity = o; } if (o < .01) return;
+    L.l.setAttribute("x1", from[0].toFixed(1)); L.l.setAttribute("y1", from[1].toFixed(1)); L.l.setAttribute("x2", to[0].toFixed(1)); L.l.setAttribute("y2", to[1].toFixed(1));
+    L.c.setAttribute("cx", to[0].toFixed(1)); L.c.setAttribute("cy", to[1].toFixed(1));
+  }
+  const near = (r, x, y) => [clamp(x, r.left + 8, r.right - 8), clamp(y, r.top + 6, r.bottom - 6)];
+  // label positions, measured once (not every frame)
+  const anch = {};
+  function measure() { ["c1", "c2", "c3", "bk", "hi"].forEach(id => { const e = $$(id); anch[id] = { l: e.offsetLeft, t: e.offsetTop, w: e.offsetWidth }; }); }
+  // 3D → the view's 2D coordinates
+  const _v = new Vector3();
+  function toView(obj, x = 0, y = 0, z = 0) { _v.set(x, y, z); obj.localToWorld(_v); _v.project(camera); return [(_v.x + 1) * .5 * W, (1 - _v.y) * .5 * H]; }
+  function rectOf(obj, w, h) {
+    let l = 1e9, r = -1e9, tp = 1e9, b = -1e9;
+    [[-w / 2, -h / 2], [w / 2, -h / 2], [w / 2, h / 2], [-w / 2, h / 2]].forEach(([x, y]) => { const q = toView(obj, x, y); l = Math.min(l, q[0]); r = Math.max(r, q[0]); tp = Math.min(tp, q[1]); b = Math.max(b, q[1]); });
+    return { left: l, right: r, top: tp, bottom: b };
+  }
+  addEventListener("deviceorientation", e => { if (e.gamma == null || still) return; ptr.tx = clamp(e.gamma / 50, -.4, .4); ptr.ty = clamp((e.beta - 50) / 60, -.4, .4); }, { passive: true });
+
+  /* ---------- below the story: numbers count, headings rise, text fills in, cards ease in, tilt and glow under your finger ---------- */
+  const firstP = $("band").querySelector("p");
+  if (firstP) firstP.insertAdjacentHTML("afterend", `<div class="stats">${[[8, "", "trusted brokers"], [15, "", "candle patterns"], [3, "", "free PDF guides"], [0, "$", "to join"]].map(([n, pre, l]) =>
+    `<div class="stat"><b data-n="${n}" data-pre="${pre}">${pre}${n}</b><span>${l}</span></div>`).join("")}</div>`);
+  if (!still && window.ScrollTrigger) {
+    document.querySelectorAll(".stat b").forEach(b => {
+      const n = +b.dataset.n, pre = b.dataset.pre, o = { v: n === 0 ? 100 : 0 };
+      b.textContent = pre + o.v;
+      ScrollTrigger.create({ trigger: b, start: "top 90%", once: true, onEnter: () => gsap.to(o, { v: n, duration: 1.8, ease: "power2.out", onUpdate: () => b.textContent = pre + Math.round(o.v) }) });
+    });
+    document.querySelectorAll(".band h2").forEach(h => {
+      let words = [h]; try { words = new SplitText(h, { type: "words" }).words; } catch (e) {}
+      gsap.from(words, { yPercent: 60, opacity: 0, stagger: .06, duration: .9, ease: "power3.out", scrollTrigger: { trigger: h, start: "top 88%" } });
+    });
+    document.querySelectorAll(".band > p").forEach(p => {
+      let words = []; try { words = new SplitText(p, { type: "words" }).words; } catch (e) {}
+      if (words.length) gsap.fromTo(words, { opacity: .2 }, { opacity: 1, stagger: .05, ease: "none", scrollTrigger: { trigger: p, start: "top 90%", end: "bottom 55%", scrub: true } });
+    });
+    const items = gsap.utils.toArray(".item,.step,.stat,.bgrid a,.cta a");
+    gsap.set(items, { opacity: 0, y: 40 });
+    ScrollTrigger.batch(items, { start: "top 92%", onEnter: els => gsap.to(els, { opacity: 1, y: 0, stagger: .08, duration: .9, ease: "power3.out" }) });
+    let lastTilt = null;
+    addEventListener("pointermove", e => {
+      const el = e.target.closest ? e.target.closest(".item,.step,.stat") : null;
+      if (el) {
+        const r = el.getBoundingClientRect(), x = (e.clientX - r.left) / r.width, y = (e.clientY - r.top) / r.height;
+        el.style.setProperty("--mx", x * 100 + "%"); el.style.setProperty("--my", y * 100 + "%");
+        gsap.to(el, { rotateY: (x - .5) * 6, rotateX: -(y - .5) * 6, duration: .5, ease: "power2.out", transformPerspective: 800 });
+      }
+      if (lastTilt && lastTilt !== el) { gsap.to(lastTilt, { rotateY: 0, rotateX: 0, duration: .7 }); lastTilt.style.setProperty("--my", "-60%"); }
+      lastTilt = el;
+    }, { passive: true });
+  }
+  const mqRow = list => `<div class="tr">${list.concat(list).map(([n, s, u]) => `<a href="${u}" target="_blank" rel="noopener sponsored" aria-label="${n}"><img src="${img(s)}" alt="${n}" loading="lazy"></a>`).join("")}</div>`;
+  $("mq1").innerHTML = mqRow(BROKERS); $("mq2").innerHTML = mqRow([...BROKERS].reverse());
+  const tr1 = $("mq1").firstChild, tr2 = $("mq2").firstChild; let mx1 = 0, mx2 = null, mqW = 0;
+  addEventListener("resize", () => { mqW = 0; mx2 = null; });
+  function marquee(dt) {
+    if (!mqW) mqW = tr1.scrollWidth / 2; const w = mqW; if (!w) return;
+    const sp = .45 * dt * 60;
+    if (mx2 === null) mx2 = -w;
+    mx1 -= sp; if (mx1 < -w) mx1 += w; mx2 += sp; if (mx2 > 0) mx2 -= w;
+    tr1.style.transform = `translate3d(${mx1.toFixed(1)}px,0,0)`; tr2.style.transform = `translate3d(${mx2.toFixed(1)}px,0,0)`;
+  }
+
+  /* ---------- chapter dots: tap to jump ---------- */
+  chapNav.innerHTML = CH.map(([n], i) => `<button type="button" aria-label="${n}" data-i="${i}"><span>${n}</span></button>`).join("");
+  chapNav.addEventListener("click", e => {
+    const b = e.target.closest("button"); if (!b) return;
+    const y = stage.offsetTop + (CH[+b.dataset.i][1] + .004) * (stage.offsetHeight - innerHeight);
+    if (LEN) LEN.scrollTo(y, { duration: 2 }); else scrollTo({ top: y, behavior: still ? "auto" : "smooth" });
+  });
+  let chapHideT = 0, navShown = null;
+
+  /* ---------- build, warm up so nothing stutters later, and resolution that adapts to the phone ---------- */
+  buildAll();
+  function warmUp() {
+    const hidden = []; scene.traverse(o => { if (!o.visible) { hidden.push(o); o.visible = true; } });
+    try { renderer.compile(scene, camera); renderer.compile(bgScene, bgCam); } catch (e) {}
+    hidden.forEach(o => o.visible = false);
+    [TXA, TXB, TXP, TXM, TXI, TXC, TXL, TXK, ...noteTexs, glowTex, shadowTex, TX.roundA, TX.snowMask, TX.cardFrame, TX.phoneFrame, TX.holoFrame, TX.bar].forEach(t => { try { renderer.initTexture(t); } catch (e) {} });
+  }
+  warmUp();
+  let bW = W, bH = H, rsT = 0;
+  addEventListener("resize", () => {
+    W = view.clientWidth || innerWidth; H = view.clientHeight || innerHeight;
+    renderer.setSize(W, H, false); composer.setSize(W, H);
+    camera.aspect = W / H; camera.updateProjectionMatrix();
+    bgU.uV.value.set(W * dprCur, H * dprCur);
+    clearTimeout(rsT); rsT = setTimeout(() => { if (Math.abs(W - bW) > 2 || Math.abs(H - bH) / bH > .15) { bW = W; bH = H; buildAll(); warmUp(); } else measure(); }, 250);
+  });
+  function setDPR(v) {
+    dprCur = v; renderer.setPixelRatio(v); composer.setPixelRatio(v); composer.setSize(W, H); bgU.uV.value.set(W * v, H * v);
+    spMat.uniforms.uD.value = v; spMat.uniforms.uRes.value.set(W * v, H * v); if (trail) trail.material.uniforms.uD.value = v;
+    if (dust) dust.material.uniforms.uS.value = 1.6 * v; if (bokeh) bokeh.material.uniforms.uS.value = 70 * v; if (hDots) hDots.material.uniforms.uS.value = 2.6 * k * v;
+  }
+  function goLite() { lite = true; bloom.enabled = false; if (mirror) mirror.visible = false; setDPR(1); }
+  let perfSum = 0, perfN = 0, goodRuns = 0, slowRuns = 0;
+  function adapt(dt) {
+    if (/[?&]full\b/.test(location.search)) return;
+    perfSum += dt; if (++perfN < 50) return;
+    const avg = perfSum / perfN; perfSum = 0; perfN = 0;
+    if (avg > 1 / 45) { goodRuns = 0; if (dprCur > 1.01) setDPR(Math.max(1, dprCur - .25)); else if (!lite && ++slowRuns >= 2) goLite(); }
+    else if (avg < 1 / 57) { if (++goodRuns >= 4 && dprCur < Math.min(DPRMAX, 1.75) - .01) { goodRuns = 0; setDPR(Math.min(DPRMAX, 1.75, dprCur + .125)); } }
+    else goodRuns = 0;
+  }
+
+  /* ---------- the story, driven by (smoothed) scroll ---------- */
+  let t0 = -1;
+  let front = -1, burstDone = false, prevT = 0, lastChap = -1, chartTick = 0, Ps = 0, started = false, introStage = 0, chapBlast = false, cardBlast = -1, lastSpin = 0;
+  P.loop(t => {
+    const dt = Math.min(.05, t - (prevT || t)); prevT = t; if (t0 < 0) t0 = t;
+    const sr = stage.getBoundingClientRect(), vh = H, inView = sr.bottom > 0;
+    vrTop = Math.min(0, sr.bottom - H);
+    drawSparks(); bear.frame(dt);
+    const navOn = sr.bottom > innerHeight * .5; if (navOn !== navShown) { navShown = navOn; chapNav.style.opacity = navOn ? 1 : 0; chapNav.style.pointerEvents = navOn ? "auto" : "none"; }
+    if (sr.bottom < innerHeight) marquee(dt);
+    if (!inView) { bear.set("idle", ""); return; }
+    if (started) adapt(dt); started = true;
+
+    const Praw = P.prog(stage);
+    Ps += (Praw - Ps) * (1 - Math.exp(-dt * 8)); if (Math.abs(Praw - Ps) < 1e-5) Ps = Praw;
+    const P0 = Ps, p = oldOf(P0), hp = seg(P0, H0, H1);
+    const hw = ease(seg(hp, 0, .14)) * (1 - ease(seg(hp, .86, 1)));
+    if (grow < 1) { grow = clamp((performance.now() - gt0) / 380, 0, 1); if ((chartTick++ % 3) === 0 || grow >= 1) drawChart(grow); }
+    if (priceDirty && (++priceTick % 2 === 0 || grow >= 1)) drawPrice();
+    if (isl.dirty || isl.e > .55) drawIsland(t);
+    askTick(t);
+    barFill.scale.x = Math.max(.001, barState.f);
+
+    // entrance: the scene fades up from black, the phone rises softly, the screen switches on
+    const age = t - t0, rev = still ? 1 : ease(clamp(age / 1.5, 0, 1));
+    renderer.toneMappingExposure = still ? .95 : .12 + .83 * ease(clamp(age / .5, 0, 1));
+    const reveal = still ? 1 : backS(seg(age, .62, 1.3), 1.5);
+    const on = still ? 1 : seg(age, .75, 1.15);
+    MAT.glow.opacity = still ? 0 : Math.sin(Math.PI * seg(age, .75, 1.5)) * .35;
+
+    // chapters: spin (pausing on the back) · notifications · exploded view · hologram · brokers · end
+    const s1 = ease(seg(p, .04, .085)), s2 = ease(seg(p, .105, .14)), spinDeg = p < .14 ? 180 * s1 + 180 * s2 : 0;
+    const nf = ease(seg(p, .155, .19)) * (1 - ease(seg(p, .27, .3)));
+    const iso = ease(seg(p, .3, .36)) * (1 - ease(seg(p, .55, .61)));
+    const bro = ease(seg(p, .62, .67)) * (1 - ease(seg(p, .86, .9)));
+    const end = ease(seg(p, .9, .95));
+    const float = still ? 0 : Math.sin(t * .9) * 4;
+    let ry = -18 + (still ? 0 : Math.sin(t * .45) * 6) + spinDeg + (still ? 0 : (1 - ease(seg(age, .62, 1.6))) * 120);
+    ry = lerp(ry, 0, Math.max(iso, bro, end, nf)); ry += ptr.x * 20 * (1 - bro);
+    let rx = lerp(6, 54, iso) - ptr.y * 8; rx = lerp(rx, 4, Math.max(bro, nf));
+    let rz = lerp(0, -30, iso);
+    let sc = lerp(1, .9, iso) * lerp(1, .6, bro) * lerp(1, .82, nf) * lerp(1, .86, end) * Math.max(.001, reveal) * bump.s;
+    let py = float + iso * 10 - bro * vh * .05 + nf * vh * .1 - end * vh * .14 + (1 - rev) * 20;
+    if (hw > 0) { const turn = ease(seg(hp, .25, .82)); rx = lerp(rx, 56 - ptr.y * 6, hw); ry = lerp(ry, ptr.x * 10, hw); rz = lerp(rz, turn * 35, hw); sc = lerp(sc, 1.06, hw); py = lerp(py, vh * .14 + float * .5, hw); }
+    if (!dragging) { yawV += (-24 * dragYaw - 2 * Math.sqrt(24) * yawV) * dt; dragYaw += yawV * dt; }
+    pyNow = py; phoneRoot.position.set(0, -py, 0);
+    phoneRoot.rotation.set(-rx * DEG, (ry + dragYaw) * DEG, -rz * DEG);
+    phoneRoot.scale.setScalar(sc);
+    MAT.scan.uniforms.uY.value = 1.3 - ((t * .22) % 1.3); MAT.scan.uniforms.uO.value = on;
+
+    // slow studio lights, glow, floor, ring
+    const la = t * .18, pulseT = still ? 0 : Math.sin(t * 1.2) * .5 + .5;
+    rimA.position.set(Math.cos(la) * 420, 160 + Math.sin(la * .7) * 100, 260 + Math.sin(la) * 180);
+    rimB.position.set(-Math.cos(la * .8) * 420, -60 + Math.cos(la * .5) * 100, 240 - Math.sin(la * .8) * 180);
+    const openFlag = p > .35 && p < .57 ? 1 : 0;
+    halo.material.opacity = (.5 + .15 * pulseT + Math.max(openFlag, bro, hw) * .2) * rev; halo.position.y = -py; halo.scale.setScalar(sc);
+    const lift = (root.position.y - py) - PH / 2 * sc - FY;
+    contact.material.opacity = .65 * clamp(1 - lift / 260, .15, 1) * rev; contact.scale.set(sc * (1 + lift / 400), 1, 1);
+    floorGlow.material.opacity = (.8 - iso * .3 - hw * .25) * on;
+    beam.material.uniforms.uO.value = rev * (1 - hw * .5);
+    ring.material.opacity = bro * (.55 + .25 * pulseT); ring.position.y = -(RR * .42 + CHt * .7); ring.scale.setScalar(lerp(.4, 1, bro));
+    ringGlow.material.opacity = bro * .6; ringGlow.position.y = ring.position.y - .5; ringGlow.scale.setScalar(lerp(.4, 1, bro));
+
+    // chapter change: the bear hops, the dots update
+    let chap = 0; for (let i = 0; i < CH.length; i++) if (P0 + .001 >= CH[i][1]) chap = i;
+    if (chap !== lastChap) {
+      if (lastChap >= 0 && !still) { bear.hop(); chapBlast = true; }
+      [...chapNav.children].forEach((b, i) => { b.classList.toggle("on", i === chap); b.classList.toggle("show", i === chap); });
+      clearTimeout(chapHideT); chapHideT = setTimeout(() => chapNav.querySelectorAll(".show").forEach(b => b.classList.remove("show")), 1600);
+      lastChap = chap;
+    }
+
+    // candles circle the phone at the start and the end
+    const ov = clamp((1 - ease(seg(p, .02, .07))) + ease(seg(p, .92, .97)), 0, 1) * rev;
+    orbit.forEach(o => {
+      o.grp.visible = ov > .01; if (!o.grp.visible) return;
+      const a = o.i / orbit.length * Math.PI * 2 + (still ? 0 : t * .32 * o.sp) + P0 * 6, R = PW * .98 * lerp(.45, 1, ov);
+      const x = Math.sin(a) * R, z = Math.cos(a) * R * .8, y = o.yo + Math.cos(a) * R * .22 + Math.sin(t * 1.2 + o.i) * 7 * k;
+      o.grp.position.set(x, -y, z); o.grp.rotation.set(0, (still ? 20 : t * 50 + o.i * 40) * DEG, -Math.sin(t + o.i) * 12 * DEG); o.grp.scale.setScalar(ov);
+    });
+
+    // notifications pop out of the phone one by one, stack up, then float away
+    notes.forEach(n => {
+      const a = still ? (nf > .5 ? 1 : 0) : backS(seg(p, .18 + n.i * .02, .215 + n.i * .02)), out = ease(seg(p, .265 + n.i * .006, .295 + n.i * .006));
+      const o = clamp(a * 2, 0, 1) * (1 - out); n.a = a;
+      n.m.visible = o > .001; if (!n.m.visible) return;
+      n.m.material.opacity = o;
+      const ty = lerp(-PH * .3, -vh * .3 + n.i * 66 * k, a) - out * vh * .25, tz2 = lerp(-40, 40 + (2 - n.i) * 14, a) + out * 80;
+      n.m.position.set((n.i - 1) * out * 100, -ty, tz2); n.m.rotation.x = -((1 - a) * -40 + out * 12) * DEG; n.m.scale.setScalar(lerp(.35, 1, a));
+    });
+
+    // exploded layers: open one after another, shadows on the screen, then close with a soft pulse
+    let open = 0;
+    const scrB = ease(seg(p, .62, .65)) * (1 - ease(seg(p, .88, .91)));
+    phoneRoot.updateMatrixWorld(); const face = Math.abs(phoneRoot.matrixWorld.elements[10]) / Math.max(.001, sc);
+    const layerOp = on * (1 - scrB) * (1 - hw) * clamp((face - .12) / .25, 0, 1);
+    layers.forEach(L => {
+      const e = p < .48 ? backS(seg(p, .35 + (L.i + 1) * .014, .41 + (L.i + 1) * .014)) : 1 - ease(seg(p, .53, .57));
+      if (L.i === 2) open = e;
+      L.grp.position.z = zS + (.8 + L.i * .25) * k + Math.max(0, e) * (L.i + 1) * 62 * k;
+      L.mesh.material.opacity = layerOp * (COIN ? clamp(e * 4, 0, 1) : 1);
+      if (L.shadow) { L.shadow.material.opacity = clamp(e, 0, 1) * .5 * layerOp; L.shadow.scale.setScalar(1 + Math.max(0, e) * .3); }
+    });
+    MAT.bar.opacity = layerOp * (COIN ? clamp(open * 4, 0, 1) : 1);
+    const pz = seg(p, .57, .61); pulseM.material.opacity = pz > 0 && pz < 1 ? (1 - pz) * .5 : 0; pulseM.scale.setScalar((1 + pz * .35) * sc); pulseM.position.y = -py;
+
+    // screen pages
+    MAT.scrA.color.setScalar(on); MAT.price.opacity = on * (1 - scrB); MAT.island.opacity = on; MAT.scrB.opacity = scrB * on;
+    const outAll = seg(p, .66, .73), inAll = ease(seg(p, .85, .89));
+    MAT.mini.opacity = scrB * clamp(1 - ease(seg(p, .66, .7)) + inAll, 0, 1);
+
+    // hologram: real gold candles rise out of the screen, a scanner passes through, data floats up
+    if (hGlow) {
+      hGlow.material.opacity = hw * .7; hScan.material.opacity = hw * .3; hScan.visible = hw > .01;
+      hScan.position.z = zS + 8 * k + ((t * .3) % 1) * HMAX;
+      hDots.visible = hw > .01 && !lite; hDots.material.uniforms.uOp.value = hw; hDots.material.uniforms.uT.value = t;
+      holo.forEach(h => {
+        const g = still ? (hw > .5 ? 1 : 0) : backS(seg(hp, .12 + h.i * .018, .24 + h.i * .018), 1.1) * (1 - ease(seg(hp, .84, .95)));
+        h.g = g; h.grp.visible = g > .003; if (h.grp.visible) h.grp.scale.z = Math.max(.001, g);
+      });
+    }
+    const hiV = win(hp, .42, .84, .04); setOp("hi", hiV);
+
+    // brokers: cards fly out into a ring, and each one is pointed out in turn
+    const rot = ease(seg(p, .73, .85)) * 315, live = p > .655 && p < .895;
+    let best = -1, bestZ = -1e9;
+    cards.forEach(c => {
+      c.grp.visible = live; if (!live) return;
+      const a = (c.i * 45 - rot) * Math.PI / 180, e = (still ? 1 : backS(seg(outAll, c.i * .06, c.i * .06 + .5))) * (1 - inAll);
+      const x = Math.sin(a) * RR, z = Math.cos(a) * RR, y = Math.cos(a) * RR * .42 + 10 * k + (still ? 0 : Math.sin(t * 1.2 + c.i) * 2.5 * k);
+      const f = Math.max(0, Math.cos(a)) ** 4;
+      c.grp.position.set(x * e, -(y * e - (1 - e) * vh * .02) + f * 6 * k, z * e);
+      c.grp.rotation.set(-(1 - e) * 50 * DEG, -Math.sin(a) * 22 * e * DEG, 0);
+      c.grp.scale.setScalar(lerp(.25, 1 + f * .16, e));
+      c.card.material.opacity = lerp(.2, .6 + .4 * f, clamp(e, 0, 1));
+      c.pulse = (c.pulse || 0) * Math.exp(-dt * 3); c.glow.material.opacity = f * clamp(e, 0, 1) * .55 + c.pulse * .7;
+      if (z * e > bestZ) { bestZ = z * e; best = c.i; }
+    });
+    const bkV = win(p, .72, .86, .02);
+    setOp("bk", bkV);
+    if (bkV > 0 && best !== front) {
+      if (front >= 0) cardBlast = best; front = best; scramble($("bkn"), cards[best].n, .5);
+      if (!still) gsap.fromTo("#bkn", { y: 8, opacity: .4 }, { y: 0, opacity: 1, duration: .5, ease: "power3.out", overwrite: true });
+    }
+
+    // the end: gold coins fall
+    if (p > .935 && !burstDone) { burstDone = true; dropCoins(); bear.poke(); bear.hop(); shockAt(.5, 3.6); waveAt(); flashAt(2.4); fireworks(); } else if (p < .9) burstDone = false;
+    stepCoins(dt);
+
+    // the camera: steady; it rises a little for the hologram and pulls back at the end
+    camera.position.set(0, hw * 90 + bro * 30, camZ() * lerp(1, 1.05, end) * lerp(1, .97, hw));
+    camera.lookAt(0, -hw * 20 + bro * 8, 0);
+    camera.updateMatrixWorld(); scene.updateMatrixWorld();
+    if (mirror && mirror.visible) { mirror.matrix.multiplyMatrices(RM, shell.matrixWorld); mirror.updateMatrixWorld(true); }
+    if (coinG) { if (bloom.strength > .4) bloom.strength = .36; coinG.scale.setScalar(1 - .3 * bro - .2 * end + (still ? 0 : Math.sin(t * 1.7) * .006)); coinG.updateMatrixWorld(true); coinMir.visible = !lite; if (!lite) { coinMir.matrix.multiplyMatrices(RM, coinG.matrixWorld); coinMir.updateMatrixWorld(true); } }
+
+    // ---- blasts and sparks ----
+    spMat.uniforms.uRes.value.set(W * dprCur, H * dprCur);
+    _c.set(0, root.position.y - py, 0);
+    if (!still) {
+      if (introStage === 0) { introStage = 1; implode(_w.set(0, root.position.y, 0)); }
+      if (introStage === 1 && age > .62) { introStage = 2; bang(_w.set(0, root.position.y, 0)); }
+    }
+    if (chapBlast) { chapBlast = false; blast(_c.set(0, root.position.y - py, 0)); }
+    notes.forEach(n => {
+      if ((n.a || 0) > .55 && !n.popped && n.m.visible) { n.popped = true; n.m.getWorldPosition(_w); burst(_w, 26, { speed: 220, life: [.4, .9], size: [2, 4.5], pal: ["cyan", "violet", "white"], grav: 40 }); }
+      else if ((n.a || 0) < .1) n.popped = false;
+    });
+    const spinSpeed = Math.abs(spinDeg - lastSpin) / Math.max(dt, .001); lastSpin = spinDeg;
+    if (!still && !lite && rev > .9) {
+      if (spinSpeed > 70) edgeSparks(Math.min(5, Math.round(spinSpeed / 110 + Math.random())), ["cyan", "violet", "gold"]);
+      if (Math.abs(yawV) > 140) edgeSparks(Math.min(4, Math.round(Math.abs(yawV) / 160 + Math.random())), ["cyan", "white"]);
+    }
+    if (!still && rev > .5) {
+      emberAcc += dt * (lite ? 6 : 16);
+      while (emberAcc >= 1) {
+        emberAcc -= 1; const ex = (Math.random() - .5) * PW * 2.4, ez = (Math.random() - .5) * PW * 1.4 - 20 * k;
+        spawn(ex, FY + 2, ez, (Math.random() - .5) * 18, 38 + Math.random() * 62, (Math.random() - .5) * 18, 1.8 + Math.random() * 1.4, (1.3 + Math.random() * 1.9) * k, PAL[["cyan", "violet", "gold", "cyan"][Math.random() * 4 | 0]], .25, -14, 1.3);
+      }
+    }
+    // energy beams holding the layers, with light running up them
+    const bo = clamp(open, 0, 1) * layerOp;
+    beamL.material.opacity = bo * .85;
+    if (bo > .01) {
+      const arr = beamL.geometry.attributes.position.array; let q = 0;
+      layers.forEach(L => { [[-1, -1], [1, -1], [1, 1], [-1, 1]].forEach(([sx, sy3]) => {
+        const x = sx * L.w / 2, y = L.grp.position.y + sy3 * L.h / 2;
+        arr[q++] = x; arr[q++] = y; arr[q++] = zS + .5 * k; arr[q++] = x; arr[q++] = y; arr[q++] = L.grp.position.z;
+      }); });
+      beamL.geometry.attributes.position.needsUpdate = true;
+      if (!lite && bo > .4) {
+        _n.set(0, 0, 1).transformDirection(phoneRoot.matrixWorld);
+        for (let i = 0; i < 2; i++) {
+          const L = layers[1 + (Math.random() * 2 | 0)], sx = Math.random() < .5 ? -1 : 1, sy3 = Math.random() < .5 ? -1 : 1;
+          _w.set(sx * L.w / 2, L.grp.position.y + sy3 * L.h / 2, zS + .5 * k); phoneRoot.localToWorld(_w);
+          const v = 110 + Math.random() * 80; spawn(_w.x, _w.y, _w.z, _n.x * v, _n.y * v, _n.z * v, .55 + Math.random() * .4, (1.6 + Math.random() * 1.8) * k, PAL.cyan, 0, 0, 1.6);
+        }
+      }
+    }
+    // hologram: rings spread over the screen, each candle pops with sparks
+    hRings.forEach((r, i) => { const s3 = ((t * .45 + i / 3) % 1); r.visible = hw > .01; r.scale.setScalar(.12 + s3 * .95); r.material.opacity = (1 - s3) * hw * .55; });
+    holo.forEach(h => {
+      if (h.g > .85 && !h.popped && h.grp.visible) { h.popped = true; _w.set(0, 0, h.top); h.grp.localToWorld(_w); burst(_w, 10, { speed: 150, life: [.35, .7], size: [1.8, 3.6], pal: [h.up ? "cyan" : "pink", "white"], grav: 30, drag: 2.6 }); }
+      else if (h.g < .1) h.popped = false;
+    });
+    // brokers: sparks when a new card comes to the front; light rises from the ring
+    if (cardBlast >= 0) { const c = cards[cardBlast]; c.card.getWorldPosition(_w); burst(_w, 34, { speed: 260, life: [.4, .9], size: [2, 4.5], pal: ["gold", "cyan", "white"], grav: 50 }); c.pulse = 1; cardBlast = -1; }
+    if (bro > .5 && !lite && !still) for (let i = 0; i < 2; i++) {
+      const a = Math.random() * Math.PI * 2; _w.set(Math.cos(a) * RR * 1.2, ring.position.y, Math.sin(a) * RR * 1.2); root.localToWorld(_w);
+      spawn(_w.x, _w.y, _w.z, 0, 50 + Math.random() * 60, 0, 1.2 + Math.random() * .6, (1.8 + Math.random() * 2) * k, PAL[Math.random() < .7 ? "cyan" : "violet"], .4, -10, 1.4);
+    }
+    // follow Ice: the tiles fly out of the phone one by one, land with sparks, then circle it slowly
+    if (socials.length) {
+      const on = end > .5 && rev > .9;
+      if (on && !socialsOut) { socialsOut = true; socials.forEach((so, i) => { so.t0 = t + .2 + i * .13; so.popped = false; }); if (!still) burst(_w.set(0, root.position.y - py, 40 * k), 60, { speed: 300, life: [.4, .9], size: [2, 4.5], pal: ["instagram", "facebook", "youtube", "whatsapp", "telegram"], grav: 40 }); }
+      else if (end < .2 && socialsOut) socialsOut = false;
+      const R0 = PW * .98;
+      socials.forEach((so, i) => {
+        so.a = socialsOut ? (still ? 1 : clamp((t - so.t0) / .75, 0, 1)) : Math.max(0, so.a - dt * 3);
+        const a = so.a, sc = still ? (a > 0 ? 1 : 0) : backS(a, 1.6), e = still ? 1 : ease(a);
+        so.grp.visible = sc > .01;
+        if (!so.grp.visible) { so.mir.visible = false; return; }
+        const th = (still ? 0 : t * .3) + i * Math.PI * 2 / 5 + .35, rad = R0 * e;
+        so.grp.position.set(Math.sin(th) * rad, -py + PH * .05 - Math.cos(th) * rad * .1 + (still ? 0 : Math.sin(t * 1.2 + i * 1.7) * 4 * k), Math.cos(th) * rad * .9 + 12 * k);
+        so.grp.rotation.set(still ? 0 : Math.sin(t * .8 + i) * .08, -Math.sin(th) * .5 + (1 - e) * 3.2, still ? 0 : Math.sin(t * .6 + i * 2) * .05);
+        so.grp.scale.setScalar(Math.max(sc, .001));
+        if (a >= 1 && !so.popped) { so.popped = true; so.grp.getWorldPosition(_w); burst(_w, 36, { speed: 220, life: [.45, 1], size: [2, 4.4], pal: [so.k, so.k, "white"], grav: 50 }); }
+        so.grp.updateMatrixWorld(true);
+        if (!lite && mirror) { so.mir.visible = true; so.mir.matrix.multiplyMatrices(RM, so.grp.matrixWorld); so.mir.updateMatrixWorld(true); } else so.mir.visible = false;
+      });
+    }
+    // comet trails behind the circling candles
+    if (trail) {
+      const on2 = ov > .01 && !still && !lite, A = trailA;
+      orbit.forEach(o => {
+        if (on2) { o.grp.getWorldPosition(_w); o.hist.unshift([_w.x, _w.y, _w.z]); if (o.hist.length > TL) o.hist.pop(); } else if (o.hist.length) o.hist.pop();
+        for (let j = 0; j < TL; j++) {
+          const idx = o.i * TL + j, h = o.hist[j];
+          if (h) { A.p.array[idx * 3] = h[0]; A.p.array[idx * 3 + 1] = h[1]; A.p.array[idx * 3 + 2] = h[2]; const q = 1 - j / TL; A.s.array[idx] = (1.5 + 5 * q) * k; A.a.array[idx] = q * q * .55 * Math.max(ov, .25); }
+          else { A.a.array[idx] = 0; A.s.array[idx] = 0; }
+        }
+      });
+      A.p.needsUpdate = true; A.s.needsUpdate = true; A.a.needsUpdate = true; trail.visible = orbit.some(o => o.hist.length);
+    }
+    stepSparks(dt);
+    rays.material.uniforms.uT.value = t; raysKick = Math.max(0, raysKick - dt * 1.4); rays.material.uniforms.uO.value = rev * (.65 + .35 * Math.max(bro, end, hw, nf)) * (1 - iso * .5) + raysKick * rev; rays.position.y = -py;
+    floorU.uT.value = t;
+
+    // dust: drifts up through the light; your finger pushes it away
+    const fOn = t - finger.t < .5; finger.s = lerp(finger.s, fOn ? 1 : 0, 1 - Math.exp(-dt * 6));
+    ndc.set(finger.x / W * 2 - 1, -(finger.y / H) * 2 + 1); _v.set(ndc.x, ndc.y, .5).unproject(camera).sub(camera.position).normalize();
+    const tzf = -camera.position.z / _v.z; dust.material.uniforms.uF.value.copy(camera.position).addScaledVector(_v, tzf);
+    dust.material.uniforms.uFS.value = finger.s; dust.material.uniforms.uT.value = t; dust.material.uniforms.uO.value = rev;
+    bokeh.material.uniforms.uT.value = t; bokeh.material.uniforms.uO.value = rev;
+
+    // texts
+    sh("h-a", 1 - ease(seg(p, .02, .06)), -30);
+    sh("h-b", win(p, .05, .15));
+    sh("h-n", win(p, .19, .3));
+    sh("c1", win(p, .4, .54)); sh("c2", win(p, .42, .54)); sh("c3", win(p, .44, .55));
+    sh("h-h", win(hp, .06, .92), -16);
+    sh("h-d", win(p, .64, .88), -16);
+    sh("h-c", ease(seg(p, .93, .97)));
+    const ctaOn = p > .95; if ($$("h-c")._cta !== ctaOn) { $$("h-c")._cta = ctaOn; $("h-c").querySelectorAll(".endcta,.follow").forEach(el => el.style.pointerEvents = ctaOn ? "auto" : "none"); }
+    heads.forEach(h => { const o = shownV[h.id] ?? 0; if (o > .05 && !h.on) { h.on = true; playHead(h); } else if (o < .01) h.on = false; });
+    calls.forEach(c => { const o = shownV[c.id] ?? 0; if (o > .05 && !c.on) { c.on = true; scramble(c.b, c.text, .7); } else if (o < .01) c.on = false; });
+
+    // lines from labels to what they talk about
+    [["c1", 2, 0], ["c2", 1, 1], ["c3", 0, 0]].forEach(([id, li, right], n) => {
+      const o = shownV[id] ?? 0; if (o < .01) return link(LN[n], 0, 0, 0);
+      const A = anch[id], from = [right ? A.l + A.w - 34 : A.l + 34, A.t + (1 - o) * 16];
+      link(LN[n], from, near(rectOf(layers[li].mesh, layers[li].w, layers[li].h), from[0], from[1]), o);
+    });
+    if (bkV > .01 && best >= 0) { const q = toView(cards[best].card, 0, -CHt / 2); link(LN[3], [W / 2, anch.bk.t - 6], [q[0], q[1] + 4], bkV); }
+    else link(LN[3], 0, 0, 0);
+    if (hiV > .01 && holoHi && holoHi.grp.visible) link(LN[4], [anch.hi.l + anch.hi.w - 12, anch.hi.t - 4], toView(holoHi.grp, 0, 0, holoHi.top), hiV);
+    else link(LN[4], 0, 0, 0);
+
+    // the bear reacts to each part
+    if (sr.bottom < innerHeight * .6) bear.set("idle", "");
+    else if (hw > .3) bear.set("happy", "Real gold candles, in 3D!");
+    else if (p < .04) bear.set("idle", still || age > 3.3 ? "Hi, I'm Ice! Scroll down" : "");
+    else if (nf > .3) bear.set("happy", "Lessons come to your phone");
+    else if (iso > .3) bear.set("idle", "Real prices, real lessons");
+    else if (bro > .3) bear.set("happy", "Practise on demo first!");
+    else if (p > .92) bear.set("hello", "");
+    else bear.set("idle", "");
+
+    setOp("hint", p < .02 && age > 1.6 ? 1 : 0); const pw = (P0 * 100).toFixed(1) + "%"; if ($$("prog")._w !== pw) { $$("prog")._w = pw; $$("prog").style.width = pw; }
+    bgU.uT.value = t; bgU.uA.value = Math.max(open * openFlag, bro, nf * .6, hw); bgU.uK.value.set(tap[0], tap[1], t - tapT);
+    finish.uniforms.uT.value = t;
+    composer.render(dt);
+  });
+})();

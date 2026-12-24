@@ -1,0 +1,152 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="robots" content="noindex">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Ice Update · Pocket gold (3D)</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;800&family=Instrument+Serif:ital@0;1&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../studio/vendor/lenis.css">
+<link rel="stylesheet" href="../engine/common.css">
+<style>
+:root{color-scheme:dark;--bg:#04050c;--ink:#f1f2ff;--dim:#9aa0c2;--acc:#8f7dff;--neo:#5ee7ff;--accInk:#fff;--card:rgba(255,255,255,.05);--line:#ffffff16;--btn:#fff;--btnInk:#04050c}
+body{background:transparent}
+.stage{height:1300svh}
+.hl.bot{bottom:20svh}
+.hl i{color:#c2b8ff;text-shadow:0 0 14px rgba(143,125,255,.45)}
+.hl h1,.hl h2{text-shadow:0 2px 30px rgba(0,0,0,.6)}
+#rot{display:inline-block}
+#rot span{display:inline-block;transform-origin:50% 80%}
+.shiny{background:linear-gradient(110deg,var(--dim) 40%,#fff 50%,var(--dim) 60%);background-size:250% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;animation:shiny 3.5s linear infinite}
+@keyframes shiny{from{background-position:120% 0}to{background-position:-120% 0}}
+.call b{text-shadow:0 0 14px rgba(143,125,255,.6)}
+.call:before{background:var(--neo);box-shadow:0 0 6px rgba(94,231,255,.6)}
+.sl{position:absolute;backface-visibility:visible}
+.ly{position:absolute;transform-style:preserve-3d}
+.scr{background:linear-gradient(170deg,#11162a,#0a0d1a 60%,#121a33);color:#e9edff;font:600 11px/1.3 Inter,sans-serif;overflow:hidden}
+.pg{position:absolute;inset:0}
+.glow{position:absolute;inset:0;pointer-events:none;border-radius:inherit}
+.glare{position:absolute;top:0;bottom:0;left:-100%;width:300%;pointer-events:none;background:linear-gradient(115deg,transparent 45%,rgba(255,255,255,.2) 50%,transparent 55%);will-change:transform}
+.glow{background:radial-gradient(circle at 50% 40%,#fff,#b9a8ff 40%,transparent 75%);opacity:0;mix-blend-mode:screen}
+.scan{position:absolute;left:0;right:0;top:0;height:30%;will-change:transform;background:linear-gradient(180deg,transparent,rgba(94,231,255,.08) 70%,rgba(94,231,255,.4) 98%,transparent);pointer-events:none}
+.cardx{border-radius:14px;background:rgba(255,255,255,.96);color:#17132a;box-shadow:0 10px 30px rgba(20,10,60,.25);font:600 11px/1.35 Inter,sans-serif;padding:10px 12px;display:flex;gap:10px;align-items:center}
+.cardx .ic{flex:none;width:30px;height:30px;border-radius:10px;display:grid;place-items:center;color:#fff;font-size:14px}
+.cardx small{display:block;color:#6a6480;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.bar2{height:4px;border-radius:4px;background:#ece9f7;margin-top:5px;overflow:hidden}
+.bar2 i{display:block;height:100%;width:100%;background:linear-gradient(90deg,#8f7dff,#5ee7ff);transform-origin:0 50%;transform:scaleX(.62)}
+.typing i{display:inline-block;width:4px;height:4px;margin:0 1px;border-radius:50%;background:#6a6480;animation:tdot 1s infinite}
+.typing i:nth-child(2){animation-delay:.15s}.typing i:nth-child(3){animation-delay:.3s}
+@keyframes tdot{0%,60%,100%{transform:translateY(0);opacity:.4}30%{transform:translateY(-3px);opacity:1}}
+.mini{display:grid;grid-template-columns:1fr 1fr;gap:6%;padding:0 8%}
+.mini img{width:100%;aspect-ratio:5/3;object-fit:cover;border-radius:8px;display:block}
+#lines{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;overflow:visible}
+#lines line{stroke:rgba(150,230,255,.85);stroke-width:1}
+#lines circle{fill:#04050c;stroke:var(--neo);stroke-width:2}
+.bkc{position:absolute;left:0;top:0;display:block;border-radius:14px;overflow:hidden;background:#fff;box-shadow:0 14px 34px rgba(0,0,0,.55),0 0 0 1px rgba(255,255,255,.25);visibility:hidden;will-change:transform}
+.bkc img{width:100%;height:100%;object-fit:cover;display:block}
+#bk{position:absolute;left:0;right:0;bottom:21svh;text-align:center;opacity:0;pointer-events:none}
+#bk b{display:block;font:400 clamp(30px,8vw,56px)/1 "Instrument Serif",Georgia,serif}
+#bk span{font-size:13px;color:var(--dim)}
+.pulse{position:absolute;left:50%;top:47%;border:2px solid var(--neo);box-shadow:0 0 24px var(--neo),inset 0 0 24px rgba(94,231,255,.4);opacity:0;pointer-events:none}
+.nt{position:absolute;left:0;top:0;display:flex;gap:10px;align-items:center;padding:10px 12px;border-radius:18px;background:rgba(22,24,44,.86);border:1px solid rgba(255,255,255,.12);box-shadow:0 12px 40px rgba(0,0,0,.5),0 0 30px rgba(143,125,255,.18);font:600 12px/1.3 Inter,sans-serif;color:#f1f2ff;opacity:0;visibility:hidden;will-change:transform}
+.nt .ic{flex:none;width:32px;height:32px;border-radius:10px;display:grid;place-items:center;color:#fff;font-size:15px}
+.nt small{display:block;color:#9aa0c2;font-weight:500}
+.nt em{margin-left:auto;align-self:flex-start;font-style:normal;font-size:10px;color:#8a85a0;font-weight:500}
+.oc,.hc{position:absolute;left:0;top:0;transform-style:preserve-3d}
+.hglow{position:absolute;border-radius:24px;background:radial-gradient(ellipse at 50% 50%,rgba(94,231,255,.5),rgba(94,231,255,.1) 50%,transparent 72%);pointer-events:none;opacity:0}
+.hscan{position:absolute;border:1px solid rgba(94,231,255,.8);background:linear-gradient(90deg,rgba(94,231,255,.04),rgba(94,231,255,.2),rgba(94,231,255,.04));box-shadow:0 0 18px rgba(94,231,255,.5);pointer-events:none;opacity:0}
+#hi{position:absolute;right:6vw;bottom:24svh;text-align:right;font-size:12px;color:var(--dim);opacity:0;pointer-events:none}
+#hi b{display:block;color:#fff;font:400 28px/1.1 "Instrument Serif",Georgia,serif;text-shadow:0 0 14px rgba(94,231,255,.8)}
+#bear{position:fixed;left:4px;bottom:6px;z-index:25;pointer-events:none;width:96px;height:136px}
+#bear canvas{width:100%;height:100%;pointer-events:auto;cursor:pointer}
+#bub{position:absolute;left:78px;bottom:104px;white-space:nowrap;padding:8px 12px;border-radius:16px 16px 16px 4px;background:rgba(22,24,44,.92);border:1px solid rgba(143,125,255,.45);color:#f1f2ff;font:600 12px/1.2 Inter,sans-serif;box-shadow:0 8px 22px rgba(0,0,0,.5),0 0 18px rgba(143,125,255,.35);opacity:0;transform-origin:0 100%;pointer-events:none}
+#fx{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:40}
+.cf{position:absolute;left:50%;top:47%;pointer-events:none;will-change:transform}
+.bgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,150px),1fr));gap:12px;margin-top:26px}
+.bgrid a{display:block;border-radius:16px;overflow:hidden;box-shadow:0 6px 20px rgba(0,0,0,.4),0 0 0 1px #ffffff1a}
+.bgrid img{width:100%;aspect-ratio:5/3;object-fit:cover;display:block}
+.mag{display:inline-block;will-change:transform}
+.gl{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:pan-y;cursor:grab}
+.gl:active{cursor:grabbing}
+.trail{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.shoot{position:absolute;left:0;top:0;width:150px;height:2px;border-radius:2px;background:linear-gradient(90deg,transparent,rgba(190,200,255,.9),#fff);box-shadow:0 0 12px #9fb4ff;pointer-events:none;opacity:0;transform-origin:100% 50%}
+nav a.mag,.endcta a,.cta a.p{position:relative;overflow:hidden}
+nav a.mag::after,.endcta a.p::after,.cta a.p::after{content:"";position:absolute;top:0;bottom:0;width:40%;left:-60%;background:linear-gradient(100deg,transparent,rgba(255,255,255,.7),transparent);animation:shine 3.2s ease-in-out infinite}
+@keyframes shine{0%,55%{transform:translateX(0)}100%{transform:translateX(420%)}}
+.endcta{display:flex;justify-content:center;flex-wrap:wrap;gap:10px;margin-top:16px;pointer-events:none}
+.endcta a{padding:13px 20px;border-radius:999px;font-weight:700;text-decoration:none;font-size:14px}
+.endcta .p{background:linear-gradient(90deg,#8f7dff,#5ee7ff);color:#04050c;box-shadow:0 0 26px rgba(143,125,255,.65)}
+.endcta .s{border:1px solid #ffffff40;color:#fff;background:#ffffff0d}
+.stats{display:grid;grid-template-columns:repeat(2,1fr);gap:12px;margin-top:28px}
+@media(min-width:700px){.stats{grid-template-columns:repeat(4,1fr)}}
+.stat{padding:18px 12px;border-radius:18px;border:1px solid var(--line);text-align:center}
+.stat b{display:block;font:400 46px/1 "Instrument Serif",Georgia,serif;color:#b3a6ff;text-shadow:0 0 18px rgba(143,125,255,.7)}
+.stat span{font-size:13px;color:var(--dim)}
+.item,.step,.stat{background:radial-gradient(260px circle at var(--mx,50%) var(--my,-60%),rgba(143,125,255,.22),transparent 60%),var(--card)}
+.mq{overflow:hidden;margin-top:16px;-webkit-mask-image:linear-gradient(90deg,transparent,#000 8%,#000 92%,transparent);mask-image:linear-gradient(90deg,transparent,#000 8%,#000 92%,transparent)}
+.mq .tr{display:flex;gap:12px;width:max-content;will-change:transform}
+.mq a{flex:none;display:block;border-radius:12px;overflow:hidden;box-shadow:0 0 0 1px #ffffff1a}
+.mq img{height:64px;width:107px;object-fit:cover;display:block}
+.halo{position:absolute;left:50%;top:47%;width:120vmin;height:120vmin;margin:-60vmin 0 0 -60vmin;border-radius:50%;background:radial-gradient(circle,rgba(143,125,255,.38),rgba(94,231,255,.12) 35%,transparent 62%);pointer-events:none;will-change:transform,opacity}
+.floor i{position:absolute;left:0;right:0;top:-46px;bottom:0;background:repeating-linear-gradient(90deg,rgba(143,125,255,.28) 0 1px,transparent 1px 46px),repeating-linear-gradient(0deg,rgba(94,231,255,.22) 0 1px,transparent 1px 46px);will-change:transform}
+.floor{position:absolute;left:-50%;right:-50%;top:58%;height:80%;overflow:hidden;transform:perspective(500px) rotateX(74deg);transform-origin:50% 0;-webkit-mask-image:radial-gradient(ellipse 50% 60% at 50% 0%,#000 20%,transparent 75%);mask-image:radial-gradient(ellipse 50% 60% at 50% 0%,#000 20%,transparent 75%);pointer-events:none;opacity:.8}
+.refl{position:absolute;left:50%;top:69%;width:70vmin;height:9vmin;margin-left:-35vmin;border-radius:50%;background:radial-gradient(ellipse,rgba(143,125,255,.6),rgba(94,231,255,.15) 45%,transparent 70%);filter:blur(6px);pointer-events:none}
+.shock{position:absolute;left:50%;top:69%;width:60vmin;height:12vmin;margin:-6vmin 0 0 -30vmin;border-radius:50%;border:2px solid var(--neo);box-shadow:0 0 30px var(--neo),inset 0 0 20px rgba(94,231,255,.5);opacity:0;pointer-events:none}
+.ring{position:absolute;left:0;top:0;border-radius:50%;border:2px solid rgba(94,231,255,.85);box-shadow:0 0 30px rgba(94,231,255,.7),inset 0 0 30px rgba(94,231,255,.4);pointer-events:none;opacity:0}
+.flash{position:absolute;inset:-20%;background:linear-gradient(105deg,transparent 40%,rgba(180,170,255,.18) 47%,rgba(255,255,255,.35) 50%,rgba(94,231,255,.18) 53%,transparent 60%);pointer-events:none;transform:translateX(-120%);mix-blend-mode:screen}
+#bokeh{position:absolute;inset:0;pointer-events:none;overflow:hidden}
+.bk2{position:absolute;left:0;top:0;border-radius:50%;will-change:transform}
+#chap{position:fixed;right:6px;top:50%;transform:translateY(-50%);z-index:26;display:flex;flex-direction:column;gap:14px;transition:opacity .4s}
+#chap button{all:unset;cursor:pointer;position:relative;width:9px;height:9px;border-radius:50%;background:#ffffff33;box-shadow:0 0 0 1px #ffffff40;transition:transform .3s,background .3s,box-shadow .3s}
+#chap button::before{content:"";position:absolute;inset:-10px}
+#chap button.on{background:var(--neo);box-shadow:0 0 12px var(--neo),0 0 0 3px rgba(94,231,255,.25);transform:scale(1.35)}
+#chap button span{position:absolute;right:18px;top:50%;transform:translate(6px,-50%);white-space:nowrap;font:600 11px/1 Inter,sans-serif;color:#fff;opacity:0;transition:opacity .3s,transform .3s;text-shadow:0 0 10px #000;pointer-events:none}
+#chap button.show span{opacity:1;transform:translate(0,-50%)}
+#aura{position:fixed;inset:-20%;z-index:-1;pointer-events:none;background:radial-gradient(40% 35% at 20% 30%,rgba(143,125,255,.16),transparent 70%),radial-gradient(35% 30% at 80% 70%,rgba(94,231,255,.12),transparent 70%);animation:aura 18s ease-in-out infinite alternate}
+@keyframes aura{to{transform:translate(6%,-5%) rotate(8deg)}}
+#h-c{bottom:18svh}.follow{margin-top:18px;pointer-events:none}.follow>span{display:block;font-size:10.5px;letter-spacing:.2em;text-transform:uppercase;color:var(--dim);margin-bottom:10px}.fr{display:flex;justify-content:center;gap:13px}.fr a{display:flex;flex-direction:column;align-items:center;gap:6px;text-decoration:none;color:#fff;font-size:10px;font-weight:600;letter-spacing:.01em}.fr i{width:42px;height:42px;border-radius:12px;display:grid;place-items:center;position:relative;overflow:hidden;box-shadow:0 8px 20px rgba(0,0,0,.5),0 0 0 1px rgba(255,255,255,.12),inset 0 1px 0 rgba(255,255,255,.45);transition:transform .25s cubic-bezier(.3,1.6,.5,1)}.fr i::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(255,255,255,.28),rgba(255,255,255,0) 50%);pointer-events:none}.fr i svg{width:56%;height:56%}.fr i.full svg{width:84%;height:84%}.fr a:hover i,.fr a:focus-visible i{transform:translateY(-3px) scale(1.06)}.fr a:active i{transform:scale(.92)}@media (prefers-reduced-motion:reduce){.fr i{transition:none}}</style>
+</head>
+<body>
+<div id="aura" aria-hidden="true"></div>
+<nav><b>❄ Ice Update</b><a class="mag" href="https://t.me/iceupdate100" target="_blank" rel="noopener">Join free</a></nav>
+<section class="stage" id="stage" aria-label="Pocket gold">
+  <div class="view" id="view">
+    <canvas class="gl" id="gl" aria-label="A 3D phone. Drag sideways to turn it, tap it to say hi."></canvas>
+    <svg id="lines" aria-hidden="true"></svg>
+    <div class="hl top" id="h-a"><h1 class="serif">Pocket <i id="rot">gold.</i></h1><p class="shiny">Lessons, gold updates and answers from Ice. Free, on your phone.</p></div>
+    <div class="hl bot" id="h-b"><h2 class="serif">Everything you need, <i>one place.</i></h2></div>
+    <div class="hl bot" id="h-n"><h2 class="serif">Never miss a <i>lesson.</i></h2></div>
+    <div class="call l1" id="c1"><b>Ask Ice anything</b>Stuck on a word? Just ask.</div>
+    <div class="call r1" id="c2"><b>A lesson a day</b>Short videos, step by step.</div>
+    <div class="call l2" id="c3"><b>Real gold prices</b>Learn on real charts, not made-up ones.</div>
+    <div class="hl top" id="h-h" style="opacity:0"><h2 class="serif">See gold in <i>3D.</i></h2><p id="h-h-p">Every candle is 5 minutes of real gold.</p></div>
+    <div id="hi"><span>Highest price in this replay</span><b id="hiv"></b></div>
+    <div class="hl top" id="h-d" style="opacity:0"><h2 class="serif">Ready? Pick a <i>trusted broker.</i></h2><p>Practise on a demo account first.</p></div>
+    <div id="bk"><b id="bkn">Exness</b><span>Tap the card to open an account</span></div>
+    <div class="hl bot" id="h-c"><h2 class="serif">Start learning <i>today.</i></h2><p>Free on Telegram and WhatsApp.</p><div class="endcta"><a class="p" href="https://t.me/iceupdate100" target="_blank" rel="noopener">Join on Telegram</a><a class="s" href="https://whatsapp.com/channel/0029VbE7s6hDuMRfollXDG0P" target="_blank" rel="noopener">WhatsApp</a></div><div class="follow"><span>Follow Ice</span><div class="fr"><a href="https://www.instagram.com/nanayawasmahannan/" target="_blank" rel="noopener" aria-label="Follow Ice on Instagram"><i class="" style="background:linear-gradient(45deg,#feda75 0%,#fa7e1e 25%,#d62976 50%,#962fbf 75%,#4f5bd5 100%);color:#ffffff"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.4" y="3.4" width="17.2" height="17.2" rx="5.2" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="12" cy="12" r="4" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="17.2" cy="6.8" r="1.2" fill="currentColor"/></svg></i><b>Instagram</b></a><a href="https://www.facebook.com/profile.php?id=61595902044097" target="_blank" rel="noopener" aria-label="Follow Ice on Facebook"><i class="full" style="background:#ffffff;color:#1877f2"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M9.101 23.691v-7.98H6.627v-3.667h2.474v-1.58c0-4.085 1.848-5.978 5.858-5.978.401 0 .955.042 1.468.103a8.68 8.68 0 0 1 1.141.195v3.325a8.623 8.623 0 0 0-.653-.036 26.805 26.805 0 0 0-.733-.009c-.707 0-1.259.096-1.675.309a1.686 1.686 0 0 0-.679.622c-.258.42-.374.995-.374 1.752v1.297h3.919l-.386 2.103-.287 1.564h-3.246v8.245C19.396 23.238 24 18.179 24 12.044c0-6.627-5.373-12-12-12s-12 5.373-12 12c0 5.628 3.874 10.35 9.101 11.647Z"/></svg></i><b>Facebook</b></a><a href="https://www.youtube.com/@nanayawasmahannan" target="_blank" rel="noopener" aria-label="Follow Ice on YouTube"><i class="" style="background:#ff0000;color:#ffffff"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2.6" y="5.6" width="18.8" height="12.8" rx="4" fill="currentColor"/><path fill="#ff0000" d="M10 9.2v5.6l5-2.8z"/></svg></i><b>YouTube</b></a><a href="https://whatsapp.com/channel/0029VbE7s6hDuMRfollXDG0P" target="_blank" rel="noopener" aria-label="Follow Ice on WhatsApp"><i class="" style="background:#25d366;color:#ffffff"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413Z"/></svg></i><b>WhatsApp</b></a><a href="https://t.me/iceupdate100" target="_blank" rel="noopener" aria-label="Follow Ice on Telegram"><i class="full" style="background:#ffffff;color:#26a5e4"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M11.944 0A12 12 0 0 0 0 12a12 12 0 0 0 12 12 12 12 0 0 0 12-12A12 12 0 0 0 12 0a12 12 0 0 0-.056 0zm4.962 7.224c.1-.002.321.023.465.14a.506.506 0 0 1 .171.325c.016.093.036.306.02.472-.18 1.898-.962 6.502-1.36 8.627-.168.9-.499 1.201-.82 1.23-.696.065-1.225-.46-1.9-.902-1.056-.693-1.653-1.124-2.678-1.8-1.185-.78-.417-1.21.258-1.91.177-.184 3.247-2.977 3.307-3.23.007-.032.014-.15-.056-.212s-.174-.041-.249-.024c-.106.024-1.793 1.14-5.061 3.345-.48.33-.913.49-1.302.48-.428-.008-1.252-.241-1.865-.44-.752-.245-1.349-.374-1.297-.789.027-.216.325-.437.893-.663 3.498-1.524 5.83-2.529 6.998-3.014 3.332-1.386 4.025-1.627 4.476-1.635z"/></svg></i><b>Telegram</b></a></div></div></div>
+    <div class="hint" id="hint">Scroll</div>
+    <div class="prog"><i id="prog"></i></div>
+  </div>
+</section>
+<section class="band" id="band"></section>
+<section class="band" style="padding-top:0">
+  <h2 class="serif">Trusted <i style="color:#b3a6ff;text-shadow:0 0 18px rgba(143,125,255,.8)">brokers</i></h2>
+  <p>Tap a logo to open the broker. Start on a demo account, and only trade money you can afford to lose.</p>
+  <div class="mq" id="mq1"></div><div class="mq" id="mq2"></div>
+  <div class="bgrid" id="bgrid"></div>
+</section>
+<div id="bear"><canvas id="bearc" aria-label="Ice the polar bear"></canvas><div id="bub"></div></div>
+<div id="chap" role="navigation" aria-label="Jump to a part of the story"></div>
+<canvas id="fx" aria-hidden="true"></canvas>
+
+<script src="../../studio/vendor/gsap.min.js"></script>
+<script src="../../studio/vendor/ScrollTrigger.min.js"></script>
+<script src="../../studio/vendor/SplitText.min.js"></script>
+<script src="../../studio/vendor/lenis.min.js"></script>
+<script src="../../preview/replays.js"></script>
+<script src="../engine/bear-data.js"></script>
+<script src="../engine/common.js"></script>
+<script>window.ICE_LOGOS = "../logos/"; window.ICE_BEAR = "../../preview/assistant/"; window.ICE_FALLBACK = "";</script>
+<script src="../engine/pocket3d.js"></script>
+</body>
+</html>

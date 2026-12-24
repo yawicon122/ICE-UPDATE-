@@ -24,7 +24,7 @@ export function createIce({ scene, phone, tex, space, water, level, aniso }) {
       float h2(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}float vn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h2(i),h2(i+vec2(1,0)),f.x),mix(h2(i+vec2(0,1)),h2(i+1.),f.x),f.y);}
       void main(){vec3 V=normalize(vV),N=normalize(vN);if(dot(N,V)<0.)N=-N;float c=clamp(dot(N,V),0.,1.),f=.04+.96*pow(1.-c,5.);vec2 uv=gl_FragCoord.xy/uRS;
         vec3 b=vec3(texture2D(tS,uv+N.xy*.17,1.).r,texture2D(tS,uv+N.xy*.19,1.).g,texture2D(tS,uv+N.xy*.215,1.).b);
-        vec3 r=room(reflect(-V,N),1.),t=room(refract(-V,N,.76),2.);float cl=smoothstep(.45,.95,vn(vP.xy*4.+vI*40.)*.6+vn(vP.yx*11.+vI*9.)*.4);                      // cloudy veins inside
+        vec3 r=room(reflect(-V,N),1.),t=room(refract(-V,N,.76),2.);r/=1.+r*.32;t/=1.+t*.5;float cl=smoothstep(.45,.95,vn(vP.xy*4.+vI*40.)*.6+vn(vP.yx*11.+vI*9.)*.4);                      // cloudy veins inside
         vec3 ice=vec3(.42,.70,.86);vec3 col=b*1.15*vec3(.80,.94,1.)+t*ice*.20+r*(f*.9+.05)+ice*(cl*.10+.012)*(1.+uL.w*9.)+uL.rgb*uL.w*(.25+cl);gl_FragColor=vec4(col,clamp(.50+f*.5+cl*.34+uL.w*.2,0.,1.));${OUT}}` });
   const KIND = [splinter(5, 1.9, 0.22), splinter(4, 2.6, 0.16), splinter(6, 1.2, 0.42), splinter(5, 1.5, 0.3)], PER = level > 2 ? 34 : level > 1 ? 22 : 12, S = [], O = new Object3D();
   const sets = KIND.map((g) => { const m = new InstancedMesh(g, mat, PER); m.instanceMatrix.setUsage(DynamicDrawUsage); m.frustumCulled = false; m.renderOrder = 30; m.visible = false; scene.add(m); for (let i = 0; i < PER; i++) S.push({ m, i, p: new Vector3(), v: new Vector3(), r: new Vector3(), w: new Vector3(), s: 1, t: 9, d: 0, wet: false, on: false }); return m; });

@@ -26,7 +26,7 @@ export function guessLevel() {
     const mem = navigator.deviceMemory || 4, cores = navigator.hardwareConcurrency || 4;
     // iPhones only say "Apple GPU", so go by their iOS: 15 is the last one for the 6s and 7, 16 for the 8 and X
     const ios = (navigator.userAgent.match(/iP(?:hone|ad|od).*? OS (\d+)/) || [])[1];
-    if (ios) return ios < 16 ? 0 : ios < 17 ? 1 : 3;
+    if (ios) return ios < 17 ? 1 : 3;
     let l = 3;
     if (/SwiftShader|llvmpipe|Mali-T|Mali-4|PowerVR.*(GE|GM|GX|SGX)|Videocore/i.test(gpu)) l = 0;
     else if (ad) l = ad >= 725 || ad === 690 ? 3 : ad >= 720 || (ad >= 630 && ad < 690) ? 2 : (ad >= 619 && ad < 630) || ad === 710 || ad === 540 ? 1 : 0;

@@ -40,7 +40,7 @@ export function createPost({ renderer, scene, camera, level }) {
   const make = () => { if (main) main.dispose(); main = new WebGLRenderTarget(W, H, { type: HalfFloatType, samples }); };
   const run = (m, to) => { quad.material = m; renderer.setRenderTarget(to); renderer.render(qs, cam); };
   return {
-    st, direct,
+    st, direct, main: () => main,
     resize(w, h) {
       W = Math.max(2, Math.round(w)); H = Math.max(2, Math.round(h)); make(); mL.uniforms.uAsp.value = W / H;
       let a = W, b = H; dn.forEach((t, i) => { a = Math.max(2, a >> 1); b = Math.max(2, b >> 1); t.setSize(a, b); if (i < N - 1) up[i].setSize(a, b); });

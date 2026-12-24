@@ -27,7 +27,10 @@
 <script>
 /* if the moving picture cannot start on a phone, the page shows a still one and all its words instead of a black screen */
 (function () {
-  var d = document.documentElement, off = function () { if (!d.classList.contains("on3d")) d.classList.add("nogl"); };
+  var d = document.documentElement, off = function () {
+    if (d.classList.contains("on3d")) return; d.classList.add("nogl");
+    var i = document.getElementById("poster"); if (i) { i.src = "img/hero.jpg"; var q = i.parentNode.querySelector("source"); if (q) q.remove(); }
+  }; window.ICE_STILL = off;
   addEventListener("error", function (e) { if ((e.filename && /\.js/.test(e.filename)) || (e.target && e.target.tagName === "SCRIPT")) off(); }, true);
   setTimeout(off, 16000);
 })();
@@ -53,7 +56,7 @@
     <div class="cap t" data-a="0.368" data-b="0.43"><h2>Three <i class="g">targets.</i></h2><p>Where profit is taken, one after the other.</p></div>
     <div class="cap t" data-a="0.43" data-b="0.51"><h2>Target or <i>stop loss?</i></h2><p>Which one does the price hit first? Your call.</p></div>
     <div class="cap t" data-a="0" data-b="0" data-qa="low" data-qb="turn"><h2>It <i class="r">drops.</i></h2><p>Straight down, almost to the stop loss.</p></div>
-    <div class="cap t" data-a="0" data-b="0" data-qa="turn" data-qb="t1"><h2>Then it <i>turns.</i></h2><p>The stop loss was not touched, so the trade is still on.</p></div>
+    <div class="cap t" data-a="0" data-b="0" data-qa="turn" data-qb="t1"><h2>Then it <i>turns.</i></h2><p>The stop loss was not touched.</p></div>
     <div class="cap t" data-a="0" data-b="0" data-qa="t1" data-qb="t2"><h2>Target 1, <i class="g">hit.</i></h2><p>The first one is ticked off.</p></div>
     <div class="cap t" data-a="0" data-b="0" data-qa="t2" data-qb="t3"><h2>Target 2, <i class="g">hit.</i></h2><p>Two down, one to go.</p></div>
     <div class="cap t" data-a="0" data-b="0" data-qa="t3" data-qb="end"><h2>All three <i>targets.</i></h2><p id="r-sub"></p></div>

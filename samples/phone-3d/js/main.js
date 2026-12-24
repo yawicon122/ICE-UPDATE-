@@ -10,18 +10,18 @@ const stage = $("stage"), view = $("view"), canvas = $("gl"), CFG = window.ICE_P
 const BROKERS = [...document.querySelectorAll("#bgrid a")].map((a) => [a.getAttribute("aria-label"), a.dataset.logo, a.href]);
 
 /* ---------- scrolling ---------- */
-const LEN = P.smooth(); let stageTop = 0, stageLen = 1;
+P.smooth(); let stageTop = 0, stageLen = 1;
 const measureStage = () => { stageTop = stage.offsetTop; stageLen = Math.max(1, stage.offsetHeight - innerHeight); };
 measureStage();
 const yOf = (p) => stageTop + p * stageLen, progress = () => clamp((scrollY - stageTop) / stageLen, 0, 1);
 let auto = null;
 function glide(y, secs, easing = (x) => x, done) {              // move the page by itself; any touch stops it
   stopGlide(); const from = scrollY, t0 = performance.now(); if (still) { scrollTo(0, y); if (done) done(); return; }
-  if (LEN) LEN.stop(); auto = { live: true };
+  auto = { live: true };                                         // (never LEN.stop() here: it locks the page and the picture would scroll away)
   const me = auto, step = (now) => { if (!me.live) return; const x = clamp((now - t0) / 1000 / secs, 0, 1); scrollTo(0, from + (y - from) * easing(x)); if (x < 1) requestAnimationFrame(step); else { stopGlide(); if (done) done(); } };
   requestAnimationFrame(step);
 }
-function stopGlide() { if (auto) { auto.live = false; auto = null; if (LEN) LEN.start(); } }
+function stopGlide() { if (auto) { auto.live = false; auto = null; } }
 ["touchstart", "wheel", "keydown", "mousedown"].forEach((e) => addEventListener(e, stopGlide, { passive: true }));
 
 /* ---------- the visitor's call, and the friend's challenge ---------- */
@@ -31,7 +31,7 @@ const setResult = () => { $("r-sub").textContent = RESULT[answer || ""]; documen
 setResult();
 $("ask").addEventListener("click", (e) => {
   const b = e.target.closest("button"); if (!b) return; answer = b.dataset.a; try { sessionStorage.setItem("iceCall", answer); } catch (x) {} setResult(); sound.play("pick"); buzz(12);
-  setTimeout(() => glide(yOf(0.767), 12.5), 420);
+  setTimeout(() => glide(yOf(0.753), 12), 420);
 });
 if (/[?&]c\b/.test(QS)) { $("h-sub").textContent = "A friend dares you: can you call this gold signal?"; }
 $("share").addEventListener("click", async () => {
@@ -39,7 +39,7 @@ $("share").addEventListener("click", async () => {
   try { if (navigator.share) { await navigator.share({ title: "Ice Update", text, url }); return; } await navigator.clipboard.writeText(text + " " + url); toast("Link copied. Send it to a friend."); } catch (e) { if (!navigator.share) toast(url); }
 });
 let toastT = 0; const toast = (t) => { $("toast").textContent = t; $("toast").classList.add("on"); clearTimeout(toastT); toastT = setTimeout(() => $("toast").classList.remove("on"), 2600); };
-const buzz = (n) => { try { if (navigator.vibrate) navigator.vibrate(n); } catch (e) {} };
+const buzz = (n) => { try { if (navigator.vibrate && (!navigator.userActivation || navigator.userActivation.hasBeenActive)) navigator.vibrate(n); } catch (e) {} };
 
 /* ---------- the words: one clear message at a time ---------- */
 const h = hits.map((x) => x), caps = [...document.querySelectorAll(".cap")].map((el) => {
@@ -103,7 +103,7 @@ const bear = createBear({ dir: CFG.bear || "../../preview/assistant/", still });
 const bearTalk = (p) => { if (p > AT.honest + 0.02 && p < AT.brokers - 0.012) bear.say("Always use your stop loss."); else if (p > AT.brokers + 0.03 && p < AT.join - 0.03) bear.say("Demo first. Real money later."); else bear.hide(); };
 
 /* ---------- start ---------- */
-const G = guessLevel(), MEM = G.forced ? null : recall(G.gpu); let film = !G.gl2 || (G.level === 0 && !/[?&](q=|lite)/.test(QS)) || !!(MEM && MEM.film) || /[?&]film\b/.test(QS);
+const G = guessLevel(), MEM = G.forced ? null : recall(G.gpu); let film = !G.gl2 || !!(MEM && MEM.film) || /[?&]film\b/.test(QS);
 let age = 0, lastNow = 0, t = 0, vis = true, bk = -1, pace = null, slowN = 0;
 const size = () => { measureStage(); if (eng) eng.resize(view.clientWidth, view.clientHeight); };
 let sw = innerWidth; addEventListener("resize", () => { if (innerWidth !== sw || Math.abs(view.clientHeight - (size.h || 0)) > 1) { sw = innerWidth; size.h = view.clientHeight; size(); } });
@@ -128,7 +128,7 @@ function loop(now) {
   if (pace && age > 3.4 && raw < 0.5) { pace.measure(raw); if (pace.step >= eng.steps.length && G.level < 2 && !G.forced) { slowN = raw > 0.05 ? slowN + 1 : Math.max(0, slowN - 1); if (slowN > 70) { remember({ g: G.gpu, film: 1 }); location.reload(); } } }
 }
 words(progress(), 0);
-start().catch((e) => { console.warn(e); if (!film) { film = true; pace = null; const c = canvas.cloneNode(); canvas.replaceWith(c); start().catch(() => root.classList.add("nogl")); } else root.classList.add("nogl"); });
+start().catch((e) => { console.warn(e); if (!film) { film = true; pace = null; const c = canvas.cloneNode(); canvas.replaceWith(c); start().catch(() => window.ICE_STILL()); } else window.ICE_STILL(); });
 
 /* ---------- the plain part of the page: things slide in once ---------- */
 if (window.gsap && window.ScrollTrigger && !still) {

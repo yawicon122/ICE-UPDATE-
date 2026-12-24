@@ -1,8 +1,8 @@
 /* The phone: metal frame, glass, cameras, and what is on its screen (lock screen, the message, the signal page with its chart).
    Everything is built once in its own small units (172 wide, 356 high) and then only moved and scaled. */
 import {
-  Group, Mesh, InstancedMesh, Object3D, BufferGeometry, Float32BufferAttribute, PlaneGeometry, BoxGeometry, CircleGeometry, CylinderGeometry, RoundedBoxGeometry,
-  MeshStandardMaterial, MeshPhysicalMaterial, MeshBasicMaterial, ShaderMaterial, CanvasTexture, Color, Vector3, SRGBColorSpace, LinearFilter,
+  Group, Mesh, InstancedMesh, Object3D, BufferGeometry, Float32BufferAttribute, PlaneGeometry, BoxGeometry, CircleGeometry, RoundedBoxGeometry,
+  MeshStandardMaterial, MeshPhysicalMaterial, MeshBasicMaterial, ShaderMaterial, CanvasTexture, Color, SRGBColorSpace, LinearFilter,
   CustomBlending, OneFactor, OneMinusSrcColorFactor, DynamicDrawUsage
 } from "./three.min.js";
 import { bars, NOW, NEXT, entry, stop, targets, inside, clamp, lerp, ease } from "./story.js";
@@ -72,7 +72,7 @@ export function createPhone({ level, aniso, flake, wall, lensTex }) {
   const btn = (h, x, y) => { const b = new RoundedBoxGeometry(2.2, h, 5, 3, 1); b.translate(x, y, 0); return b; };
   body.add(new Mesh(merge([sweep(path, [[[0.28, 6.3], [0.04, 5.6], [0, 4.6], [0, -4.6], [0.04, -5.6], [0.28, -6.3]]]), btn(34, PW / 2 + 0.3, 58), btn(23, -PW / 2 - 0.3, 88), btn(23, -PW / 2 - 0.3, 58)]), metal));
   body.add(new Mesh(sweep(path, [[[1.3, 7.15], [0.8, 6.95], [0.28, 6.3]], [[0.28, -6.3], [0.8, -6.95], [1.3, -7.15]]]), polish));
-  body.add(new Mesh(merge([sweep(path, [[[4.2, ZF], [2.4, ZF - 0.04], [1.6, ZF - 0.16], [1.3, 7.15]]]), cap(path, 4.2, ZF, 1, PW, PH)]), dark));          // the black glass around the screen
+  body.add(new Mesh(merge([sweep(path, [[[4.2, ZF], [2.4, ZF - 0.04], [1.6, ZF - 0.16], [1.3, 7.15]]]), sweep(path, [[[9, ZF], [4.2, ZF]]])]), dark));          // the black glass around the screen (the screen itself covers the middle)
   body.add(new Mesh(merge([sweep(path, [[[1.3, -7.15], [1.7, -7.36], [2.8, -ZF], [4.6, -ZF - 0.02]]]), cap(path, 4.6, -ZF - 0.02, -1, PW, PH)]), back));
   // cameras: a raised glass island with three lenses
   const cx = PW / 2 - 36, cy = PH / 2 - 66, isl = outline(38, 98, 19, 14).map((p) => ({ ...p, x: p.x, y: p.y }));
@@ -91,7 +91,7 @@ export function createPhone({ level, aniso, flake, wall, lensTex }) {
         c+=s*mix(vec3(.55,.35,1.),vec3(.35,1.,.75),smoothstep(-.4,.5,vP.x+vP.y))*(f+.045)*smoothstep(1.,.96,r0);gl_FragColor=vec4(c,1.);${OUT}}` });
   body.add(new Mesh(merge(eyeG), lens));
   const fl = new Mesh(new CircleGeometry(4.2, 20), new MeshStandardMaterial({ color: 0xfff1d6, roughness: 0.35, emissive: 0x3a2c14 })); fl.rotation.y = Math.PI; fl.position.set(cx - 32, cy + 31, -ZF - 0.2); body.add(fl);
-  const logo = new Mesh(new PlaneGeometry(46, 46), new MeshStandardMaterial({ color: 0xf2f7ff, metalness: 1, roughness: 0.12, envMapIntensity: 1.3, alphaMap: flake, alphaTest: 0.5 })); logo.rotation.y = Math.PI; logo.position.set(0, -6, -ZF - 0.12); body.add(logo);
+  const logo = new Mesh(new PlaneGeometry(46, 46), new MeshStandardMaterial({ color: 0xf2f7ff, metalness: 1, roughness: 0.12, envMapIntensity: 1.3, map: flake, alphaTest: 0.5 })); logo.rotation.y = Math.PI; logo.position.set(0, -6, -ZF - 0.12); body.add(logo);
 
   /* ---------- what is on the screen ---------- */
   const Q = level > 2 ? 4.4 : 3.2, cv = (w, h) => { const c = document.createElement("canvas"); c.width = Math.round(w * Q); c.height = Math.round(h * Q); const x = c.getContext("2d"); x.scale(Q, Q); return [c, x]; };
@@ -199,8 +199,10 @@ export function createPhone({ level, aniso, flake, wall, lensTex }) {
       fragmentShader: `varying vec2 vUv;varying float vO;varying float vK;varying float vH;uniform sampler2D t;uniform sampler2D k;uniform float uOn;void main(){vec4 c;if(vK<.5){c=texture2D(t,vUv);c.rgb+=vec3(.02,.35,.16)*vH*.35;c.a=max(c.a,vH*.14);c.a*=vO;}else{c=texture2D(k,vUv);c.a*=vH;}if(c.a<.004)discard;gl_FragColor=vec4(c.rgb*uOn,c.a);${OUT}}` })); m.position.z = 0.35; m.renderOrder = 4; m.visible = false; scr.add(m); rowU.mesh = m; }
 
   /* ---------- glass over everything: it mirrors the room; frost and cracks sit on it ---------- */
-  const glass = new Mesh(cap(path, 1.6, 0, 1, SW, SH), new MeshStandardMaterial({ color: 0x000000, roughness: 0.05, metalness: 0, envMapIntensity: 1.25, transparent: true, depthWrite: false, blending: CustomBlending, blendSrc: OneFactor, blendDst: OneMinusSrcColorFactor }));
-  glass.material.onBeforeCompile = (s) => { s.fragmentShader = s.fragmentShader.replace("#include <opaque_fragment>", "#include <opaque_fragment>\nvec3 gc=gl_FragColor.rgb;gl_FragColor.rgb=gc/(1.+gc*1.6);"); };      // a lamp mirrored in the glass may shine, not blind
+  const glassU = { tE: { value: lensTex }, uR: { value: 0 }, uG: { value: 1 } };
+  const glass = new Mesh(cap(path, 1.6, 0, 1, SW, SH), new ShaderMaterial({ transparent: true, depthWrite: false, blending: CustomBlending, blendSrc: OneFactor, blendDst: OneMinusSrcColorFactor, uniforms: glassU,
+    vertexShader: "varying vec3 vR;varying float vC;uniform float uR;void main(){vec4 p=modelMatrix*vec4(position,1.);vec3 N=normalize(mat3(modelMatrix)*vec3(0.,0.,1.)),V=normalize(cameraPosition-p.xyz);vC=dot(N,V);vec3 r=reflect(-V,N);float c=cos(uR),s=sin(uR);r.xz=mat2(c,-s,s,c)*r.xz;vR=r;gl_Position=projectionMatrix*viewMatrix*p;}",
+    fragmentShader: `varying vec3 vR;varying float vC;uniform sampler2D tE;uniform float uG;void main(){vec3 d=normalize(vR);vec2 e=vec2(atan(d.z,d.x)/6.28318+.5,asin(clamp(d.y,-1.,1.))/3.14159+.5);vec3 c=(exp2(texture2D(tE,e,.5).rgb*8.59)-1.)/24.;c*=.0042*uG+.95*pow(1.-clamp(vC,0.,1.),5.);c/=1.+c*4.;gl_FragColor=vec4(c,1.);${OUT}}` }));      // a lamp mirrored in the glass may shine a little, but never hide the screen
   glass.position.z = 3.2; glass.renderOrder = 12; scr.add(glass);
   const cam = new Mesh(new CircleGeometry(3.1, 24), new MeshBasicMaterial({ color: 0x010102 })); { const [x, y] = V(SW / 2, 14.5); cam.position.set(x, y, 0.5); } cam.renderOrder = 6; scr.add(cam);
   const camDot = new Mesh(new CircleGeometry(1.1, 16), new MeshBasicMaterial({ color: 0x0c1830 })); camDot.position.copy(cam.position); camDot.position.z = 0.55; camDot.renderOrder = 7; scr.add(camDot);
@@ -208,7 +210,7 @@ export function createPhone({ level, aniso, flake, wall, lensTex }) {
   if (document.fonts && document.fonts.load) Promise.all([600, 700, 800, 500].map((w) => document.fonts.load(`${w} 20px Inter`))).then(redraw, () => {});
   let minute = new Date().getMinutes();
   return {
-    group: g, body, scr, pages, glass, gold, on, inner, T, V, SW, SH, CH, metal, X, Y, redraw, textures: Object.values(T),
+    glassU, group: g, body, scr, pages, glass, gold, on, inner, T, V, SW, SH, CH, metal, X, Y, redraw, textures: Object.values(T),
     /* s = the story's numbers, k = small extras */
     update(s, t, on_) {
       on.value = on_; const m = new Date().getMinutes(); if (m !== minute) { minute = m; drawLock(); drawPage(); }

@@ -1,6 +1,6 @@
 /* The live 3D picture. main.js tells it how far the story is (story.js) and what the finger does; this file moves the phone, the light, the water and the effects. */
 import {
-  WebGLRenderer, Scene, PerspectiveCamera, Group, Mesh, SphereGeometry, PlaneGeometry, ShaderMaterial, MeshStandardMaterial, Texture, Vector2, Vector3, Raycaster, PMREMGenerator,
+  WebGLRenderer, Scene, PerspectiveCamera, Group, Mesh, SphereGeometry, ShaderMaterial, MeshStandardMaterial, Texture, Vector2, Vector3, Raycaster, PMREMGenerator,
   DirectionalLight, PointLight, SRGBColorSpace, NoColorSpace, RepeatWrapping, BackSide, LinearFilter, LinearMipmapLinearFilter, BufferGeometry, Float32BufferAttribute
 } from "./three.min.js";
 import { createSpace } from "./space.js";
@@ -51,9 +51,9 @@ export async function createScene({ canvas, level, img, logos, brokers, still, o
     brokers.forEach(([name, file, url], i) => { const m = new Mesh(g, new MeshStandardMaterial({ color: 0x8a8d94, roughness: 0.22, metalness: 0.05, envMapIntensity: 0.35, emissive: 0xffffff, emissiveIntensity: 0.4, transparent: true })); m.userData = { url, i }; ring.add(m); cards.push(m); load(logos + file + ".jpg", { srgb: true }).then((t) => { m.material.map = m.material.emissiveMap = t; m.material.needsUpdate = true; }); }); }
 
   /* ---------- size ---------- */
-  let W = 360, H = 700, dpr = 1, k = 1, FY = -200, camZ = 1200; const max = dprMax || Math.min(devicePixelRatio || 1, level > 2 ? 2 : level > 1 ? 1.6 : 1.35);
+  let W = 360, H = 700, dpr = 1, k = 1, FY = -200, camZ = 1200; const max = dprMax || Math.min(devicePixelRatio || 1, [1, 1.35, 1.6, 2][level]);
   function setDpr(v) { dpr = v; renderer.setPixelRatio(v); renderer.setSize(W, H, false); post.resize(W * v, H * v); space.resize(W * v, H * v); water.resize(W * v, H * v); gold.setDpr(v); }
-  function resize(w, h) { W = w; H = h; k = Math.min(W / 390, H / 800, 1.55); camZ = H / (2 * Math.tan((FOV / 2) * DEG)); camera.aspect = W / H; camera.updateProjectionMatrix(); setDpr(Math.min(max, dpr > 1 || !resize.done ? max : dpr)); resize.done = 1; }
+  function resize(w, h) { W = w; H = h; k = Math.min(W / 390, H / 800, 1.55); camZ = H / (2 * Math.tan((FOV / 2) * DEG)); camera.aspect = W / H; camera.updateProjectionMatrix(); camera.position.set(0, 0, camZ); camera.lookAt(0, 0, 0); camera.updateMatrixWorld(); setDpr(Math.min(max, dpr > 1 || !resize.done ? max : dpr)); resize.done = 1; }
 
   /* ---------- where the phone stands in each part ---------- */
   const pose = { x: null, v: [0, 0, 0, 0, 0, 0] }, kick = (i, a) => { if (!still && pose.x) pose.v[i] += a; };        // 0 pitch, 1 turn, 2 lean, 3 left-right, 4 height, 5 size
@@ -72,7 +72,7 @@ export async function createScene({ canvas, level, img, logos, brokers, still, o
   const world = (u, v, out, z = 0) => { out.set(u * 2 - 1, v * 2 - 1, 0.5).unproject(camera).sub(camera.position).normalize(); const d = (z - camera.position.z) / out.z; return out.multiplyScalar(d).add(camera.position); };
   const wet = (u, v, out) => { out.set(u * 2 - 1, v * 2 - 1, 0.5).unproject(camera).sub(camera.position).normalize(); if (out.y > -0.03) return null; const d = (FY - camera.position.y) / out.y; return out.multiplyScalar(d).add(camera.position); };
   const onScreen = (p) => { C.copy(p).project(camera); return [C.x * 0.5 + 0.5, C.y * 0.5 + 0.5]; };
-  const doFlash = (u, a) => { flash = Math.max(flash, a); flashU = u; }, shock = (u, v, a) => { post.st.shock.set(u, v, 0, a); shockT = 0; };
+  const doFlash = (u, a) => { flash = Math.max(flash, a); if (u > -9 && u < 9) flashU = u; }, shock = (u, v, a) => { post.st.shock.set(u, v, 0, a); shockT = 0; };
   const slow = () => { tsT = 0; };
   /* lightning from the clouds to p */
   function strike(p, { power = 1, w = 3.2, hit = null, quiet = false } = {}) { const to = p.clone(), [u] = onScreen(to); A.set(to.x + (R() - 0.5) * 0.34 * W, H * 0.56, to.z - 160 * k); bolts.strike(A, to, { w: w * k, power, hit: () => { doFlash(u, 0.95 * power); if (!quiet) onEvent("strike"); if (hit) hit(); } }); }
@@ -98,9 +98,10 @@ export async function createScene({ canvas, level, img, logos, brokers, still, o
   }
 
   /* ---------- the opening: a phone in a block of ice, then one clean blast ---------- */
-  let step_ = -1; const CR = [0.36, 0.55, 0.70], T0 = 0.86;
+  let step_ = -1; const CR = [0.55, 0.76, 0.93], T0 = 1.1;
   function opening(age) {
     if (still) { ice.frost(0); return 1; }
+    if (step_ < 0 && age > 2.5) step_ = 4;                         // came back to the middle of the page: no blast
     if (step_ < 0) { step_ = 0; ice.block.visible = true; ice.frost(1.02); ice.cracks(0); }
     if (step_ < 3 && age > CR[step_]) { step_++; doFlash(0.35 + 0.2 * step_, 0.16 + 0.06 * step_); kick(0, -14 * step_); kick(1, 22 * step_ * (step_ % 2 ? 1 : -1)); onEvent("crack"); }
     if (step_ < 4) ice.cracks(step_ ? lerp([0, 0.34, 0.66, 1.15][step_ - 1], [0, 0.34, 0.66, 1.15][step_], ease5(seg(age, CR[step_ - 1], CR[step_ - 1] + 0.12))) : 0);
@@ -108,7 +109,7 @@ export async function createScene({ canvas, level, img, logos, brokers, still, o
       step_ = 4; ice.block.visible = false; pg.getWorldPosition(C); const c = C.clone(), q = k * pose.x[5]; ice.shatter(c, 200, { w: ice.BX * q, h: ice.BY * q, speed: 860, size: [5, 25], up: 110 }, k); ice.burst(c, 660 * k, k);
       gold.sparks(c, level > 1 ? 420 : 160, { speed: 980, life: [0.4, 1.9], size: [0.4, 1.9], cold: 0.8, w: PW * q, h: PH * q }, k); doFlash(0.5, 1.4); shock(...onScreen(c), 0.3); water.ring(0, 0, 1.6); slow(); kick(5, 1.1); kick(1, 240); strike(phoneTop(B, -30), { quiet: true }); onEvent("blast");
     }
-    ice.frost(step_ > 3 ? 1.02 * (1 - ease(seg(age, 1.0, 2.4))) : 1.02); return step_ > 3 ? 1 : 0;
+    if (age < 2.6) ice.frost(step_ > 3 ? 1.02 * (1 - ease(seg(age, T0 + 0.12, 2.55))) : 1.02); return step_ > 3 ? 1 : 0;
   }
 
   /* ---------- every picture ---------- */
@@ -118,22 +119,22 @@ export async function createScene({ canvas, level, img, logos, brokers, still, o
     const T = target(s, t, ptr); if (!pose.x) pose.x = T.slice(); const lit = opening(age), K = [[10, 0.62], [8.5, 0.66], [10, 0.6], [10, 0.7], [9.5, 0.72], [10, 0.7]]; yaw = spin;
     if (still) { pose.x = T.slice(); pose.v.fill(0); } else for (let q = 0; q < 2; q++) for (let i = 0; i < 6; i++) { const h = dt / 2; pose.v[i] += ((T[i] - pose.x[i]) * K[i][0] * K[i][0] - 2 * K[i][1] * K[i][0] * pose.v[i]) * h; pose.x[i] += pose.v[i] * h; }
     const [rx, ry, rz, px, py, sc] = pose.x; pg.position.set(px, py, 0); pg.rotation.set(rx * DEG, (ry + yaw) * DEG, rz * DEG); pg.scale.setScalar(k * Math.max(0.01, sc));
-    FY = Math.min(py - PH * k * sc * 0.5 - 30 * k, -0.2 * H); water.place(FY, k); camera.position.set(0, 0, camZ); camera.lookAt(0, 0, 0); camera.updateMatrixWorld(); water.horizon();
-    screen += ((lit ? ease(seg(age, 1.0, 1.7)) : 0) - screen) * (1 - Math.exp(-dt * 8)); if (still) screen = 1;
+    FY = Math.min(py - PH * k * sc * 0.5 - 30 * k, -0.2 * H); water.place(FY, k); water.horizon();
+    screen += ((lit ? ease(seg(age, T0 + 0.1, T0 + 0.8)) : 0) - screen) * (1 - Math.exp(-dt * 8)); if (still) screen = 1;
     phone.gold.value = s.gold; phone.update(s, t, screen);
     if (!still && s.fear > 0 && age > 2.4) ice.frost(s.fear * 0.72, 0); else if (age > 2.4) ice.frost(0);
     // light
     flash *= Math.exp(-dt * (7 + 7 * R())); if (flash < 0.004) flash = 0; space.flash.set(flashU, 0.93, flash, 0); water.U.uFl.value.set(flashU, 0, flash, 0); flashL.intensity = flash * 5.5; flashL.position.set((flashU - 0.5) * 1600, 900, 260); ice.light(Math.min(1, flash));
     warm = Math.max(0, warm - dt * 0.8); goldL.intensity = warm * 2.2 + s.gold * 0.8; goldL.position.set(60 * k, py + 40 * k, 260 * k);
     sunV += (clamp(seg(s.p, 0, 1) * 0.62 + s.join * 0.38, 0, 1) - sunV) * (1 - Math.exp(-dt * 3)); sunL.intensity = 0.5 + sunV * 1.7; space.update(t, sunV, 27 + s.p * 16 + t * 0.05);
-    scene.environmentRotation.set(0, (still ? 0.6 : 0.6 + Math.sin(t * 0.17) * 0.5) + s.p * 3.4 + ptr.x * 0.7, 0);
+    scene.environmentRotation.set(0, (still ? 0.6 : 0.6 + Math.sin(t * 0.17) * 0.5) + s.p * 3.4 + ptr.x * 0.7, 0); phone.glassU.uR.value = scene.environmentRotation.y; phone.glassU.uG.value = 1 - 0.7 * s.close;
     if (shockT < 2) { shockT += dt; const sh = post.st.shock; sh.z = shockT * 0.95; sh.w *= Math.exp(-dt * 3.2); if (shockT >= 2) sh.w = 0; }
     farT -= dt; if (farT < 0 && !still && age > 5) { farT = 8 + R() * 9; if (s.close < 0.3 || R() < 0.4) { const u = R(); doFlash(u, 0.25 + R() * 0.3); onEvent("far"); } }
     // brokers
     ring.visible = s.brokers > 0.01; let front = -1;
     if (ring.visible) { let bz = -9; const rr = Math.min(W * 0.46, 210 * k); cards.forEach((c, i) => { const a = (i / cards.length) * Math.PI * 2 - s.ring, e = spring(seg(s.brokers, i * 0.05, i * 0.05 + 0.6), 1), z = Math.cos(a); c.position.set(px + Math.sin(a) * rr * e, py - 6 * k + (1 - z) * 26 * k + (still ? 0 : Math.sin(t * 1.1 + i) * 2 * k), z * rr * 1.1 * e); c.rotation.set(-0.05, Math.sin(a) * 0.42, 0); c.scale.setScalar(k * lerp(0.2, 0.74 + 0.42 * Math.max(0, z) ** 3, e)); c.material.opacity = clamp(e * 1.5, 0, 1) * (0.45 + 0.55 * smooth(z)); c.material.emissiveIntensity = 0.10 + 0.34 * smooth(z); c.renderOrder = z > 0 ? 26 : 2; if (z > bz) { bz = z; front = i; } }); }
-    const sdt = dt * ts; ice.step(dt, FY, k, ts); bolts.step(dt); gold.step(sdt, FY, k); water.U.uT.value = t;
-    post.st.ex = (still ? 1 : 0.35 + 0.65 * ease(clamp(age / 0.4, 0, 1))) * (1 + flash * 0.18); post.st.glow = 1 + flash * 0.5;
+    const sdt = dt * ts; ice.step(dt, FY, k, ts); bolts.step(dt); gold.step(sdt, FY, k); water.step(t);
+    post.st.ex = 1 + flash * 0.18; post.st.glow = 1 + flash * 0.5;
     scene.updateMatrixWorld(); water.reflect(hide); post.render(t); return { front };
   }
   const smooth = (z) => clamp(z * 0.5 + 0.5, 0, 1) ** 2;
@@ -145,5 +146,5 @@ export async function createScene({ canvas, level, img, logos, brokers, still, o
   }
   const steps = [() => setDpr(Math.min(dpr, 1.5)), () => { water.st.q = 0.3; water.st.every = 3; water.resize(W * dpr, H * dpr); post.setSamples(2); }, () => setDpr(Math.min(dpr, 1.2)), () => { water.st.mirror = false; }, () => { post.st.bloomOn = false; setDpr(1); }];
   function time(n = 3) { const gl = renderer.getContext(), px = new Uint8Array(4), one = () => { water.st.n = 0; water.reflect(hide); post.render(0); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px); }; one(); one(); const a = performance.now(); for (let i = 0; i < n; i++) one(); return (performance.now() - a) / n; }
-  return { renderer, resize, frame, warm: warm_, tap, trail, wake, lowPoint, hitTarget, strike, steps, setDpr, time, get dpr() { return dpr; }, get k() { return k; }, liftFinger() { last.set(0, 0, 0); travel = 0; }, wet, water, kick, dispose() { renderer.dispose(); renderer.forceContextLoss && renderer.forceContextLoss(); } };
+  return { renderer, scene, post, space, resize, frame, warm: warm_, tap, trail, wake, lowPoint, hitTarget, strike, steps, setDpr, time, get dpr() { return dpr; }, get k() { return k; }, liftFinger() { last.set(0, 0, 0); travel = 0; }, wet, water, kick, dispose() { renderer.dispose(); renderer.forceContextLoss && renderer.forceContextLoss(); } };
 }

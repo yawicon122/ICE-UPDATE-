@@ -50,7 +50,7 @@ nav .join { padding: 11px 17px; border-radius: 99px; background: rgba(255, 255, 
 .on3d .gl { opacity: 1; }
 /* a soft dark edge so the words stay readable over any picture */
 .shade { position: absolute; inset: 0; top: 0; left: 0; right: 0; bottom: 0; pointer-events: none; background: linear-gradient(180deg, rgba(3, 5, 11, 0.62) 0, rgba(3, 5, 11, 0.34) 13%, rgba(3, 5, 11, 0) 27%, rgba(3, 5, 11, 0) 80%, rgba(3, 5, 11, 0.5) 100%); }
-.cap { position: absolute; left: 0; right: 0; top: calc(58px + env(safe-area-inset-top)); padding: 0 20px; text-align: center; pointer-events: none; opacity: 0; visibility: hidden; transform: translateY(-6px); transition: opacity 0.22s, transform 0.22s, visibility 0s 0.22s; }
+.cap { position: absolute; left: 0; right: 0; top: calc(55px + env(safe-area-inset-top)); padding: 0 20px; text-align: center; pointer-events: none; opacity: 0; visibility: hidden; transform: translateY(-6px); transition: opacity 0.22s, transform 0.22s, visibility 0s 0.22s; }
 .cap.on { opacity: 1; visibility: visible; transform: none; transition: opacity 0.35s, transform 0.5s var(--out), visibility 0s; }
 .cap h2 { font-size: min(9.2vw, 5.6vh, 60px); }
 .cap p { max-width: 27em; margin: 7px auto 0; color: #c3ccdb; font-size: 15px; line-height: 1.38; text-wrap: balance; }
@@ -74,11 +74,11 @@ nav .join { padding: 11px 17px; border-radius: 99px; background: rgba(255, 255, 
 #bk.on { opacity: 1; visibility: visible; transition: opacity 0.35s, visibility 0s; }
 #bk b { display: block; font: 700 21px/1.15 Sora, Inter, sans-serif; letter-spacing: -0.02em; }
 #bk span { color: var(--gold); font-size: 14px; font-weight: 600; }
-.end { position: absolute; left: 0; right: 0; bottom: calc(26px + env(safe-area-inset-bottom)); padding: 0 18px; text-align: center; opacity: 0; visibility: hidden; transform: translateY(18px); transition: opacity 0.25s, transform 0.4s, visibility 0s 0.25s; }
+.end { position: absolute; z-index: 2; left: 0; right: 0; bottom: calc(26px + env(safe-area-inset-bottom)); padding: 0 18px; text-align: center; opacity: 0; visibility: hidden; transform: translateY(18px); transition: opacity 0.25s, transform 0.4s, visibility 0s 0.25s; }
 .end:before { content: ""; position: absolute; z-index: -1; left: 0; right: 0; top: -70px; bottom: calc(-26px - env(safe-area-inset-bottom)); background: linear-gradient(180deg, rgba(3, 5, 11, 0), rgba(3, 5, 11, 0.78) 84px, rgba(3, 5, 11, 0.9)); }
 .end.on { opacity: 1; visibility: visible; transform: none; transition: opacity 0.45s 0.05s, transform 0.7s var(--out) 0.05s, visibility 0s; }
 .end h2 { font-size: min(10vw, 5.8vh, 68px); }
-.end p { max-width: 25em; margin: 10px auto 18px; color: #c3ccdb; font-size: 15px; line-height: 1.4; }
+.end p { max-width: 25em; margin: 10px auto 18px; text-wrap: balance; color: #c3ccdb; font-size: 15px; line-height: 1.4; }
 .end .btn { flex: 1 1 0; max-width: 220px; padding: 0 12px; }
 .follow { margin-top: 18px; }
 .follow > span { display: block; margin-bottom: 9px; color: var(--dim); font-size: 13px; }

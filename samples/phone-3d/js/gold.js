@@ -1,5 +1,5 @@
 /* Gold: Ice's own coin (his bear on the front, a real grown snowflake on the back) that jumps out when a target is hit, and warm sparks. */
-import { InstancedMesh, Object3D, CylinderGeometry, MeshStandardMaterial, Points, BufferGeometry, Float32BufferAttribute, ShaderMaterial, Vector2, Vector3, AdditiveBlending, DynamicDrawUsage, RepeatWrapping } from "./three.min.js";
+import { InstancedMesh, Object3D, CylinderGeometry, MeshStandardMaterial, Points, BufferGeometry, Float32BufferAttribute, ShaderMaterial, Vector2, Vector3, AdditiveBlending, DynamicDrawUsage } from "./three.min.js";
 const R = Math.random;
 export function createGold({ scene, tex, water, level }) {
   const N = level > 2 ? 46 : level > 1 ? 30 : 16, base = { color: 0xffc25a, metalness: 1, roughness: 0.24, envMapIntensity: 1.35 };

@@ -1,5 +1,5 @@
 /* What is behind the phone: the real Earth at night (NASA pictures), the sun coming up over its edge, stars, a little northern light,
-   and storm clouds that only show when lightning lights them from the inside. It is painted into a picture a few times a second (it moves very slowly), so it costs almost nothing. */
+   and storm clouds that only show when lightning lights them from the inside. It moves very slowly, so only one strip of it is painted anew in each frame: that costs almost nothing and never makes the page stutter. */
 import { WebGLRenderTarget, Scene, Mesh, PlaneGeometry, OrthographicCamera, ShaderMaterial, Vector2, Vector4, HalfFloatType, LinearMipmapLinearFilter, LinearFilter, AdditiveBlending } from "./three.min.js";
 
 /* the part of the world map that is in the pictures: 85 W to 145 E, 60 S to 85 N */
@@ -55,23 +55,25 @@ export function createSpace({ renderer, tex, level }) {
   const q = new Mesh(new PlaneGeometry(2, 2), new ShaderMaterial({ uniforms: U, depthTest: false, depthWrite: false, toneMapped: false, vertexShader: "void main(){gl_Position=vec4(position.xy,0.,1.);}", fragmentShader: EARTH }));
   q.frustumCulled = false; sc.add(q);
   /* the picture, as the backdrop of the main scene */
-  const back = new Mesh(new PlaneGeometry(2, 2), new ShaderMaterial({ depthTest: false, depthWrite: false, uniforms: { t: { value: rt.texture } }, vertexShader: "varying vec2 vUv;void main(){vUv=uv;gl_Position=vec4(position.xy,1.,1.);}", fragmentShader: "varying vec2 vUv;uniform sampler2D t;void main(){gl_FragColor=vec4(texture2D(t,vUv).rgb,1.);\n#include <tonemapping_fragment>\n#include <colorspace_fragment>\n}" }));
-  back.frustumCulled = false; back.renderOrder = -100;
+  const back = new Mesh(new PlaneGeometry(2, 2), new ShaderMaterial({ depthWrite: false, uniforms: { t: { value: rt.texture } }, vertexShader: "varying vec2 vUv;void main(){vUv=uv;gl_Position=vec4(position.xy,1.,1.);}", fragmentShader: "varying vec2 vUv;uniform sampler2D t;void main(){gl_FragColor=vec4(texture2D(t,vUv).rgb,1.);\n#include <tonemapping_fragment>\n#include <colorspace_fragment>\n}" }));
+  back.frustumCulled = false; back.renderOrder = 2;                                       // after the phone and the water: it only fills what is still empty
   const F = { value: new Vector4(0.5, 0.95, 0, 0) }, sU = { tL: { value: tex.storm }, tA: { value: tex.stormA }, uT: { value: 0 }, uF: F, uAsp: { value: 1 }, uY: { value: 0.56 } };
   const storm = new Mesh(new PlaneGeometry(2, 2), new ShaderMaterial({ transparent: true, blending: AdditiveBlending, depthTest: false, depthWrite: false, uniforms: sU, vertexShader: "varying vec2 vUv;void main(){vUv=uv;gl_Position=vec4(position.xy,1.,1.);}", fragmentShader: STORM }));
   storm.frustumCulled = false; storm.renderOrder = -99; storm.visible = false;
-  const every = level > 2 ? 3 : level > 1 ? 4 : 6; let n = 0;
+  const N = level > 2 ? 4 : level > 1 ? 6 : 10; let n = -1, H = 8;
   return {
     back, storm, tex: rt.texture, flash: F.value, earth: U.uE.value,
     resize(w, h) {
-      rt.setSize(Math.max(2, Math.round(w)), Math.max(2, Math.round(h))); U.uV.value.set(rt.width, rt.height); sU.uAsp.value = w / h; n = 0;
+      const f = level > 1 ? 1 : 0.85; rt.setSize(Math.max(2, Math.round(w * f)), Math.max(2, Math.round(h * f))); H = rt.height; U.uV.value.set(rt.width, H); sU.uAsp.value = w / h; n = -1;
       const R = Math.min(0.62, Math.max(0.37, (w / h) * 0.55)); U.uE.value.x = R; U.uE.value.y = 0.75 - R;
     },
+    fresh() { n = -1; },                                          // paint all of it at the next frame
     /* sun 0..1: how far it has come out. spin: which side of the world we look at */
     update(t, sun, spin) {
       U.uT.value = t; U.uSun.value = sun; U.uSpin.value = spin; sU.uT.value = t; storm.visible = F.value.z > 0.004;
-      if (n++ % every) return;
-      const o = renderer.getRenderTarget(), ac = renderer.autoClear; renderer.autoClear = true; renderer.setRenderTarget(rt); renderer.render(sc, cam); renderer.setRenderTarget(o); renderer.autoClear = ac;
+      const all = n < 0, i = all ? 0 : n % N, y0 = Math.floor((H * i) / N), y1 = Math.floor((H * (i + 1)) / N); n = all ? 0 : n + 1;
+      rt.scissorTest = !all; rt.scissor.set(0, all ? 0 : y0, rt.width, all ? H : y1 - y0); rt.texture.generateMipmaps = all || i === N - 1;
+      const o = renderer.getRenderTarget(), ac = renderer.autoClear; renderer.autoClear = false; renderer.setRenderTarget(rt); renderer.render(sc, cam); renderer.setRenderTarget(o); renderer.autoClear = ac;
     },
     /* where the sun is on the screen, 0..1 */
     sunAt(w, h, sun) { const e = U.uE.value, a = e.z + (1 - sun) * 0.1; return [0.5 + (e.x * Math.sin(a)) / (w / h), e.y + e.x * Math.cos(a)]; }

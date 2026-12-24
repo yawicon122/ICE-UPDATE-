@@ -4,7 +4,7 @@
 import {
   WebGLRenderer, WebGLRenderTarget, Scene, PerspectiveCamera, OrthographicCamera, Group, Mesh, Points, LineSegments, InstancedMesh, Object3D,
   PlaneGeometry, BoxGeometry, CylinderGeometry, CircleGeometry, SphereGeometry, TorusGeometry, ConeGeometry, RingGeometry,
-  ShapeGeometry, ExtrudeGeometry, EdgesGeometry, BufferGeometry, Float32BufferAttribute, Shape,
+  ShapeGeometry, ExtrudeGeometry, LatheGeometry, EdgesGeometry, BufferGeometry, Float32BufferAttribute, Shape,
   MeshBasicMaterial, MeshStandardMaterial, MeshPhysicalMaterial, ShaderMaterial, LineBasicMaterial,
   CanvasTexture, Texture, Color, Vector2, Vector3, Vector4, Matrix4, Raycaster, PMREMGenerator,
   AmbientLight, DirectionalLight, PointLight,
@@ -27,7 +27,8 @@ import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.j
   const glCanvas = $("gl");
   let renderer = null;
   try { renderer = new WebGLRenderer({ canvas: glCanvas, antialias: false, powerPreference: "high-performance", stencil: false }); } catch (e) { renderer = null; }
-  if (!renderer || !renderer.capabilities.isWebGL2) { location.replace(window.ICE_FALLBACK || "lite.html"); return; }
+  const COIN = window.ICE_MODE === "coin";
+  if (!renderer || !renderer.capabilities.isWebGL2) { if (window.ICE_FALLBACK) location.replace(window.ICE_FALLBACK); else document.documentElement.classList.add("nogl"); return; }
 
   const LEN = P.smooth(); P.band();
   const LOGOS = window.ICE_LOGOS ?? "logos/", BEAR = window.ICE_BEAR ?? "";
@@ -129,6 +130,7 @@ import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.j
   scene.add(new AmbientLight(0x9098b8, .18));
   const key = new DirectionalLight(0xffffff, 1.1); key.position.set(-300, 600, 800); scene.add(key);
   const rimA = new PointLight(0xb8a8ff, .75, 0, 0), rimB = new PointLight(0xa8ecff, .75, 0, 0); scene.add(rimA, rimB);
+  if (COIN) { const warm = new PointLight(0xffd59a, .55, 0, 0), warm2 = new PointLight(0xffc070, .3, 0, 0); warm.position.set(-300, 460, 760); warm2.position.set(340, -120, 520); scene.add(warm, warm2); }
 
   /* ---------- drawing helpers for the screen, cards and glows ---------- */
   const ANI = Math.min(8, renderer.capabilities.getMaxAnisotropy());
@@ -192,11 +194,23 @@ import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.j
   }
   const [scP, gP] = mkC(512, 133), TXP = ctex(scP, true, false);
   let priceTxt = "\u2014", chgTxt = "", chgCol = "#3ee6a4", priceDirty = true, priceTick = 0;
+  const [scCo, gCo] = mkC(512, 512), TXCOIN = ctex(scCo, true, true);
+  function drawCoinFace() {
+    const g = gCo; g.clearRect(0, 0, 512, 512); g.textAlign = "center"; g.textBaseline = "middle";
+    g.shadowColor = "rgba(255,190,100,.7)"; g.shadowBlur = 16;
+    g.font = "700 25px Inter, system-ui, sans-serif"; g.fillStyle = "rgba(255,236,200,.9)"; g.fillText("GOLD \u00B7 XAUUSD", 256, 168);
+    g.font = "800 88px Inter, system-ui, sans-serif"; g.fillStyle = "#fff8ea"; g.fillText(priceTxt, 256, 246);
+    g.font = "700 30px Inter, system-ui, sans-serif"; g.fillStyle = chgCol; g.fillText(chgTxt, 256, 312);
+    const bars = days[di].b.slice(0, Math.max(2, bi)), lo = Math.min(...bars.map(b => b[2])), hi = Math.max(...bars.map(b => b[1])), n = bars.length;
+    g.shadowBlur = 12; g.shadowColor = chgCol; g.strokeStyle = chgCol; g.lineWidth = 4; g.lineJoin = "round"; g.beginPath();
+    bars.forEach((b, i) => { const x = 166 + i / Math.max(1, days[di].b.length - 1) * 180, y = 392 - (b[3] - lo) / Math.max(.01, hi - lo) * 46; i ? g.lineTo(x, y) : g.moveTo(x, y); }); g.stroke();
+    g.shadowBlur = 0; TXCOIN.needsUpdate = true;
+  }
   function drawPrice() {
     const g = gP, u = SU; g.clearRect(0, 0, 512, 133); g.textBaseline = "top";
     g.font = F(800, 22 * u); g.fillStyle = "#ffffff"; g.fillText(priceTxt, 16 * u, 2 * u);
     g.font = F(600, 10 * u); g.fillStyle = chgCol; g.fillText(chgTxt, 16 * u, 29 * u);
-    TXP.needsUpdate = true; priceDirty = false;
+    TXP.needsUpdate = true; priceDirty = false; if (COIN) drawCoinFace();
   }
   const [scM, gM] = mkC(512, 680), TXM = ctex(scM);
   const logoImgs = [], logoTex = BROKERS.map(([n, s], i) => {
@@ -439,6 +453,29 @@ import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.j
     }
     g.putImageData(out, 0, 0); return ctex(c, false);
   }
+  function ringText(g, c, r, txt, px) {
+    g.save(); g.translate(c, c); g.fillStyle = "#dcdcdc"; g.font = `800 ${px}px Arial, sans-serif`; g.textAlign = "center"; g.textBaseline = "middle";
+    for (let i = 0; i < txt.length; i++) { g.save(); g.rotate(i / txt.length * Math.PI * 2); g.translate(0, -r); g.fillText(txt[i], 0, 0); g.restore(); }
+    g.restore();
+  }
+  function beads(g, c, r, n, rad) { for (let i = 0; i < n; i++) { const a = i / n * Math.PI * 2; g.fillStyle = "#b4b4b4"; g.beginPath(); g.arc(c + Math.cos(a) * r, c + Math.sin(a) * r, rad, 0, 7); g.fill(); } }
+  let bigN = null;
+  const bigCoinMaps = () => bigN || (bigN = {
+    front: normalTex(640, 640, (g, w) => {
+      const c = w / 2; g.fillStyle = "#000"; g.fillRect(0, 0, w, w);
+      g.save(); g.translate(c, c); for (let i = 0; i < 200; i++) { g.rotate(Math.PI / 100); g.fillStyle = i % 2 ? "#161616" : "#030303"; g.fillRect(0, -1.3, c * .7, 2.6); } g.restore();
+      g.filter = "blur(1px)"; g.strokeStyle = "#a0a0a0"; g.lineWidth = 5; g.beginPath(); g.arc(c, c, c * .71, 0, 7); g.stroke();
+      beads(g, c, c * .955, 90, 4); ringText(g, c, c * .835, "ICE UPDATE \u2022 FREE TRADING LESSONS \u2022 REAL GOLD \u2022 ", 33);
+    }, 6),
+    back: normalTex(640, 640, (g, w) => {
+      const c = w / 2; g.fillStyle = "#000"; g.fillRect(0, 0, w, w);
+      g.save(); g.translate(c, c); for (let i = 0; i < 48; i++) { g.rotate(Math.PI / 24); g.fillStyle = "#121212"; g.beginPath(); g.moveTo(0, 0); g.lineTo(c * .7, -6); g.lineTo(c * .7, 6); g.fill(); } g.restore();
+      g.filter = "blur(1.2px)"; g.fillStyle = "#e6e6e6"; g.textAlign = "center"; g.textBaseline = "middle"; g.font = "700 270px Georgia, serif"; g.fillText("\u2744", c, c * .96);
+      g.strokeStyle = "#a0a0a0"; g.lineWidth = 5; g.beginPath(); g.arc(c, c, c * .71, 0, 7); g.stroke();
+      beads(g, c, c * .955, 90, 4); ringText(g, c, c * .835, "LEARN \u2022 PRACTISE \u2022 GROW \u2022 ICE UPDATE \u2022 ", 33);
+    }, 6),
+    edge: normalTex(1024, 8, (g, w, h) => { for (let x = 0; x < w; x++) { const v = 128 + 127 * Math.sin(x / w * Math.PI * 2 * 150); g.fillStyle = `rgb(${v},${v},${v})`; g.fillRect(x, 0, 1, h); } }, 3)
+  });
   let coinN = null;
   const coinMaps = () => coinN || (coinN = {
     face: normalTex(256, 256, (g, w) => {
@@ -464,7 +501,7 @@ import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.j
     for (let i = 0; i < p.count; i++) uv.setXY(i, p.getX(i) / w + .5, p.getY(i) / h + .5);
     uv.needsUpdate = true; return g;
   }
-  let phoneRoot, shell, mirror, body, layers = [], scr = {}, barFill, holo = [], holoHi = null, hGlow, hScan, hDots, cards = [], notes = [], props = [], orbit = [], trail = null, trailA = null, shocks = [], socials = [], socialsOut = false, flashM = null, rays = null, beamL = null, hRings = [], ring, ringGlow, halo, pulseM, contact, floorGlow, beam, dust, bokeh, coins;
+  let phoneRoot, shell, mirror, body, layers = [], scr = {}, barFill, holo = [], holoHi = null, hGlow, hScan, hDots, cards = [], notes = [], props = [], orbit = [], trail = null, trailA = null, shocks = [], coinG = null, coinMir = null, coinR = 140, coinT = 24, socials = [], socialsOut = false, flashM = null, rays = null, beamL = null, hRings = [], ring, ringGlow, halo, pulseM, contact, floorGlow, beam, dust, bokeh, coins;
   const TL = 20, COINS = 60, coinS = Array.from({ length: COINS }, () => ({ p: new Vector3(), v: new Vector3(), r: new Vector3(), w: new Vector3(), age: 9, life: 0, fy: 0 }));
   function buildAll() {
     built.forEach(o => o.parent && o.parent.remove(o)); built = []; junk.forEach(x => x.dispose && x.dispose()); junk = [];
@@ -643,6 +680,28 @@ import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.j
     // gold coins for the finale
     const cm = coinMaps(), coinEdge = M(MAT.coin.clone()), coinFace = M(MAT.coin.clone()); coinEdge.normalMap = cm.edge; coinFace.normalMap = cm.face; coinFace.roughness = .2;
     coins = add(root, new InstancedMesh(G(new CylinderGeometry(1, 1, .16, 48)), [coinEdge, coinFace, coinFace], COINS)); coins.instanceMatrix.setUsage(DynamicDrawUsage); coins.visible = false; coins.frustumCulled = false;
+    if (COIN) {
+      shell.traverse(o => o.layers.set(1)); if (mirror) mirror.traverse(o => o.layers.set(1));
+      const CR = Math.min(W * .32, 136 * k), CT = CR * .17; coinR = CR; coinT = CT;
+      coinG = add(phoneRoot, new Group());
+      const cm2 = bigCoinMaps(), gold = M(new MeshPhysicalMaterial({ color: 0xe3ad45, metalness: 1, roughness: .26, envMapIntensity: .95, clearcoat: .15, clearcoatRoughness: .35 }));
+      const rimM = M(gold.clone()); rimM.side = DoubleSide; rimM.roughness = .2;
+      const fF = M(gold.clone()); fF.normalMap = cm2.front; fF.roughness = .32;
+      const fB = M(gold.clone()); fB.normalMap = cm2.back; fB.roughness = .32;
+      const eM = M(gold.clone()); eM.normalMap = cm2.edge; eM.roughness = .22;
+      const edge = new Mesh(G(new CylinderGeometry(CR, CR, CT * .7, 180, 1, true)), eM); edge.rotation.x = Math.PI / 2; coinG.add(edge);
+      const rimGeo = G(new LatheGeometry([[CR * .85, 0], [CR * .872, CT * .12], [CR * .93, CT * .165], [CR * .985, CT * .13], [CR, CT * .05], [CR, 0]].map(([x, y]) => new Vector2(x, y)), 180));
+      const rimF = new Mesh(rimGeo, rimM); rimF.rotation.x = Math.PI / 2; rimF.position.z = CT * .35; coinG.add(rimF);
+      const rimB = new Mesh(rimGeo, rimM); rimB.rotation.x = -Math.PI / 2; rimB.position.z = -CT * .35; coinG.add(rimB);
+      const fGeo = G(new CircleGeometry(CR * .86, 160));
+      const front = new Mesh(fGeo, fF); front.position.z = CT * .35; coinG.add(front);
+      const back = new Mesh(fGeo, fB); back.position.z = -CT * .35; back.rotation.y = Math.PI; coinG.add(back);
+      const priceM = new Mesh(G(new PlaneGeometry(CR * 1.3, CR * 1.3)), M(new MeshBasicMaterial({ map: TXCOIN, transparent: true, depthWrite: false, toneMapped: false })));
+      priceM.position.z = CT * .35 + .7 * k; priceM.renderOrder = 6; coinG.add(priceM);
+      const hit = new Mesh(G(new CylinderGeometry(CR, CR, CT, 32)), M(new MeshBasicMaterial({ visible: false }))); hit.rotation.x = Math.PI / 2; coinG.add(hit); body = hit;
+      coinMir = add(scene, coinG.clone(true)); coinMir.matrixAutoUpdate = false; coinMir.visible = !lite;
+      drawCoinFace();
+    }
     // follow Ice: five glossy tiles (Instagram, Facebook, YouTube, WhatsApp, Telegram) that circle the phone at the end
     const TS = 46 * k, tileGeo = G(new ExtrudeGeometry(rrShape(TS, TS, TS * .24), { depth: 6 * k, bevelEnabled: true, bevelThickness: 2 * k, bevelSize: 2 * k, bevelSegments: 4, curveSegments: 10 })), faceGeo = G(new PlaneGeometry(TS, TS));
     tileGeo.translate(0, 0, -3 * k);
@@ -708,7 +767,8 @@ import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.j
   }
   function edgeSparks(n, pal) {
     for (let i = 0; i < n; i++) {
-      if (Math.random() < .5) _w.set((Math.random() < .5 ? -1 : 1) * PW / 2, (Math.random() - .5) * PH, (Math.random() - .5) * D);
+      if (COIN) { const a = Math.random() * Math.PI * 2; _w.set(Math.cos(a) * coinR, Math.sin(a) * coinR, (Math.random() - .5) * coinT); }
+      else if (Math.random() < .5) _w.set((Math.random() < .5 ? -1 : 1) * PW / 2, (Math.random() - .5) * PH, (Math.random() - .5) * D);
       else _w.set((Math.random() - .5) * PW, (Math.random() < .5 ? -1 : 1) * PH / 2, (Math.random() - .5) * D);
       phoneRoot.localToWorld(_w); _n.copy(_w).sub(_c.set(0, root.position.y - pyNow, 0)).normalize();
       const v = 90 + Math.random() * 140;
@@ -1113,10 +1173,10 @@ import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.j
       const e = p < .48 ? backS(seg(p, .35 + (L.i + 1) * .014, .41 + (L.i + 1) * .014)) : 1 - ease(seg(p, .53, .57));
       if (L.i === 2) open = e;
       L.grp.position.z = zS + (.8 + L.i * .25) * k + Math.max(0, e) * (L.i + 1) * 62 * k;
-      L.mesh.material.opacity = layerOp;
+      L.mesh.material.opacity = layerOp * (COIN ? clamp(e * 4, 0, 1) : 1);
       if (L.shadow) { L.shadow.material.opacity = clamp(e, 0, 1) * .5 * layerOp; L.shadow.scale.setScalar(1 + Math.max(0, e) * .3); }
     });
-    MAT.bar.opacity = layerOp;
+    MAT.bar.opacity = layerOp * (COIN ? clamp(open * 4, 0, 1) : 1);
     const pz = seg(p, .57, .61); pulseM.material.opacity = pz > 0 && pz < 1 ? (1 - pz) * .5 : 0; pulseM.scale.setScalar((1 + pz * .35) * sc); pulseM.position.y = -py;
 
     // screen pages
@@ -1167,6 +1227,7 @@ import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.j
     camera.lookAt(0, -hw * 20 + bro * 8, 0);
     camera.updateMatrixWorld(); scene.updateMatrixWorld();
     if (mirror && mirror.visible) { mirror.matrix.multiplyMatrices(RM, shell.matrixWorld); mirror.updateMatrixWorld(true); }
+    if (coinG) { if (bloom.strength > .4) bloom.strength = .36; coinG.scale.setScalar(1 - .3 * bro - .2 * end + (still ? 0 : Math.sin(t * 1.7) * .006)); coinG.updateMatrixWorld(true); coinMir.visible = !lite; if (!lite) { coinMir.matrix.multiplyMatrices(RM, coinG.matrixWorld); coinMir.updateMatrixWorld(true); } }
 
     // ---- blasts and sparks ----
     spMat.uniforms.uRes.value.set(W * dprCur, H * dprCur);

@@ -37,3 +37,10 @@ Ice found the calm edition boring, so the blasts are back, without moving the ca
 - Every new part: a ring of light, a spray of sparks, a wave across the floor, a light sweep on the glass, the rays flare.
 - Embers always rise from the floor; notifications, hologram candles and broker cards pop with sparks; fireworks and coins at the end; taps make sparks.
 - Slow phones get 40% of the sparks; reduced motion gets none.
+
+## Follow Ice (24 Dec 2026)
+
+- At the end, five glossy 3D tiles (Instagram, Facebook, YouTube, WhatsApp, Telegram) fly out of the phone one by one, land with sparks in their own colour, then circle it slowly. Tap a tile to open that channel.
+- A "Follow Ice" row of the same five sits under the Join buttons (plain links, always tappable).
+- Links come from the site's `config.js` (socials) and icons from the site's `social-icons.js`, so they match iceupdate.com.
+- More realistic: sparks reflect in the glossy floor, the gold coins have a stamped face and a ridged edge, the tiles have a clear-coat shine.

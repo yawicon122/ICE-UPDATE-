@@ -57,6 +57,8 @@ import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.j
 
   /* ---------- real gold data ---------- */
   const days = P.goldDays();
+  // Ice's channels: links from his site's config.js, icons from his site's social-icons.js
+  const SOC = [{"k": "instagram", "name": "Instagram", "bg": "linear-gradient(45deg,#feda75 0%,#fa7e1e 25%,#d62976 50%,#962fbf 75%,#4f5bd5 100%)", "fg": "#ffffff", "color": "#e1306c", "full": false, "svg": "<rect x=\"3.4\" y=\"3.4\" width=\"17.2\" height=\"17.2\" rx=\"5.2\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\"/><circle cx=\"12\" cy=\"12\" r=\"4\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\"/><circle cx=\"17.2\" cy=\"6.8\" r=\"1.2\" fill=\"currentColor\"/>", "url": "https://www.instagram.com/nanayawasmahannan/"}, {"k": "facebook", "name": "Facebook", "bg": "#ffffff", "fg": "#1877f2", "color": "#1877f2", "full": true, "svg": "<path fill=\"currentColor\" d=\"M9.101 23.691v-7.98H6.627v-3.667h2.474v-1.58c0-4.085 1.848-5.978 5.858-5.978.401 0 .955.042 1.468.103a8.68 8.68 0 0 1 1.141.195v3.325a8.623 8.623 0 0 0-.653-.036 26.805 26.805 0 0 0-.733-.009c-.707 0-1.259.096-1.675.309a1.686 1.686 0 0 0-.679.622c-.258.42-.374.995-.374 1.752v1.297h3.919l-.386 2.103-.287 1.564h-3.246v8.245C19.396 23.238 24 18.179 24 12.044c0-6.627-5.373-12-12-12s-12 5.373-12 12c0 5.628 3.874 10.35 9.101 11.647Z\"/>", "url": "https://www.facebook.com/profile.php?id=61595902044097"}, {"k": "youtube", "name": "YouTube", "bg": "#ff0000", "fg": "#ffffff", "color": "#ff3b3b", "full": false, "svg": "<rect x=\"2.6\" y=\"5.6\" width=\"18.8\" height=\"12.8\" rx=\"4\" fill=\"currentColor\"/><path fill=\"#ff0000\" d=\"M10 9.2v5.6l5-2.8z\"/>", "url": "https://www.youtube.com/@nanayawasmahannan"}, {"k": "whatsapp", "name": "WhatsApp", "bg": "#25d366", "fg": "#ffffff", "color": "#25d366", "full": false, "svg": "<path fill=\"currentColor\" d=\"M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413Z\"/>", "url": "https://whatsapp.com/channel/0029VbE7s6hDuMRfollXDG0P"}, {"k": "telegram", "name": "Telegram", "bg": "#ffffff", "fg": "#26a5e4", "color": "#26a5e4", "full": true, "svg": "<path fill=\"currentColor\" d=\"M11.944 0A12 12 0 0 0 0 12a12 12 0 0 0 12 12 12 12 0 0 0 12-12A12 12 0 0 0 12 0a12 12 0 0 0-.056 0zm4.962 7.224c.1-.002.321.023.465.14a.506.506 0 0 1 .171.325c.016.093.036.306.02.472-.18 1.898-.962 6.502-1.36 8.627-.168.9-.499 1.201-.82 1.23-.696.065-1.225-.46-1.9-.902-1.056-.693-1.653-1.124-2.678-1.8-1.185-.78-.417-1.21.258-1.91.177-.184 3.247-2.977 3.307-3.23.007-.032.014-.15-.056-.212s-.174-.041-.249-.024c-.106.024-1.793 1.14-5.061 3.345-.48.33-.913.49-1.302.48-.428-.008-1.252-.241-1.865-.44-.752-.245-1.349-.374-1.297-.789.027-.216.325-.437.893-.663 3.498-1.524 5.83-2.529 6.998-3.014 3.332-1.386 4.025-1.627 4.476-1.635z\"/>", "url": "https://t.me/iceupdate100"}];
   const rangeOf = d => { const s = d.b.slice(-16); return Math.max(...s.map(x => x[1])) - Math.min(...s.map(x => x[2])); };
   const HDAY = days.length ? days.slice().sort((a, b) => rangeOf(b) - rangeOf(a))[0] : null;
   let di = 0, bi = 6, grow = 1, shown = null, gt0 = 0;
@@ -360,19 +362,21 @@ import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.j
   // Float32BufferAttribute copies its array, so the sparks must write into the attributes' own arrays
   sp.vel = spA.v.array; sp.pos = spA.p.array; sp.col = spA.c.array; sp.size = spA.s.array; sp.alpha = spA.a.array;
   spGeo.setAttribute("position", spA.p); spGeo.setAttribute("color", spA.c); spGeo.setAttribute("size", spA.s); spGeo.setAttribute("alpha", spA.a); spGeo.setAttribute("vel", spA.v);
-  const SPV = `attribute vec3 color;attribute float size;attribute float alpha;attribute vec3 vel;uniform float uD;uniform vec2 uRes;uniform float uSt;
+  const SPV = `attribute vec3 color;attribute float size;attribute float alpha;attribute vec3 vel;uniform float uD;uniform vec2 uRes;uniform float uSt;uniform float uRef;uniform float uFY;
     varying vec3 vC;varying float vA;varying vec2 vDir;varying float vR;varying float vL;
-    void main(){vC=color;vA=alpha;vec4 mv=modelViewMatrix*vec4(position,1.);vec4 p1=projectionMatrix*mv;vec4 p2=projectionMatrix*(modelViewMatrix*vec4(position-vel*uSt,1.));
+    void main(){vC=color;vA=alpha;if(uRef>.5){float hh=position.y-uFY;vA*=hh>0.?exp(-hh/240.)*.4:0.;}if(vA<.015){gl_PointSize=0.;gl_Position=vec4(2.,2.,2.,1.);return;}vec4 mv=modelViewMatrix*vec4(position,1.);vec4 p1=projectionMatrix*mv;vec4 p2=projectionMatrix*(modelViewMatrix*vec4(position-vel*uSt,1.));
       vec2 s1=p1.xy/p1.w,s2=p2.xy/p2.w;vec2 d=(s1-s2)*.5*uRes;float L=length(d);float sz=max(size*1.75*uD*(1000./-mv.z),1.);
-      float Lm=clamp(L,0.,max(110.*uD-sz,0.));vDir=L>.01?d/L:vec2(1.,0.);float ps=sz+Lm;vR=sz/ps;vL=Lm/ps;
+      float Lm=clamp(L,0.,max(90.*uD-sz,0.));vDir=L>.01?d/L:vec2(1.,0.);float ps=sz+Lm;vR=sz/ps;vL=Lm/ps;
       vec2 mid=s1-vDir*Lm/uRes;gl_PointSize=ps;gl_Position=vec4(mid*p1.w,p1.z,p1.w);}`;
   const SPF = `varying vec3 vC;varying float vA;varying vec2 vDir;varying float vR;varying float vL;
     void main(){vec2 p=gl_PointCoord-.5;p.y=-p.y;float a=dot(p,vDir),c=dot(p,vec2(-vDir.y,vDir.x));float h=clamp(a,-vL*.5,vL*.5);
       float dist=length(vec2(a-h,c))/(vR*.5);float t=vL>.001?clamp((a+vL*.5)/vL,0.,1.):1.;float tail=mix(.12,1.,t*t);
       float g=smoothstep(1.,0.,dist);g*=g;vec3 col=vC*(g+smoothstep(.4,0.,dist)*1.1*t);float o=vA*tail;gl_FragColor=vec4(col*o,g*o);}`;
-  const spMat = new ShaderMaterial({ transparent: true, depthWrite: false, blending: AdditiveBlending, uniforms: { uD: { value: dprCur }, uRes: { value: new Vector2(800, 1600) }, uSt: { value: .055 } }, vertexShader: SPV, fragmentShader: SPF });
+  const spMat = new ShaderMaterial({ transparent: true, depthWrite: false, blending: AdditiveBlending, uniforms: { uD: { value: dprCur }, uRes: { value: new Vector2(800, 1600) }, uSt: { value: .055 }, uRef: { value: 0 }, uFY: { value: 0 } }, vertexShader: SPV, fragmentShader: SPF });
+  const spMatR = new ShaderMaterial({ transparent: true, depthWrite: false, blending: AdditiveBlending, uniforms: { uD: spMat.uniforms.uD, uRes: spMat.uniforms.uRes, uSt: spMat.uniforms.uSt, uRef: { value: 1 }, uFY: { value: 0 } }, vertexShader: SPV, fragmentShader: SPF });
   const sparks3 = new Points(spGeo, spMat); sparks3.frustumCulled = false; sparks3.renderOrder = 50; sparks3.visible = false; scene.add(sparks3);
-  const PAL = { gold: [1, .78, .35], cyan: [.37, .9, 1], violet: [.62, .52, 1], pink: [1, .42, .66], white: [1, 1, 1], green: [.2, .95, .6] };
+  const sparksR = new Points(spGeo, spMatR); sparksR.frustumCulled = false; sparksR.renderOrder = 49; sparksR.matrixAutoUpdate = false; sparksR.visible = false; scene.add(sparksR);
+  const PAL = { gold: [1, .78, .35], cyan: [.37, .9, 1], violet: [.62, .52, 1], pink: [1, .42, .66], white: [1, 1, 1], green: [.2, .95, .6], instagram: [1, .3, .55], facebook: [.2, .55, 1], youtube: [1, .25, .25], whatsapp: [.2, .9, .45], telegram: [.25, .7, 1] };
   function spawn(x, y, z, vx, vy, vz, life, size, c, drag = 2, grav = 0, hdr = 1.5, kind = 0) {
     const i = sp.head; sp.head = (sp.head + 1) % SPN; const j = i * 3;
     sp.pos[j] = x; sp.pos[j + 1] = y; sp.pos[j + 2] = z; sp.vel[j] = vx; sp.vel[j + 1] = vy; sp.vel[j + 2] = vz;
@@ -393,8 +397,9 @@ import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.j
     for (let i = 0; i < SPN; i++) {
       if (sp.max[i] <= 0) continue;
       live++; sp.life[i] += dt; const q = sp.life[i] / sp.max[i];
-      if (q >= 1) { sp.max[i] = 0; sp.alpha[i] = 0; sp.size[i] = 0; continue; }
-      const dm = Math.exp(-sp.drag[i] * dt), j = i * 3;
+      const j = i * 3;
+      if (q >= 1) { sp.max[i] = 0; sp.alpha[i] = 0; sp.size[i] = 0; sp.vel[j] = sp.vel[j + 1] = sp.vel[j + 2] = 0; continue; }
+      const dm = Math.exp(-sp.drag[i] * dt);
       sp.vel[j] *= dm; sp.vel[j + 1] = sp.vel[j + 1] * dm - sp.grav[i] * dt; sp.vel[j + 2] *= dm;
       sp.pos[j] += sp.vel[j] * dt; sp.pos[j + 1] += sp.vel[j + 1] * dt; sp.pos[j + 2] += sp.vel[j + 2] * dt;
       if (sp.kind[i] === 1) { sp.alpha[i] = Math.min(1, q * 5) * (.45 + .45 * q) * Math.min(1, (1 - q) * 7); sp.size[i] = sp.s0[i] * (1 + q * .5); }
@@ -403,6 +408,7 @@ import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.j
     if (live) { spA.v.needsUpdate = true; spA.p.needsUpdate = true; spA.s.needsUpdate = true; spA.a.needsUpdate = true; }
     if (sp.dirtyCol) { spA.c.needsUpdate = true; sp.dirtyCol = false; }
     sparks3.visible = live > 0;
+    sparksR.visible = live > 0 && !lite; if (sparksR.visible) { sparksR.matrix.copy(RM); sparksR.matrixWorldNeedsUpdate = true; spMatR.uniforms.uFY.value = FY; }
   }
 
   /* ---------- the studio floor: dark and glossy, a faint neon grid, waves of light that run across it, the phone reflected in it ---------- */
@@ -423,6 +429,27 @@ import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.j
   const root = new Group(); scene.add(root);
   let built = [], junk = [];
   const G = x => (junk.push(x), x), M = x => (junk.push(x), x);
+  function normalTex(w, h, draw, strength) {
+    const c = document.createElement("canvas"); c.width = w; c.height = h; const g = c.getContext("2d"); draw(g, w, h);
+    const src = g.getImageData(0, 0, w, h).data, out = g.createImageData(w, h), o = out.data;
+    const hv = (x, y) => src[(Math.min(h - 1, Math.max(0, y)) * w + ((x + w) % w)) * 4] / 255;
+    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+      const dx = (hv(x + 1, y) - hv(x - 1, y)) * strength, dy = (hv(x, y + 1) - hv(x, y - 1)) * strength, l = Math.hypot(dx, dy, 1), i = (y * w + x) * 4;
+      o[i] = (-dx / l * .5 + .5) * 255; o[i + 1] = (dy / l * .5 + .5) * 255; o[i + 2] = (1 / l * .5 + .5) * 255; o[i + 3] = 255;
+    }
+    g.putImageData(out, 0, 0); return ctex(c, false);
+  }
+  let coinN = null;
+  const coinMaps = () => coinN || (coinN = {
+    face: normalTex(256, 256, (g, w) => {
+      g.fillStyle = "#000"; g.fillRect(0, 0, w, w); g.filter = "blur(1.5px)";
+      g.fillStyle = "#fff"; g.beginPath(); g.arc(128, 128, 126, 0, 7); g.fill(); g.fillStyle = "#1a1a1a"; g.beginPath(); g.arc(128, 128, 110, 0, 7); g.fill();
+      g.strokeStyle = "#707070"; g.lineWidth = 3; g.beginPath(); g.arc(128, 128, 101, 0, 7); g.stroke();
+      for (let i = 0; i < 48; i++) { const a = i / 48 * Math.PI * 2; g.fillStyle = "#888"; g.beginPath(); g.arc(128 + Math.cos(a) * 93, 128 + Math.sin(a) * 93, 2.2, 0, 7); g.fill(); }
+      g.fillStyle = "#f0f0f0"; g.textAlign = "center"; g.textBaseline = "middle"; g.font = "700 88px Georgia, serif"; g.fillText("\u2744", 128, 112); g.font = "800 34px Arial, sans-serif"; g.fillText("ICE", 128, 178);
+    }, 5),
+    edge: normalTex(512, 8, (g, w, h) => { for (let x = 0; x < w; x++) { const v = 128 + 127 * Math.sin(x / w * Math.PI * 2 * 90); g.fillStyle = `rgb(${v},${v},${v})`; g.fillRect(x, 0, 1, h); } }, 3)
+  });
   const add = (parent, o) => { parent.add(o); built.push(o); return o; };
   function rrShape(w, h, r) {
     const s = new Shape(), x = -w / 2, y = -h / 2;
@@ -437,7 +464,7 @@ import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.j
     for (let i = 0; i < p.count; i++) uv.setXY(i, p.getX(i) / w + .5, p.getY(i) / h + .5);
     uv.needsUpdate = true; return g;
   }
-  let phoneRoot, shell, mirror, body, layers = [], scr = {}, barFill, holo = [], holoHi = null, hGlow, hScan, hDots, cards = [], notes = [], props = [], orbit = [], trail = null, trailA = null, shocks = [], flashM = null, rays = null, beamL = null, hRings = [], ring, ringGlow, halo, pulseM, contact, floorGlow, beam, dust, bokeh, coins;
+  let phoneRoot, shell, mirror, body, layers = [], scr = {}, barFill, holo = [], holoHi = null, hGlow, hScan, hDots, cards = [], notes = [], props = [], orbit = [], trail = null, trailA = null, shocks = [], socials = [], socialsOut = false, flashM = null, rays = null, beamL = null, hRings = [], ring, ringGlow, halo, pulseM, contact, floorGlow, beam, dust, bokeh, coins;
   const TL = 20, COINS = 60, coinS = Array.from({ length: COINS }, () => ({ p: new Vector3(), v: new Vector3(), r: new Vector3(), w: new Vector3(), age: 9, life: 0, fy: 0 }));
   function buildAll() {
     built.forEach(o => o.parent && o.parent.remove(o)); built = []; junk.forEach(x => x.dispose && x.dispose()); junk = [];
@@ -614,8 +641,35 @@ import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.j
     beamL = new LineSegments(bg3, M(new LineBasicMaterial({ color: cyan(1.6), transparent: true, opacity: 0, blending: AdditiveBlending, depthWrite: false }))); beamL.frustumCulled = false; beamL.renderOrder = 11; phoneRoot.add(beamL);
     hRings = [0, 1, 2].map(() => { const m = new Mesh(G(new RingGeometry(PW * .47, PW * .5, 72)), M(new MeshBasicMaterial({ color: cyan(1.3), transparent: true, opacity: 0, blending: AdditiveBlending, depthWrite: false }))); m.position.z = zS + 1.5 * k; m.renderOrder = 14; m.visible = false; phoneRoot.add(m); return m; });
     // gold coins for the finale
-    coins = add(root, new InstancedMesh(G(new CylinderGeometry(1, 1, .16, 32)), MAT.coin, COINS)); coins.instanceMatrix.setUsage(DynamicDrawUsage); coins.visible = false; coins.frustumCulled = false;
+    const cm = coinMaps(), coinEdge = M(MAT.coin.clone()), coinFace = M(MAT.coin.clone()); coinEdge.normalMap = cm.edge; coinFace.normalMap = cm.face; coinFace.roughness = .2;
+    coins = add(root, new InstancedMesh(G(new CylinderGeometry(1, 1, .16, 48)), [coinEdge, coinFace, coinFace], COINS)); coins.instanceMatrix.setUsage(DynamicDrawUsage); coins.visible = false; coins.frustumCulled = false;
+    // follow Ice: five glossy tiles (Instagram, Facebook, YouTube, WhatsApp, Telegram) that circle the phone at the end
+    const TS = 46 * k, tileGeo = G(new ExtrudeGeometry(rrShape(TS, TS, TS * .24), { depth: 6 * k, bevelEnabled: true, bevelThickness: 2 * k, bevelSize: 2 * k, bevelSegments: 4, curveSegments: 10 })), faceGeo = G(new PlaneGeometry(TS, TS));
+    tileGeo.translate(0, 0, -3 * k);
+    socials = SOC.map((so, i) => {
+      const grp = add(root, new Group()); grp.visible = false;
+      const side = new Mesh(tileGeo, M(new MeshPhysicalMaterial({ color: new Color(so.color).multiplyScalar(.6), metalness: .25, roughness: .3, clearcoat: 1, clearcoatRoughness: .06, envMapIntensity: 1.15 })));
+      const face = new Mesh(faceGeo, M(new MeshPhysicalMaterial({ map: socialTex(so), roughness: .2, metalness: 0, clearcoat: 1, clearcoatRoughness: .03, transparent: true, envMapIntensity: .9 })));
+      face.position.z = 5.3 * k; side.userData.url = face.userData.url = so.url; grp.add(side, face);
+      const mir = add(scene, grp.clone(true)); mir.matrixAutoUpdate = false; mir.visible = false;
+      return { k: so.k, url: so.url, grp, side, face, mir, a: 0, t0: 0, popped: false };
+    });
     measure();
+  }
+  function socialTex(so) {
+    const c = document.createElement("canvas"); c.width = c.height = 256; const g = c.getContext("2d"), t = ctex(c);
+    const paint = img => {
+      g.clearRect(0, 0, 256, 256); g.save(); rr(g, 0, 0, 256, 256, 60); g.clip();
+      if (so.bg.indexOf("gradient") >= 0) { const gr = g.createLinearGradient(0, 256, 256, 0); [["#feda75", 0], ["#fa7e1e", .25], ["#d62976", .5], ["#962fbf", .75], ["#4f5bd5", 1]].forEach(([cc, o]) => gr.addColorStop(o, cc)); g.fillStyle = gr; } else g.fillStyle = so.bg;
+      g.fillRect(0, 0, 256, 256);
+      const gl = g.createLinearGradient(0, 0, 0, 256); gl.addColorStop(0, "rgba(255,255,255,.2)"); gl.addColorStop(.45, "rgba(255,255,255,0)"); gl.addColorStop(1, "rgba(0,0,0,.12)"); g.fillStyle = gl; g.fillRect(0, 0, 256, 256);
+      if (img) { const pd = so.full ? 22 : 58; g.drawImage(img, pd, pd, 256 - 2 * pd, 256 - 2 * pd); }
+      g.restore(); t.needsUpdate = true;
+    };
+    paint(null);
+    const im = new Image(); im.onload = () => paint(im);
+    im.src = "data:image/svg+xml;charset=utf-8," + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="256" height="256" color="' + so.fg + '">' + so.svg + "</svg>");
+    return t;
   }
 
   /* ---------- blasts: a ring of light, a wave across the floor, a flash, a sweep over the glass ---------- */
@@ -768,6 +822,8 @@ import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.j
     if (Math.hypot(e.clientX - downX, e.clientY - downY) < 8 && performance.now() - downT < 450) {
       ndc.set(e.clientX / W * 2 - 1, -((e.clientY - vrTop) / H) * 2 + 1);
       ray.setFromCamera(ndc, camera);
+      const liveS = socials.filter(so => so.grp.visible && so.a > .6).flatMap(so => [so.side, so.face]), hitS = liveS.length ? ray.intersectObjects(liveS, false)[0] : null;
+      if (hitS) { window.open(hitS.object.userData.url, "_blank", "noopener"); return; }
       const live = cards.filter(c => c.grp.visible).map(c => c.card), hitC = live.length ? ray.intersectObjects(live, false)[0] : null;
       if (hitC) { window.open(hitC.object.userData.url, "_blank", "noopener"); return; }
       const hitP = body ? ray.intersectObject(body, false)[0] : null;
@@ -999,7 +1055,7 @@ import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.j
     let rx = lerp(6, 54, iso) - ptr.y * 8; rx = lerp(rx, 4, Math.max(bro, nf));
     let rz = lerp(0, -30, iso);
     let sc = lerp(1, .9, iso) * lerp(1, .6, bro) * lerp(1, .82, nf) * lerp(1, .86, end) * Math.max(.001, reveal) * bump.s;
-    let py = float + iso * 10 - bro * vh * .05 + nf * vh * .1 - end * vh * .08 + (1 - rev) * 20;
+    let py = float + iso * 10 - bro * vh * .05 + nf * vh * .1 - end * vh * .14 + (1 - rev) * 20;
     if (hw > 0) { const turn = ease(seg(hp, .25, .82)); rx = lerp(rx, 56 - ptr.y * 6, hw); ry = lerp(ry, ptr.x * 10, hw); rz = lerp(rz, turn * 35, hw); sc = lerp(sc, 1.06, hw); py = lerp(py, vh * .14 + float * .5, hw); }
     if (!dragging) { yawV += (-24 * dragYaw - 2 * Math.sqrt(24) * yawV) * dt; dragYaw += yawV * dt; }
     pyNow = py; phoneRoot.position.set(0, -py, 0);
@@ -1167,6 +1223,26 @@ import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.j
       const a = Math.random() * Math.PI * 2; _w.set(Math.cos(a) * RR * 1.2, ring.position.y, Math.sin(a) * RR * 1.2); root.localToWorld(_w);
       spawn(_w.x, _w.y, _w.z, 0, 50 + Math.random() * 60, 0, 1.2 + Math.random() * .6, (1.8 + Math.random() * 2) * k, PAL[Math.random() < .7 ? "cyan" : "violet"], .4, -10, 1.4);
     }
+    // follow Ice: the tiles fly out of the phone one by one, land with sparks, then circle it slowly
+    if (socials.length) {
+      const on = end > .5 && rev > .9;
+      if (on && !socialsOut) { socialsOut = true; socials.forEach((so, i) => { so.t0 = t + .2 + i * .13; so.popped = false; }); if (!still) burst(_w.set(0, root.position.y - py, 40 * k), 60, { speed: 300, life: [.4, .9], size: [2, 4.5], pal: ["instagram", "facebook", "youtube", "whatsapp", "telegram"], grav: 40 }); }
+      else if (end < .2 && socialsOut) socialsOut = false;
+      const R0 = PW * .98;
+      socials.forEach((so, i) => {
+        so.a = socialsOut ? (still ? 1 : clamp((t - so.t0) / .75, 0, 1)) : Math.max(0, so.a - dt * 3);
+        const a = so.a, sc = still ? (a > 0 ? 1 : 0) : backS(a, 1.6), e = still ? 1 : ease(a);
+        so.grp.visible = sc > .01;
+        if (!so.grp.visible) { so.mir.visible = false; return; }
+        const th = (still ? 0 : t * .3) + i * Math.PI * 2 / 5 + .35, rad = R0 * e;
+        so.grp.position.set(Math.sin(th) * rad, -py + PH * .05 - Math.cos(th) * rad * .1 + (still ? 0 : Math.sin(t * 1.2 + i * 1.7) * 4 * k), Math.cos(th) * rad * .9 + 12 * k);
+        so.grp.rotation.set(still ? 0 : Math.sin(t * .8 + i) * .08, -Math.sin(th) * .5 + (1 - e) * 3.2, still ? 0 : Math.sin(t * .6 + i * 2) * .05);
+        so.grp.scale.setScalar(Math.max(sc, .001));
+        if (a >= 1 && !so.popped) { so.popped = true; so.grp.getWorldPosition(_w); burst(_w, 36, { speed: 220, life: [.45, 1], size: [2, 4.4], pal: [so.k, so.k, "white"], grav: 50 }); }
+        so.grp.updateMatrixWorld(true);
+        if (!lite && mirror) { so.mir.visible = true; so.mir.matrix.multiplyMatrices(RM, so.grp.matrixWorld); so.mir.updateMatrixWorld(true); } else so.mir.visible = false;
+      });
+    }
     // comet trails behind the circling candles
     if (trail) {
       const on2 = ov > .01 && !still && !lite, A = trailA;
@@ -1199,7 +1275,7 @@ import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.j
     sh("h-h", win(hp, .06, .92), -16);
     sh("h-d", win(p, .64, .88), -16);
     sh("h-c", ease(seg(p, .93, .97)));
-    const ctaOn = p > .95; if ($$("h-c")._cta !== ctaOn) { $$("h-c")._cta = ctaOn; $("h-c").querySelector(".endcta").style.pointerEvents = ctaOn ? "auto" : "none"; }
+    const ctaOn = p > .95; if ($$("h-c")._cta !== ctaOn) { $$("h-c")._cta = ctaOn; $("h-c").querySelectorAll(".endcta,.follow").forEach(el => el.style.pointerEvents = ctaOn ? "auto" : "none"); }
     heads.forEach(h => { const o = shownV[h.id] ?? 0; if (o > .05 && !h.on) { h.on = true; playHead(h); } else if (o < .01) h.on = false; });
     calls.forEach(c => { const o = shownV[c.id] ?? 0; if (o > .05 && !c.on) { c.on = true; scramble(c.b, c.text, .7); } else if (o < .01) c.on = false; });
 
@@ -1221,7 +1297,7 @@ import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.j
     else if (nf > .3) bear.set("happy", "Lessons come to your phone");
     else if (iso > .3) bear.set("idle", "Real prices, real lessons");
     else if (bro > .3) bear.set("happy", "Practise on demo first!");
-    else if (p > .92) bear.set("hello", "Join free!");
+    else if (p > .92) bear.set("hello", "");
     else bear.set("idle", "");
 
     setOp("hint", p < .02 && age > 1.6 ? 1 : 0); const pw = (P0 * 100).toFixed(1) + "%"; if ($$("prog")._w !== pw) { $$("prog")._w = pw; $$("prog").style.width = pw; }

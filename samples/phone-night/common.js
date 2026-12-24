@@ -23,19 +23,27 @@ window.P = (() => {
   /* full-screen fragment shader; the page gives the body, we give uV (size), uT (time), uA (story progress), uP (pointer) */
   function shader(cv, body) {
     const gl = cv.getContext("webgl", { antialias: false });
-    if (!gl) return () => {};
+    if (!gl) { const f = () => {}; f.scale = () => {}; return f; }
     const mk = (t, s) => { const x = gl.createShader(t); gl.shaderSource(x, s); gl.compileShader(x); if (!gl.getShaderParameter(x, gl.COMPILE_STATUS)) console.warn(gl.getShaderInfoLog(x)); return x; };
     const pr = gl.createProgram();
     gl.attachShader(pr, mk(gl.VERTEX_SHADER, "attribute vec2 p;void main(){gl_Position=vec4(p,0.,1.);}"));
-    gl.attachShader(pr, mk(gl.FRAGMENT_SHADER, "precision highp float;uniform vec2 uV;uniform float uT;uniform float uA;uniform vec2 uP;\n" + body));
-    gl.linkProgram(pr); if (!gl.getProgramParameter(pr, gl.LINK_STATUS)) return () => {};
+    gl.attachShader(pr, mk(gl.FRAGMENT_SHADER, "precision highp float;uniform vec2 uV;uniform float uT;uniform float uA;uniform vec2 uP;uniform float uS;uniform vec3 uK;\n" + body));
+    gl.linkProgram(pr); if (!gl.getProgramParameter(pr, gl.LINK_STATUS)) { const f = () => {}; f.scale = () => {}; return f; }
     gl.useProgram(pr);
     gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
     const l = gl.getAttribLocation(pr, "p"); gl.enableVertexAttribArray(l); gl.vertexAttribPointer(l, 2, gl.FLOAT, false, 0, 0);
-    const u = n => gl.getUniformLocation(pr, n), uV = u("uV"), uT = u("uT"), uA = u("uA"), uP = u("uP");
-    const size = () => { const k = Math.min(1.5, devicePixelRatio || 1) * .7; cv.width = Math.round(cv.clientWidth * k); cv.height = Math.round(cv.clientHeight * k); gl.viewport(0, 0, cv.width, cv.height); };
+    const u = n => gl.getUniformLocation(pr, n), uV = u("uV"), uT = u("uT"), uA = u("uA"), uP = u("uP"), uS = u("uS"), uK = u("uK");
+    let q = .7;
+    const size = () => { const k = Math.min(1.5, devicePixelRatio || 1) * q; cv.width = Math.max(2, Math.round(cv.clientWidth * k)); cv.height = Math.max(2, Math.round(cv.clientHeight * k)); gl.viewport(0, 0, cv.width, cv.height); };
     size(); addEventListener("resize", size);
-    return (t, a) => { gl.uniform2f(uV, cv.width, cv.height); gl.uniform1f(uT, still ? 3 : t); gl.uniform1f(uA, a); gl.uniform2f(uP, ptr.x, ptr.y); gl.drawArrays(gl.TRIANGLES, 0, 3); };
+    /* draw(time, story glow, scroll speed, [tap x, tap y, seconds since the tap]) */
+    const draw = (t, a, s = 0, k = null) => {
+      gl.uniform2f(uV, cv.width, cv.height); gl.uniform1f(uT, still ? 3 : t); gl.uniform1f(uA, a); gl.uniform2f(uP, ptr.x, ptr.y);
+      gl.uniform1f(uS, s); if (k) gl.uniform3f(uK, k[0], k[1], k[2]); else gl.uniform3f(uK, 0, 0, 9);
+      gl.drawArrays(gl.TRIANGLES, 0, 3);
+    };
+    draw.scale = v => { q = v; size(); };
+    return draw;
   }
 
   const ptr = { x: 0, y: 0, tx: 0, ty: 0 };

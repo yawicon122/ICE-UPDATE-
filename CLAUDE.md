@@ -8,3 +8,4 @@ Ice wants every change to this site to use GSAP, Lenis and React Bits (23 Dec 20
 - Pop-ups set `body.style.overflow = "hidden"`; Lenis must stop then (motion.js does). Mark inner scroll areas `data-lenis-prevent`.
 - Respect `prefers-reduced-motion`. Animate transforms/opacity only, keep it fast on phones.
 - `main` is live. Work on a branch and get Ice's OK before merging.
+- `samples/phone-3d/` (the 3D phone page) is plain files with no build step and has its own README. Ice also lets ChatGPT edit it, so always start from the version in this repo, never from an older copy.

@@ -27,3 +27,13 @@ The text, bear, buttons and chapter dots are normal HTML on top.
 - Phones without WebGL 2 are sent to `../phone-night/` (the CSS version).
 - Slower phones switch to a lighter mode by themselves: no glow, no reflection, lower resolution.
 - three.js is MIT licensed (Copyright 2010-2026 three.js authors). Its licence header is kept in `pocket3d.js`.
+
+## Blast edition (24 Dec 2026)
+
+Ice found the calm edition boring, so the blasts are back, without moving the camera:
+
+- Big-bang opening: streaks of light pour into the middle, burst, and the phone comes out with a cyan and a gold ring.
+- Sparks are now comets (a bright head with a fading tail along the way they fly).
+- Every new part: a ring of light, a spray of sparks, a wave across the floor, a light sweep on the glass, the rays flare.
+- Embers always rise from the floor; notifications, hologram candles and broker cards pop with sparks; fireworks and coins at the end; taps make sparks.
+- Slow phones get 40% of the sparks; reduced motion gets none.

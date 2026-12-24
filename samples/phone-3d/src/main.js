@@ -3,10 +3,10 @@
    Loaded after gsap, ScrollTrigger, SplitText, Lenis, replays.js, bear-data.js and common.js (window.P). */
 import {
   WebGLRenderer, WebGLRenderTarget, Scene, PerspectiveCamera, OrthographicCamera, Group, Mesh, Points, LineSegments, InstancedMesh, Object3D,
-  PlaneGeometry, BoxGeometry, CylinderGeometry, CircleGeometry, SphereGeometry, TorusGeometry, ConeGeometry,
+  PlaneGeometry, BoxGeometry, CylinderGeometry, CircleGeometry, SphereGeometry, TorusGeometry, ConeGeometry, RingGeometry,
   ShapeGeometry, ExtrudeGeometry, EdgesGeometry, BufferGeometry, Float32BufferAttribute, Shape,
   MeshBasicMaterial, MeshStandardMaterial, MeshPhysicalMaterial, ShaderMaterial, LineBasicMaterial,
-  CanvasTexture, Texture, Color, Vector2, Vector3, Matrix4, Raycaster, PMREMGenerator,
+  CanvasTexture, Texture, Color, Vector2, Vector3, Vector4, Matrix4, Raycaster, PMREMGenerator,
   AmbientLight, DirectionalLight, PointLight,
   HalfFloatType, SRGBColorSpace, NeutralToneMapping, AdditiveBlending, DoubleSide, BackSide, LinearFilter, DynamicDrawUsage
 } from "three";
@@ -90,19 +90,24 @@ import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.j
   bgScene.add(new Mesh(new PlaneGeometry(2, 2), new ShaderMaterial({ uniforms: bgU, depthTest: false, depthWrite: false,
     vertexShader: "void main(){gl_Position=vec4(position.xy,0.,1.);}",
     fragmentShader: `uniform vec2 uV;uniform float uT;uniform float uA;uniform vec3 uK;
+    float hash(float n){return fract(sin(n)*43758.5453);}
     void main(){vec2 uv=gl_FragCoord.xy/uV;float a=uV.x/uV.y;vec2 p=uv*vec2(a,1.);
-      vec3 col=mix(vec3(.006,.007,.016),vec3(.022,.021,.048),smoothstep(.15,1.,uv.y));
-      float hz=0.;
-      for(int i=0;i<2;i++){float fi=float(i);float x=a*(.3+.4*fi)+sin(uT*.05+fi*2.)*.12*a;float d=p.x-x-(p.y-.7)*(.35-.5*fi);
-        hz+=exp(-d*d*9.)*smoothstep(.3,1.,uv.y)*(.6+.4*sin(uT*.12+fi*1.7));}
-      col+=mix(vec3(.28,.22,.62),vec3(.12,.46,.62),.5+.5*sin(uT*.04))*hz*.075;
-      vec2 c=p-vec2(a*.5,.57);col+=vec3(.32,.28,.62)*exp(-dot(c,c)*4.)*(.05+uA*.06);
-      vec2 g=floor(gl_FragCoord.xy/3.);float h=fract(sin(dot(g,vec2(12.9898,78.233)))*43758.5453);
-      col+=vec3(.7,.75,.9)*step(.9993,h)*(.3+.3*sin(uT*.7+h*60.))*smoothstep(.45,.95,uv.y);
-      if(uK.z<1.2){vec2 tp=vec2(uK.x*a,uK.y);float dr=length(p-tp);col+=vec3(.35,.7,.9)*exp(-pow((dr-uK.z*.6)*26.,2.))*(1.-uK.z/1.2)*.22;}
+      vec3 col=mix(vec3(.006,.007,.018),vec3(.026,.024,.06),smoothstep(.15,1.,uv.y));
+      for(int i=0;i<3;i++){float fi=float(i);float x=a*(.2+.3*fi)+sin(uT*.08+fi*2.1)*.12*a;float d=p.x-x-(p.y-.6)*(.5-.45*fi);
+        float beam=exp(-d*d*(22.+fi*10.))*smoothstep(.1,1.,uv.y);
+        vec3 c=fi<.5?vec3(.5,.35,1.):fi<1.5?vec3(.15,.8,1.):vec3(.95,.35,.85);
+        col+=c*beam*(.11+.04*sin(uT*.5+fi*1.7));}
+      vec2 c=p-vec2(a*.5,.57);col+=vec3(.36,.3,.8)*exp(-dot(c,c)*4.)*(.07+uA*.12);
+      vec2 g=floor(gl_FragCoord.xy/2.5);float h=fract(sin(dot(g,vec2(12.9898,78.233)))*43758.5453);
+      col+=vec3(.75,.8,1.)*step(.9986,h)*(.35+.45*sin(uT*1.3+h*80.))*smoothstep(.3,.9,uv.y);
+      for(int i=0;i<2;i++){float fi=float(i);float per=4.5+fi*2.3;float cyc=floor((uT+fi*1.9)/per);float ph=fract((uT+fi*1.9)/per);
+        if(ph<.18){float q=ph/.18;vec2 s0=vec2((.1+.6*hash(cyc*7.1+fi))*a,.62+.33*hash(cyc*3.7+fi));vec2 dir=normalize(vec2(1.,-.38-.3*hash(cyc*1.3+fi)));
+          vec2 head=s0+dir*q*.55*a;vec2 rel=p-head;float along=dot(rel,-dir);float perp=length(rel+dir*along);
+          col+=vec3(.8,.9,1.)*step(0.,along)*exp(-along*9.)*exp(-perp*perp*60000.)*(1.-q)*1.2;}}
+      if(uK.z<1.2){vec2 tp=vec2(uK.x*a,uK.y);float dr=length(p-tp);col+=vec3(.35,.8,1.)*exp(-pow((dr-uK.z*.7)*26.,2.))*(1.-uK.z/1.2)*.4;}
       gl_FragColor=vec4(pow(max(col,0.),vec3(2.2)),1.);}` })));
   const rpMain = new RenderPass(scene, camera); rpMain.clear = false; rpMain.clearDepth = true;
-  const bloom = new UnrealBloomPass(new Vector2(W, H), .34, .4, 1.1);
+  const bloom = new UnrealBloomPass(new Vector2(W, H), .55, .5, .92);
   const bloomSize = bloom.setSize.bind(bloom); bloom.setSize = (w, h) => bloomSize(Math.round(w * .6), Math.round(h * .6));
   const finish = new ShaderPass({ uniforms: { tDiffuse: { value: null }, uT: { value: 0 } },
     vertexShader: "varying vec2 vUv;void main(){vUv=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}",
@@ -121,7 +126,7 @@ import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.j
   scene.environment = pmrem.fromScene(envScene, .02, .1, 1000).texture;
   scene.add(new AmbientLight(0x9098b8, .18));
   const key = new DirectionalLight(0xffffff, 1.1); key.position.set(-300, 600, 800); scene.add(key);
-  const rimA = new PointLight(0xb8a8ff, 1.1, 0, 0), rimB = new PointLight(0xa8ecff, 1.1, 0, 0); scene.add(rimA, rimB);
+  const rimA = new PointLight(0xb8a8ff, .75, 0, 0), rimB = new PointLight(0xa8ecff, .75, 0, 0); scene.add(rimA, rimB);
 
   /* ---------- drawing helpers for the screen, cards and glows ---------- */
   const ANI = Math.min(8, renderer.capabilities.getMaxAnisotropy());
@@ -294,7 +299,7 @@ import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.j
   if (document.fonts && document.fonts.ready) document.fonts.ready.then(drawStatic);
 
   /* ---------- materials ---------- */
-  const cyan = s => new Color(0x5ee7ff).multiplyScalar(s);
+  const cyan = s => new Color(0x5ee7ff).multiplyScalar(s), gold = s => new Color(0xffc45a).multiplyScalar(s);
   const MAT = {
     titanium: new MeshStandardMaterial({ color: 0x8c8f9a, metalness: 1, roughness: .3, envMapIntensity: 1 }),
     band: new MeshStandardMaterial({ color: 0x1c1d22, metalness: .1, roughness: .6 }),
@@ -320,8 +325,18 @@ import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.j
     scan: new ShaderMaterial({ transparent: true, depthWrite: false, blending: AdditiveBlending, uniforms: { uY: { value: 0 }, uO: { value: 1 } },
       vertexShader: "varying vec2 vUv;void main(){vUv=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}",
       fragmentShader: "uniform float uY;uniform float uO;varying vec2 vUv;void main(){float d=vUv.y-uY;float a=(d>0.&&d<.3)?(1.-d/.3)*.05:0.;a+=exp(-d*d*9000.)*.22;gl_FragColor=vec4(vec3(.45,.85,1.)*a*uO,a*uO);}" }),
-    coin: new MeshStandardMaterial({ color: 0xe9b949, metalness: 1, roughness: .24, envMapIntensity: 1.25 })
+    coin: new MeshStandardMaterial({ color: 0xe9b949, metalness: 1, roughness: .24, envMapIntensity: 1.25 }),
+    sweep: new ShaderMaterial({ transparent: true, depthWrite: false, blending: AdditiveBlending, uniforms: { uS: { value: -1 } },
+      vertexShader: "varying vec2 vUv;void main(){vUv=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}",
+      fragmentShader: "uniform float uS;varying vec2 vUv;void main(){float d=(vUv.x*.55+vUv.y)-uS*1.9+.2;float a=exp(-d*d*160.)*.3;gl_FragColor=vec4(vec3(.92,.96,1.)*a,a);}" })
   };
+  // light rays fanning out behind the phone
+  const GR = new ShaderMaterial({ transparent: true, depthWrite: false, blending: AdditiveBlending, uniforms: { uT: { value: 0 }, uO: { value: 0 } },
+    vertexShader: "varying vec2 vUv;void main(){vUv=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}",
+    fragmentShader: `uniform float uT;uniform float uO;varying vec2 vUv;void main(){vec2 p=vUv-.5;float r=length(p);float a=atan(p.y,p.x);
+      float rays=pow(.5+.5*sin(a*14.+uT*.15+sin(a*5.-uT*.1)*2.),6.)+pow(.5+.5*sin(a*9.-uT*.12),8.)*.6;
+      float fall=smoothstep(.5,.06,r)*smoothstep(.02,.14,r);vec3 col=mix(vec3(.55,.45,1.),vec3(.4,.85,1.),.5+.5*sin(a*2.+uT*.1));
+      float o=rays*fall*.2*uO;gl_FragColor=vec4(col*o,o);}` });
   const HM = {};
   [["up", 0x5ee7ff], ["dn", 0xff6aa8]].forEach(([s, hex]) => {
     const c = new Color(hex);
@@ -336,12 +351,71 @@ import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.j
     dn: new MeshStandardMaterial({ color: 0xf0577f, emissive: 0xf0577f, emissiveIntensity: .45, roughness: .35, metalness: .25 })
   };
 
-  /* ---------- the studio floor: dark and glossy, a soft pool of light under the phone, the phone reflected in it ---------- */
-  const floor = new Mesh(new PlaneGeometry(7000, 7000), new ShaderMaterial({ transparent: true, depthWrite: false, uniforms: {},
+  /* ---------- sparks: one pool of glowing particles for every blast ---------- */
+  const SPN = 1600, sp = { pos: new Float32Array(SPN * 3), vel: new Float32Array(SPN * 3), col: new Float32Array(SPN * 3), size: new Float32Array(SPN), alpha: new Float32Array(SPN),
+    life: new Float32Array(SPN), max: new Float32Array(SPN), drag: new Float32Array(SPN), grav: new Float32Array(SPN), s0: new Float32Array(SPN), kind: new Float32Array(SPN), head: 0, dirtyCol: false };
+  const spGeo = new BufferGeometry();
+  const spA = { v: new Float32BufferAttribute(sp.vel, 3), p: new Float32BufferAttribute(sp.pos, 3), c: new Float32BufferAttribute(sp.col, 3), s: new Float32BufferAttribute(sp.size, 1), a: new Float32BufferAttribute(sp.alpha, 1) };
+  Object.values(spA).forEach(x => x.setUsage(DynamicDrawUsage));
+  // Float32BufferAttribute copies its array, so the sparks must write into the attributes' own arrays
+  sp.vel = spA.v.array; sp.pos = spA.p.array; sp.col = spA.c.array; sp.size = spA.s.array; sp.alpha = spA.a.array;
+  spGeo.setAttribute("position", spA.p); spGeo.setAttribute("color", spA.c); spGeo.setAttribute("size", spA.s); spGeo.setAttribute("alpha", spA.a); spGeo.setAttribute("vel", spA.v);
+  const SPV = `attribute vec3 color;attribute float size;attribute float alpha;attribute vec3 vel;uniform float uD;uniform vec2 uRes;uniform float uSt;
+    varying vec3 vC;varying float vA;varying vec2 vDir;varying float vR;varying float vL;
+    void main(){vC=color;vA=alpha;vec4 mv=modelViewMatrix*vec4(position,1.);vec4 p1=projectionMatrix*mv;vec4 p2=projectionMatrix*(modelViewMatrix*vec4(position-vel*uSt,1.));
+      vec2 s1=p1.xy/p1.w,s2=p2.xy/p2.w;vec2 d=(s1-s2)*.5*uRes;float L=length(d);float sz=max(size*1.75*uD*(1000./-mv.z),1.);
+      float Lm=clamp(L,0.,max(110.*uD-sz,0.));vDir=L>.01?d/L:vec2(1.,0.);float ps=sz+Lm;vR=sz/ps;vL=Lm/ps;
+      vec2 mid=s1-vDir*Lm/uRes;gl_PointSize=ps;gl_Position=vec4(mid*p1.w,p1.z,p1.w);}`;
+  const SPF = `varying vec3 vC;varying float vA;varying vec2 vDir;varying float vR;varying float vL;
+    void main(){vec2 p=gl_PointCoord-.5;p.y=-p.y;float a=dot(p,vDir),c=dot(p,vec2(-vDir.y,vDir.x));float h=clamp(a,-vL*.5,vL*.5);
+      float dist=length(vec2(a-h,c))/(vR*.5);float t=vL>.001?clamp((a+vL*.5)/vL,0.,1.):1.;float tail=mix(.12,1.,t*t);
+      float g=smoothstep(1.,0.,dist);g*=g;vec3 col=vC*(g+smoothstep(.4,0.,dist)*1.1*t);float o=vA*tail;gl_FragColor=vec4(col*o,g*o);}`;
+  const spMat = new ShaderMaterial({ transparent: true, depthWrite: false, blending: AdditiveBlending, uniforms: { uD: { value: dprCur }, uRes: { value: new Vector2(800, 1600) }, uSt: { value: .055 } }, vertexShader: SPV, fragmentShader: SPF });
+  const sparks3 = new Points(spGeo, spMat); sparks3.frustumCulled = false; sparks3.renderOrder = 50; sparks3.visible = false; scene.add(sparks3);
+  const PAL = { gold: [1, .78, .35], cyan: [.37, .9, 1], violet: [.62, .52, 1], pink: [1, .42, .66], white: [1, 1, 1], green: [.2, .95, .6] };
+  function spawn(x, y, z, vx, vy, vz, life, size, c, drag = 2, grav = 0, hdr = 1.5, kind = 0) {
+    const i = sp.head; sp.head = (sp.head + 1) % SPN; const j = i * 3;
+    sp.pos[j] = x; sp.pos[j + 1] = y; sp.pos[j + 2] = z; sp.vel[j] = vx; sp.vel[j + 1] = vy; sp.vel[j + 2] = vz;
+    sp.col[j] = c[0] * hdr; sp.col[j + 1] = c[1] * hdr; sp.col[j + 2] = c[2] * hdr;
+    sp.life[i] = 0; sp.max[i] = life; sp.drag[i] = drag; sp.grav[i] = grav; sp.s0[i] = size; sp.size[i] = size; sp.alpha[i] = 0; sp.kind[i] = kind; sp.dirtyCol = true;
+  }
+  function burst(at, n, o = {}) {
+    if (still) return;
+    const { speed = 320, life = [.6, 1.3], size = [2.5, 6], pal = ["gold", "cyan", "violet"], drag = 2.4, grav = 160, hdr = 1.5 } = o;
+    const m = lite ? Math.ceil(n * .4) : n;
+    for (let i = 0; i < m; i++) {
+      const u = Math.random() * 2 - 1, a = Math.random() * Math.PI * 2, s2 = Math.sqrt(1 - u * u), v = speed * (.35 + Math.random() * .65);
+      spawn(at.x, at.y, at.z, s2 * Math.cos(a) * v, u * v, s2 * Math.sin(a) * v, lerp(life[0], life[1], Math.random()), lerp(size[0], size[1], Math.random()) * k, PAL[pal[Math.random() * pal.length | 0]], drag, grav, hdr);
+    }
+  }
+  function stepSparks(dt) {
+    let live = 0;
+    for (let i = 0; i < SPN; i++) {
+      if (sp.max[i] <= 0) continue;
+      live++; sp.life[i] += dt; const q = sp.life[i] / sp.max[i];
+      if (q >= 1) { sp.max[i] = 0; sp.alpha[i] = 0; sp.size[i] = 0; continue; }
+      const dm = Math.exp(-sp.drag[i] * dt), j = i * 3;
+      sp.vel[j] *= dm; sp.vel[j + 1] = sp.vel[j + 1] * dm - sp.grav[i] * dt; sp.vel[j + 2] *= dm;
+      sp.pos[j] += sp.vel[j] * dt; sp.pos[j + 1] += sp.vel[j + 1] * dt; sp.pos[j + 2] += sp.vel[j + 2] * dt;
+      if (sp.kind[i] === 1) { sp.alpha[i] = Math.min(1, q * 5) * (.45 + .45 * q) * Math.min(1, (1 - q) * 7); sp.size[i] = sp.s0[i] * (1 + q * .5); }
+      else { sp.alpha[i] = Math.min(1, q * 12) * Math.pow(1 - q, 1.4); sp.size[i] = sp.s0[i] * (1 - q * .45); }
+    }
+    if (live) { spA.v.needsUpdate = true; spA.p.needsUpdate = true; spA.s.needsUpdate = true; spA.a.needsUpdate = true; }
+    if (sp.dirtyCol) { spA.c.needsUpdate = true; sp.dirtyCol = false; }
+    sparks3.visible = live > 0;
+  }
+
+  /* ---------- the studio floor: dark and glossy, a faint neon grid, waves of light that run across it, the phone reflected in it ---------- */
+  const floorU = { uT: { value: 0 }, uW: { value: new Vector4(-9, -9, -9, -9) } };
+  const floor = new Mesh(new PlaneGeometry(7000, 7000), new ShaderMaterial({ transparent: true, depthWrite: false, uniforms: floorU,
     vertexShader: "varying vec3 vW;void main(){vec4 w=modelMatrix*vec4(position,1.);vW=w.xyz;gl_Position=projectionMatrix*viewMatrix*w;}",
-    fragmentShader: `varying vec3 vW;void main(){float d=length(vW.xz);
-      vec3 col=vec3(.005,.005,.01)+vec3(.05,.047,.085)*exp(-d*d/(300.*300.));
-      float a=.86*(1.-smoothstep(500.,2300.,d));gl_FragColor=vec4(col,a);}` }));
+    fragmentShader: `uniform float uT;uniform vec4 uW;varying vec3 vW;void main(){float d=length(vW.xz);
+      vec2 g=vW.xz/46.;vec2 fw=max(fwidth(g),vec2(1e-4));vec2 q=abs(fract(g-.5)-.5)/fw;float line=1.-min(min(q.x,q.y),1.);
+      float fl=(1.-smoothstep(150.,1500.,d))*(1.-smoothstep(-200.,320.,vW.z));
+      float wave=0.;for(int i=0;i<4;i++){float age=uT-uW[i];if(age>0.&&age<2.4){wave+=exp(-pow((d-age*620.)/55.,2.))*(1.-age/2.4);}}
+      vec3 lc=mix(vec3(.56,.49,1.),vec3(.37,.9,1.),.5+.5*sin(vW.x*.004+vW.z*.003));
+      vec3 col=vec3(.005,.005,.012)+vec3(.05,.047,.09)*exp(-d*d/90000.)+lc*line*fl*(.2+wave*1.8)+lc*wave*fl*.1;
+      gl_FragColor=vec4(col,max(.86*(1.-smoothstep(500.,2300.,d)),line*fl*.45));}` }));
   floor.rotation.x = -Math.PI / 2; floor.renderOrder = 1; scene.add(floor);
   const RM = new Matrix4();
 
@@ -363,8 +437,8 @@ import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.j
     for (let i = 0; i < p.count; i++) uv.setXY(i, p.getX(i) / w + .5, p.getY(i) / h + .5);
     uv.needsUpdate = true; return g;
   }
-  let phoneRoot, shell, mirror, body, layers = [], scr = {}, barFill, holo = [], holoHi = null, hGlow, hScan, hDots, cards = [], notes = [], props = [], ring, ringGlow, halo, pulseM, contact, floorGlow, beam, dust, bokeh, coins;
-  const COINS = 60, coinS = Array.from({ length: COINS }, () => ({ p: new Vector3(), v: new Vector3(), r: new Vector3(), w: new Vector3(), age: 9, life: 0, fy: 0 }));
+  let phoneRoot, shell, mirror, body, layers = [], scr = {}, barFill, holo = [], holoHi = null, hGlow, hScan, hDots, cards = [], notes = [], props = [], orbit = [], trail = null, trailA = null, shocks = [], flashM = null, rays = null, beamL = null, hRings = [], ring, ringGlow, halo, pulseM, contact, floorGlow, beam, dust, bokeh, coins;
+  const TL = 20, COINS = 60, coinS = Array.from({ length: COINS }, () => ({ p: new Vector3(), v: new Vector3(), r: new Vector3(), w: new Vector3(), age: 9, life: 0, fy: 0 }));
   function buildAll() {
     built.forEach(o => o.parent && o.parent.remove(o)); built = []; junk.forEach(x => x.dispose && x.dispose()); junk = [];
     k = Math.min(W / 390, H / 800, 1.6); PW = 172 * k; PH = 356 * k; D = 15 * k; BS = 3.5 * k; RAD = 30 * k; zS = D / 2;
@@ -400,6 +474,7 @@ import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.j
     scr.scan = new Mesh(scrGeo, MAT.scan); scr.scan.position.z = zS + .5 * k; scr.scan.renderOrder = 5; shell.add(scr.scan);
     scr.glow = new Mesh(scrGeo, MAT.glow); scr.glow.position.z = zS + .55 * k; scr.glow.renderOrder = 5; shell.add(scr.glow);
     scr.glass = new Mesh(scrGeo, MAT.glass); scr.glass.position.z = zS + 1.9 * k; scr.glass.renderOrder = 12; shell.add(scr.glass);
+    scr.sweep = new Mesh(scrGeo, MAT.sweep); scr.sweep.position.z = zS + 2 * k; scr.sweep.renderOrder = 13; shell.add(scr.sweep);
     // the layers that float up in the exploded view
     layers = [["chart", 152, 114, 161, MAT.chart], ["lesson", 148, 50, 253.5, MAT.lesson], ["ask", 148, 50, 311.5, MAT.ask]].map(([nm, w0, h0, cy, mat], i) => {
       const w = w0 * k, h = h0 * k, grp = new Group(); grp.position.set(0, sy(cy), zS + (.8 + i * .25) * k);
@@ -438,7 +513,7 @@ import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.j
       vertexShader: "uniform float uH;varying vec3 vN;varying vec3 vV;varying float vY;void main(){vN=normalize(normalMatrix*normal);vec4 mv=modelViewMatrix*vec4(position,1.);vV=normalize(-mv.xyz);vY=position.y/uH+.5;gl_Position=projectionMatrix*mv;}",
       fragmentShader: "uniform float uO;varying vec3 vN;varying vec3 vV;varying float vY;void main(){float f=pow(abs(dot(vN,vV)),2.2);float a=f*(.25+.75*vY)*smoothstep(1.,.82,vY)*smoothstep(0.,.12,vY)*.075*uO;gl_FragColor=vec4(vec3(.82,.84,1.)*a,a);}" }))));
     beam.position.set(0, FY + bH / 2, -40 * k); beam.renderOrder = 8;
-    const ND = 240, dp = new Float32Array(ND * 3), ds = new Float32Array(ND);
+    const ND = 300, dp = new Float32Array(ND * 3), ds = new Float32Array(ND);
     for (let i = 0; i < ND; i++) { dp[i * 3] = (Math.random() - .5) * W * 1.2; dp[i * 3 + 1] = FY + Math.random() * H * 1.4; dp[i * 3 + 2] = (Math.random() - .5) * 900; ds[i] = Math.random(); }
     const dg = G(new BufferGeometry()); dg.setAttribute("position", new Float32BufferAttribute(dp, 3)); dg.setAttribute("seed", new Float32BufferAttribute(ds, 1));
     dust = add(scene, new Points(dg, M(new ShaderMaterial({ transparent: true, depthWrite: false, blending: AdditiveBlending,
@@ -450,7 +525,7 @@ import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.j
         float hb=clamp((p.y-uFY)/uHt,0.,1.);float br=uR*(1.-hb*.85);float inB=1.-smoothstep(br*.5,br*1.05,length(p.xz));
         vA=(.18+.82*inB)*(.55+.45*sin(uT*1.1+seed*50.));
         vec4 mv=modelViewMatrix*vec4(p,1.);gl_PointSize=uS*(1.+seed*1.6)*(1000./-mv.z);gl_Position=projectionMatrix*mv;}`,
-      fragmentShader: "uniform float uO;varying float vA;void main(){vec2 d=gl_PointCoord-.5;float a=smoothstep(.5,.05,length(d))*vA*uO*.6;gl_FragColor=vec4(vec3(1.,.95,.86)*a,a);}" }))));
+      fragmentShader: "uniform float uO;varying float vA;void main(){vec2 d=gl_PointCoord-.5;float a=smoothstep(.5,.05,length(d))*vA*uO*.75;gl_FragColor=vec4(vec3(1.,.95,.86)*a,a);}" }))));
     dust.frustumCulled = false; dust.renderOrder = 9;
     const NB = 9, bp = new Float32Array(NB * 3), bs = new Float32Array(NB);
     for (let i = 0; i < NB; i++) { bp[i * 3] = (i % 2 ? 1 : -1) * W * (.25 + Math.random() * .35); bp[i * 3 + 1] = (Math.random() - .3) * H * .9; bp[i * 3 + 2] = 450 + Math.random() * 350; bs[i] = Math.random(); }
@@ -462,7 +537,7 @@ import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.j
     bokeh.frustumCulled = false; bokeh.renderOrder = 40;
     // a soft glow behind the phone, and the pulse when the layers close
     const hs = Math.max(W, H) * 1.1;
-    halo = add(root, new Mesh(G(new PlaneGeometry(hs, hs)), M(new MeshBasicMaterial({ map: glowTex, color: new Color(0x6a58d8).multiplyScalar(.3), transparent: true, opacity: .8, blending: AdditiveBlending, depthWrite: false }))));
+    halo = add(root, new Mesh(G(new PlaneGeometry(hs, hs)), M(new MeshBasicMaterial({ map: glowTex, color: new Color(0x6a58d8).multiplyScalar(.42), transparent: true, opacity: .8, blending: AdditiveBlending, depthWrite: false }))));
     halo.position.z = -320 * k;
     pulseM = add(root, new Mesh(G(new PlaneGeometry(PW / .906, PH / .955)), M(new MeshBasicMaterial({ map: TX.phoneFrame, color: cyan(1.3), transparent: true, opacity: 0, blending: AdditiveBlending, depthWrite: false }))));
     pulseM.position.z = 30 * k;
@@ -484,7 +559,7 @@ import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.j
         const ed = new LineSegments(edgeGeo, m.edge); ed.scale.copy(bx.scale); ed.position.copy(bx.position); ed.renderOrder = 16;
         const wk = new Mesh(boxGeo, m.wick); wk.scale.set(1.6 * k, 1.6 * k, wl); wk.position.z = base + ((h + l) / 2 - lo) * K; wk.renderOrder = 15;
         grp.add(bx, ed, wk); phoneRoot.add(grp);
-        const rec = { grp, i, top: base + (h - lo) * K }; holo.push(rec); if (h === hi) holoHi = rec;
+        const rec = { grp, i, top: base + (h - lo) * K, up: c >= o, g: 0, popped: false }; holo.push(rec); if (h === hi) holoHi = rec;
       });
       const N = 120, pos = new Float32Array(N * 3), sd = new Float32Array(N);
       for (let i = 0; i < N; i++) { pos[i * 3] = (Math.random() - .5) * (sw - 20 * k); pos[i * 3 + 1] = (Math.random() - .5) * (PH - 60 * k); sd[i] = Math.random(); }
@@ -514,16 +589,77 @@ import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.j
     ring.rotation.x = Math.PI / 2;
     ringGlow = add(root, new Mesh(G(new PlaneGeometry(RR * 3.4, RR * 3.4)), M(new MeshBasicMaterial({ map: glowTex, color: cyan(.3), transparent: true, opacity: 0, blending: AdditiveBlending, depthWrite: false }))));
     ringGlow.rotation.x = -Math.PI / 2;
-    // candles floating around the phone like props in a product shot
-    props = [];
+    // candles circling the phone, with glowing comet trails
+    orbit = [];
     for (let i = 0; i < 8; i++) {
       const up = i % 3 !== 1, h = (16 + (i * 7) % 20) * k, w = 9 * k, grp = add(root, new Group());
       grp.add(new Mesh(G(new BoxGeometry(w, h, w)), up ? OM.up : OM.dn), new Mesh(G(new BoxGeometry(1.5 * k, h + 14 * k, 1.5 * k)), up ? OM.up : OM.dn));
-      props.push({ grp, i, a: (i / 8) * Math.PI * 2 + .4, r: PW * (1.05 + (i % 2) * .18), y: ((i * 37) % 70 - 35) * k });
+      orbit.push({ grp, i, col: up ? PAL.green : PAL.pink, sp: .7 + (i % 3) * .15, yo: ((i * 37) % 60 - 30) * k, hist: [] });
     }
+    const TN = 8 * TL, tg = G(new BufferGeometry());
+    trailA = { p: new Float32BufferAttribute(new Float32Array(TN * 3), 3), c: new Float32BufferAttribute(new Float32Array(TN * 3), 3), s: new Float32BufferAttribute(new Float32Array(TN), 1), a: new Float32BufferAttribute(new Float32Array(TN), 1) };
+    Object.values(trailA).forEach(x => x.setUsage(DynamicDrawUsage));
+    orbit.forEach(o => { for (let j = 0; j < TL; j++) { const q = (o.i * TL + j) * 3; trailA.c.array[q] = o.col[0] * 1.3; trailA.c.array[q + 1] = o.col[1] * 1.3; trailA.c.array[q + 2] = o.col[2] * 1.3; } });
+    tg.setAttribute("position", trailA.p); tg.setAttribute("color", trailA.c); tg.setAttribute("size", trailA.s); tg.setAttribute("alpha", trailA.a);
+    trail = add(scene, new Points(tg, M(new ShaderMaterial({ transparent: true, depthWrite: false, blending: AdditiveBlending, uniforms: { uD: { value: dprCur } }, vertexShader: SPV, fragmentShader: SPF }))));
+    trail.frustumCulled = false; trail.renderOrder = 45;
+    // rings of light that burst out of the phone, a flash, and rays behind it
+    shocks = [0, 1, 2].map(() => { const m = add(root, new Mesh(G(new TorusGeometry(1, .012, 8, 96)), M(new MeshBasicMaterial({ color: cyan(2), transparent: true, opacity: 0, blending: AdditiveBlending, depthWrite: false })))); m.visible = false; return m; });
+    flashM = add(root, new Mesh(G(new PlaneGeometry(1, 1)), M(new MeshBasicMaterial({ map: glowTex, color: new Color(1, .96, 1).multiplyScalar(1.2), transparent: true, opacity: 0, blending: AdditiveBlending, depthWrite: false }))));
+    flashM.position.z = 60 * k; flashM.renderOrder = 60;
+    const rs = Math.min(W, H) * 1.9;
+    rays = add(root, new Mesh(G(new PlaneGeometry(rs, rs)), GR)); rays.position.z = -140 * k; rays.renderOrder = -2;
+    // energy beams that hold the floating layers, and rings that spread across the screen in the hologram
+    const bg3 = G(new BufferGeometry()); bg3.setAttribute("position", new Float32BufferAttribute(new Float32Array(24 * 3), 3)); bg3.attributes.position.setUsage(DynamicDrawUsage);
+    beamL = new LineSegments(bg3, M(new LineBasicMaterial({ color: cyan(1.6), transparent: true, opacity: 0, blending: AdditiveBlending, depthWrite: false }))); beamL.frustumCulled = false; beamL.renderOrder = 11; phoneRoot.add(beamL);
+    hRings = [0, 1, 2].map(() => { const m = new Mesh(G(new RingGeometry(PW * .47, PW * .5, 72)), M(new MeshBasicMaterial({ color: cyan(1.3), transparent: true, opacity: 0, blending: AdditiveBlending, depthWrite: false }))); m.position.z = zS + 1.5 * k; m.renderOrder = 14; m.visible = false; phoneRoot.add(m); return m; });
     // gold coins for the finale
     coins = add(root, new InstancedMesh(G(new CylinderGeometry(1, 1, .16, 32)), MAT.coin, COINS)); coins.instanceMatrix.setUsage(DynamicDrawUsage); coins.visible = false; coins.frustumCulled = false;
     measure();
+  }
+
+  /* ---------- blasts: a ring of light, a wave across the floor, a flash, a sweep over the glass ---------- */
+  let shockI = 0, pyNow = 0, raysKick = 0, emberAcc = 0;
+  function shockAt(s0 = .55, s1 = 3.1, col = null) {
+    if (still || !shocks.length) return;
+    const m = shocks[shockI++ % shocks.length]; m.visible = true; m.position.set(0, -pyNow, 30 * k);
+    if (col) m.material.color.copy(col); else m.material.color.copy(cyan(2));
+    gsap.fromTo(m.scale, { x: PW * s0, y: PW * s0, z: PW * s0 }, { x: PW * s1, y: PW * s1, z: PW * s1, duration: 1.15, ease: "power2.out", overwrite: true });
+    gsap.fromTo(m.material, { opacity: .85 }, { opacity: 0, duration: 1.15, ease: "power2.out", overwrite: true, onComplete: () => m.visible = false });
+  }
+  function waveAt() { const w = floorU.uW.value; w.set(performance.now() / 1000, w.x, w.y, w.z); }
+  function flashAt(s = 3) {
+    if (still || !flashM) return; flashM.position.y = -pyNow;
+    gsap.fromTo(flashM.scale, { x: 1, y: 1 }, { x: PW * s, y: PW * s, duration: .6, ease: "power2.out", overwrite: true });
+    gsap.fromTo(flashM.material, { opacity: .7 }, { opacity: 0, duration: .75, ease: "power2.out", overwrite: true });
+  }
+  const sweepNow = () => { if (!still) gsap.fromTo(MAT.sweep.uniforms.uS, { value: -.25 }, { value: 1.25, duration: .9, ease: "power2.inOut", overwrite: true }); };
+  const _w = new Vector3(), _n = new Vector3(), _c = new Vector3();
+  function blast(c) { raysKick = Math.max(raysKick, .9); shockAt(); waveAt(); sweepNow(); burst(c, 150, { speed: 420, life: [.55, 1.3], size: [2.2, 5.8], pal: ["gold", "cyan", "violet", "white"], drag: 2.5, grav: 90 }); }
+  function implode(c) {
+    if (still) return;
+    const n = lite ? 80 : 200, R0 = Math.max(W, H);
+    for (let i = 0; i < n; i++) {
+      const u = Math.random() * 2 - 1, a = Math.random() * Math.PI * 2, s2 = Math.sqrt(1 - u * u), d = R0 * (.55 + Math.random() * .35);
+      const dx = s2 * Math.cos(a), dy = u, dz = s2 * Math.sin(a) * .5;
+      spawn(c.x + dx * d, c.y + dy * d, c.z + dz * d, -dx * d / .62, -dy * d / .62, -dz * d / .62, .62, (2 + Math.random() * 2.6) * k, PAL[["cyan", "violet", "white", "gold"][i % 4]], 0, 0, 1.6, 1);
+    }
+  }
+  function bang(c) { flashAt(3.2); shockAt(.4, 3.6); raysKick = 1.6; gsap.delayedCall(.14, () => shockAt(.3, 2.7, gold(2.2))); waveAt(); sweepNow(); burst(c, 320, { speed: 560, life: [.8, 1.8], size: [2.2, 6.5], pal: ["gold", "cyan", "violet", "white", "pink"], drag: 1.9, grav: 110, hdr: 1.6 }); }
+  function fireworks() {
+    [[0, ["gold", "white"]], [.45, ["cyan", "violet"]], [.9, ["pink", "gold"]], [1.35, ["violet", "cyan", "white"]]].forEach(([d, pal]) => gsap.delayedCall(d, () => {
+      _c.set((Math.random() - .5) * W * .6, root.position.y + H * (.1 + Math.random() * .22), (Math.random() - .5) * 200);
+      burst(_c, 150, { speed: 430, life: [1.1, 2.1], size: [2.2, 5.5], pal, drag: 1.5, grav: 170, hdr: 1.6 });
+    }));
+  }
+  function edgeSparks(n, pal) {
+    for (let i = 0; i < n; i++) {
+      if (Math.random() < .5) _w.set((Math.random() < .5 ? -1 : 1) * PW / 2, (Math.random() - .5) * PH, (Math.random() - .5) * D);
+      else _w.set((Math.random() - .5) * PW, (Math.random() < .5 ? -1 : 1) * PH / 2, (Math.random() - .5) * D);
+      phoneRoot.localToWorld(_w); _n.copy(_w).sub(_c.set(0, root.position.y - pyNow, 0)).normalize();
+      const v = 90 + Math.random() * 140;
+      spawn(_w.x, _w.y, _w.z, _n.x * v, _n.y * v + 30, _n.z * v, .5 + Math.random() * .5, (1.8 + Math.random() * 2.6) * k, PAL[pal[Math.random() * pal.length | 0]], 2.5, 60, 1.5);
+    }
   }
 
   /* ---------- the replay ticks: a new candle every 0.7 s, the price glows green or red ---------- */
@@ -617,6 +753,8 @@ import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.j
   if (!still) addEventListener("pointerdown", e => {
     for (let i = 0; i < 8; i++) sparks.push({ x: e.clientX, y: e.clientY, a: i / 8 * Math.PI * 2, t: performance.now() });
     tap = [e.clientX / W, 1 - (e.clientY - vrTop) / H]; tapT = performance.now() / 1000;
+    const tp = new Vector3((e.clientX / W) * 2 - 1, -((e.clientY - vrTop) / H) * 2 + 1, .5).unproject(camera).sub(camera.position).normalize();
+    const tt = -camera.position.z / tp.z; burst(tp.multiplyScalar(tt).add(camera.position), 26, { speed: 240, life: [.35, .8], size: [1.8, 4], pal: ["cyan", "violet", "white"], grav: 60 });
   }, { passive: true });
   glCanvas.addEventListener("pointerdown", e => { dragging = true; lastX = downX = e.clientX; downY = e.clientY; downT = lastMoveT = performance.now(); yawV = 0; });
   addEventListener("pointermove", e => {
@@ -632,7 +770,8 @@ import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.j
       ray.setFromCamera(ndc, camera);
       const live = cards.filter(c => c.grp.visible).map(c => c.card), hitC = live.length ? ray.intersectObjects(live, false)[0] : null;
       if (hitC) { window.open(hitC.object.userData.url, "_blank", "noopener"); return; }
-      if (body && ray.intersectObject(body, false).length && !still) { gsap.fromTo(bump, { s: 1 }, { s: 1.035, duration: .16, ease: "power2.out", yoyo: true, repeat: 1, overwrite: true }); islandShow("Join Ice Update \u00B7 free"); }
+      const hitP = body ? ray.intersectObject(body, false)[0] : null;
+      if (hitP && !still) { gsap.fromTo(bump, { s: 1 }, { s: 1.035, duration: .16, ease: "power2.out", yoyo: true, repeat: 1, overwrite: true }); islandShow("Join Ice Update \u00B7 free"); shockAt(.5, 2.2); sweepNow(); burst(hitP.point, 40, { speed: 300, life: [.4, .9], size: [2, 4.5], pal: ["gold", "cyan", "white"], grav: 80 }); }
     }
   });
 
@@ -804,6 +943,7 @@ import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.j
   });
   function setDPR(v) {
     dprCur = v; renderer.setPixelRatio(v); composer.setPixelRatio(v); composer.setSize(W, H); bgU.uV.value.set(W * v, H * v);
+    spMat.uniforms.uD.value = v; spMat.uniforms.uRes.value.set(W * v, H * v); if (trail) trail.material.uniforms.uD.value = v;
     if (dust) dust.material.uniforms.uS.value = 1.6 * v; if (bokeh) bokeh.material.uniforms.uS.value = 70 * v; if (hDots) hDots.material.uniforms.uS.value = 2.6 * k * v;
   }
   function goLite() { lite = true; bloom.enabled = false; if (mirror) mirror.visible = false; setDPR(1); }
@@ -818,10 +958,10 @@ import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.j
   }
 
   /* ---------- the story, driven by (smoothed) scroll ---------- */
-  const t0 = performance.now() / 1000;
-  let front = -1, burstDone = false, prevT = 0, lastChap = -1, chartTick = 0, Ps = 0, started = false;
+  let t0 = -1;
+  let front = -1, burstDone = false, prevT = 0, lastChap = -1, chartTick = 0, Ps = 0, started = false, introStage = 0, chapBlast = false, cardBlast = -1, lastSpin = 0;
   P.loop(t => {
-    const dt = Math.min(.05, t - (prevT || t)); prevT = t;
+    const dt = Math.min(.05, t - (prevT || t)); prevT = t; if (t0 < 0) t0 = t;
     const sr = stage.getBoundingClientRect(), vh = H, inView = sr.bottom > 0;
     vrTop = Math.min(0, sr.bottom - H);
     drawSparks(); bear.frame(dt);
@@ -842,7 +982,8 @@ import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.j
 
     // entrance: the scene fades up from black, the phone rises softly, the screen switches on
     const age = t - t0, rev = still ? 1 : ease(clamp(age / 1.5, 0, 1));
-    renderer.toneMappingExposure = still ? .95 : .1 + .85 * ease(clamp(age / 1.2, 0, 1));
+    renderer.toneMappingExposure = still ? .95 : .12 + .83 * ease(clamp(age / .5, 0, 1));
+    const reveal = still ? 1 : backS(seg(age, .62, 1.3), 1.5);
     const on = still ? 1 : seg(age, .75, 1.15);
     MAT.glow.opacity = still ? 0 : Math.sin(Math.PI * seg(age, .75, 1.5)) * .35;
 
@@ -853,15 +994,15 @@ import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.j
     const bro = ease(seg(p, .62, .67)) * (1 - ease(seg(p, .86, .9)));
     const end = ease(seg(p, .9, .95));
     const float = still ? 0 : Math.sin(t * .9) * 4;
-    let ry = -18 + (still ? 0 : Math.sin(t * .45) * 6) + spinDeg;
+    let ry = -18 + (still ? 0 : Math.sin(t * .45) * 6) + spinDeg + (still ? 0 : (1 - ease(seg(age, .62, 1.6))) * 120);
     ry = lerp(ry, 0, Math.max(iso, bro, end, nf)); ry += ptr.x * 20 * (1 - bro);
     let rx = lerp(6, 54, iso) - ptr.y * 8; rx = lerp(rx, 4, Math.max(bro, nf));
     let rz = lerp(0, -30, iso);
-    let sc = lerp(1, .9, iso) * lerp(1, .6, bro) * lerp(1, .82, nf) * lerp(1, .86, end) * lerp(.94, 1, rev) * bump.s;
-    let py = float + iso * 10 - bro * vh * .05 + nf * vh * .1 - end * vh * .08 + (1 - rev) * 60;
+    let sc = lerp(1, .9, iso) * lerp(1, .6, bro) * lerp(1, .82, nf) * lerp(1, .86, end) * Math.max(.001, reveal) * bump.s;
+    let py = float + iso * 10 - bro * vh * .05 + nf * vh * .1 - end * vh * .08 + (1 - rev) * 20;
     if (hw > 0) { const turn = ease(seg(hp, .25, .82)); rx = lerp(rx, 56 - ptr.y * 6, hw); ry = lerp(ry, ptr.x * 10, hw); rz = lerp(rz, turn * 35, hw); sc = lerp(sc, 1.06, hw); py = lerp(py, vh * .14 + float * .5, hw); }
     if (!dragging) { yawV += (-24 * dragYaw - 2 * Math.sqrt(24) * yawV) * dt; dragYaw += yawV * dt; }
-    phoneRoot.position.set(0, -py, 0);
+    pyNow = py; phoneRoot.position.set(0, -py, 0);
     phoneRoot.rotation.set(-rx * DEG, (ry + dragYaw) * DEG, -rz * DEG);
     phoneRoot.scale.setScalar(sc);
     MAT.scan.uniforms.uY.value = 1.3 - ((t * .22) % 1.3); MAT.scan.uniforms.uO.value = on;
@@ -882,25 +1023,25 @@ import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.j
     // chapter change: the bear hops, the dots update
     let chap = 0; for (let i = 0; i < CH.length; i++) if (P0 + .001 >= CH[i][1]) chap = i;
     if (chap !== lastChap) {
-      if (lastChap >= 0 && !still) bear.hop();
+      if (lastChap >= 0 && !still) { bear.hop(); chapBlast = true; }
       [...chapNav.children].forEach((b, i) => { b.classList.toggle("on", i === chap); b.classList.toggle("show", i === chap); });
       clearTimeout(chapHideT); chapHideT = setTimeout(() => chapNav.querySelectorAll(".show").forEach(b => b.classList.remove("show")), 1600);
       lastChap = chap;
     }
 
-    // candles float around the phone at the start and the end, drifting gently
+    // candles circle the phone at the start and the end
     const ov = clamp((1 - ease(seg(p, .02, .07))) + ease(seg(p, .92, .97)), 0, 1) * rev;
-    props.forEach(o => {
+    orbit.forEach(o => {
       o.grp.visible = ov > .01; if (!o.grp.visible) return;
-      const R = o.r * lerp(1.5, 1, ov), a = o.a + (still ? 0 : Math.sin(t * .12 + o.i) * .05);
-      o.grp.position.set(Math.sin(a) * R, -(o.y + Math.cos(a) * R * .2) + (still ? 0 : Math.sin(t * .8 + o.i * 1.3) * 6 * k), Math.cos(a) * R * .6);
-      o.grp.rotation.set(0, (still ? 20 : t * 14 + o.i * 40) * DEG, -Math.sin(t * .5 + o.i) * 6 * DEG); o.grp.scale.setScalar(ov);
+      const a = o.i / orbit.length * Math.PI * 2 + (still ? 0 : t * .32 * o.sp) + P0 * 6, R = PW * .98 * lerp(.45, 1, ov);
+      const x = Math.sin(a) * R, z = Math.cos(a) * R * .8, y = o.yo + Math.cos(a) * R * .22 + Math.sin(t * 1.2 + o.i) * 7 * k;
+      o.grp.position.set(x, -y, z); o.grp.rotation.set(0, (still ? 20 : t * 50 + o.i * 40) * DEG, -Math.sin(t + o.i) * 12 * DEG); o.grp.scale.setScalar(ov);
     });
 
     // notifications pop out of the phone one by one, stack up, then float away
     notes.forEach(n => {
       const a = still ? (nf > .5 ? 1 : 0) : backS(seg(p, .18 + n.i * .02, .215 + n.i * .02)), out = ease(seg(p, .265 + n.i * .006, .295 + n.i * .006));
-      const o = clamp(a * 2, 0, 1) * (1 - out);
+      const o = clamp(a * 2, 0, 1) * (1 - out); n.a = a;
       n.m.visible = o > .001; if (!n.m.visible) return;
       n.m.material.opacity = o;
       const ty = lerp(-PH * .3, -vh * .3 + n.i * 66 * k, a) - out * vh * .25, tz2 = lerp(-40, 40 + (2 - n.i) * 14, a) + out * 80;
@@ -934,7 +1075,7 @@ import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.j
       hDots.visible = hw > .01 && !lite; hDots.material.uniforms.uOp.value = hw; hDots.material.uniforms.uT.value = t;
       holo.forEach(h => {
         const g = still ? (hw > .5 ? 1 : 0) : backS(seg(hp, .12 + h.i * .018, .24 + h.i * .018), 1.1) * (1 - ease(seg(hp, .84, .95)));
-        h.grp.visible = g > .003; if (h.grp.visible) h.grp.scale.z = Math.max(.001, g);
+        h.g = g; h.grp.visible = g > .003; if (h.grp.visible) h.grp.scale.z = Math.max(.001, g);
       });
     }
     const hiV = win(hp, .42, .84, .04); setOp("hi", hiV);
@@ -951,18 +1092,18 @@ import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.j
       c.grp.rotation.set(-(1 - e) * 50 * DEG, -Math.sin(a) * 22 * e * DEG, 0);
       c.grp.scale.setScalar(lerp(.25, 1 + f * .16, e));
       c.card.material.opacity = lerp(.2, .6 + .4 * f, clamp(e, 0, 1));
-      c.glow.material.opacity = f * clamp(e, 0, 1) * .55;
+      c.pulse = (c.pulse || 0) * Math.exp(-dt * 3); c.glow.material.opacity = f * clamp(e, 0, 1) * .55 + c.pulse * .7;
       if (z * e > bestZ) { bestZ = z * e; best = c.i; }
     });
     const bkV = win(p, .72, .86, .02);
     setOp("bk", bkV);
     if (bkV > 0 && best !== front) {
-      front = best; scramble($("bkn"), cards[best].n, .5);
+      if (front >= 0) cardBlast = best; front = best; scramble($("bkn"), cards[best].n, .5);
       if (!still) gsap.fromTo("#bkn", { y: 8, opacity: .4 }, { y: 0, opacity: 1, duration: .5, ease: "power3.out", overwrite: true });
     }
 
     // the end: gold coins fall
-    if (p > .935 && !burstDone) { burstDone = true; dropCoins(); bear.poke(); bear.hop(); } else if (p < .9) burstDone = false;
+    if (p > .935 && !burstDone) { burstDone = true; dropCoins(); bear.poke(); bear.hop(); shockAt(.5, 3.6); waveAt(); flashAt(2.4); fireworks(); } else if (p < .9) burstDone = false;
     stepCoins(dt);
 
     // the camera: steady; it rises a little for the hologram and pulls back at the end
@@ -970,6 +1111,78 @@ import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.j
     camera.lookAt(0, -hw * 20 + bro * 8, 0);
     camera.updateMatrixWorld(); scene.updateMatrixWorld();
     if (mirror && mirror.visible) { mirror.matrix.multiplyMatrices(RM, shell.matrixWorld); mirror.updateMatrixWorld(true); }
+
+    // ---- blasts and sparks ----
+    spMat.uniforms.uRes.value.set(W * dprCur, H * dprCur);
+    _c.set(0, root.position.y - py, 0);
+    if (!still) {
+      if (introStage === 0) { introStage = 1; implode(_w.set(0, root.position.y, 0)); }
+      if (introStage === 1 && age > .62) { introStage = 2; bang(_w.set(0, root.position.y, 0)); }
+    }
+    if (chapBlast) { chapBlast = false; blast(_c.set(0, root.position.y - py, 0)); }
+    notes.forEach(n => {
+      if ((n.a || 0) > .55 && !n.popped && n.m.visible) { n.popped = true; n.m.getWorldPosition(_w); burst(_w, 26, { speed: 220, life: [.4, .9], size: [2, 4.5], pal: ["cyan", "violet", "white"], grav: 40 }); }
+      else if ((n.a || 0) < .1) n.popped = false;
+    });
+    const spinSpeed = Math.abs(spinDeg - lastSpin) / Math.max(dt, .001); lastSpin = spinDeg;
+    if (!still && !lite && rev > .9) {
+      if (spinSpeed > 70) edgeSparks(Math.min(5, Math.round(spinSpeed / 110 + Math.random())), ["cyan", "violet", "gold"]);
+      if (Math.abs(yawV) > 140) edgeSparks(Math.min(4, Math.round(Math.abs(yawV) / 160 + Math.random())), ["cyan", "white"]);
+    }
+    if (!still && rev > .5) {
+      emberAcc += dt * (lite ? 6 : 16);
+      while (emberAcc >= 1) {
+        emberAcc -= 1; const ex = (Math.random() - .5) * PW * 2.4, ez = (Math.random() - .5) * PW * 1.4 - 20 * k;
+        spawn(ex, FY + 2, ez, (Math.random() - .5) * 18, 38 + Math.random() * 62, (Math.random() - .5) * 18, 1.8 + Math.random() * 1.4, (1.3 + Math.random() * 1.9) * k, PAL[["cyan", "violet", "gold", "cyan"][Math.random() * 4 | 0]], .25, -14, 1.3);
+      }
+    }
+    // energy beams holding the layers, with light running up them
+    const bo = clamp(open, 0, 1) * layerOp;
+    beamL.material.opacity = bo * .85;
+    if (bo > .01) {
+      const arr = beamL.geometry.attributes.position.array; let q = 0;
+      layers.forEach(L => { [[-1, -1], [1, -1], [1, 1], [-1, 1]].forEach(([sx, sy3]) => {
+        const x = sx * L.w / 2, y = L.grp.position.y + sy3 * L.h / 2;
+        arr[q++] = x; arr[q++] = y; arr[q++] = zS + .5 * k; arr[q++] = x; arr[q++] = y; arr[q++] = L.grp.position.z;
+      }); });
+      beamL.geometry.attributes.position.needsUpdate = true;
+      if (!lite && bo > .4) {
+        _n.set(0, 0, 1).transformDirection(phoneRoot.matrixWorld);
+        for (let i = 0; i < 2; i++) {
+          const L = layers[1 + (Math.random() * 2 | 0)], sx = Math.random() < .5 ? -1 : 1, sy3 = Math.random() < .5 ? -1 : 1;
+          _w.set(sx * L.w / 2, L.grp.position.y + sy3 * L.h / 2, zS + .5 * k); phoneRoot.localToWorld(_w);
+          const v = 110 + Math.random() * 80; spawn(_w.x, _w.y, _w.z, _n.x * v, _n.y * v, _n.z * v, .55 + Math.random() * .4, (1.6 + Math.random() * 1.8) * k, PAL.cyan, 0, 0, 1.6);
+        }
+      }
+    }
+    // hologram: rings spread over the screen, each candle pops with sparks
+    hRings.forEach((r, i) => { const s3 = ((t * .45 + i / 3) % 1); r.visible = hw > .01; r.scale.setScalar(.12 + s3 * .95); r.material.opacity = (1 - s3) * hw * .55; });
+    holo.forEach(h => {
+      if (h.g > .85 && !h.popped && h.grp.visible) { h.popped = true; _w.set(0, 0, h.top); h.grp.localToWorld(_w); burst(_w, 10, { speed: 150, life: [.35, .7], size: [1.8, 3.6], pal: [h.up ? "cyan" : "pink", "white"], grav: 30, drag: 2.6 }); }
+      else if (h.g < .1) h.popped = false;
+    });
+    // brokers: sparks when a new card comes to the front; light rises from the ring
+    if (cardBlast >= 0) { const c = cards[cardBlast]; c.card.getWorldPosition(_w); burst(_w, 34, { speed: 260, life: [.4, .9], size: [2, 4.5], pal: ["gold", "cyan", "white"], grav: 50 }); c.pulse = 1; cardBlast = -1; }
+    if (bro > .5 && !lite && !still) for (let i = 0; i < 2; i++) {
+      const a = Math.random() * Math.PI * 2; _w.set(Math.cos(a) * RR * 1.2, ring.position.y, Math.sin(a) * RR * 1.2); root.localToWorld(_w);
+      spawn(_w.x, _w.y, _w.z, 0, 50 + Math.random() * 60, 0, 1.2 + Math.random() * .6, (1.8 + Math.random() * 2) * k, PAL[Math.random() < .7 ? "cyan" : "violet"], .4, -10, 1.4);
+    }
+    // comet trails behind the circling candles
+    if (trail) {
+      const on2 = ov > .01 && !still && !lite, A = trailA;
+      orbit.forEach(o => {
+        if (on2) { o.grp.getWorldPosition(_w); o.hist.unshift([_w.x, _w.y, _w.z]); if (o.hist.length > TL) o.hist.pop(); } else if (o.hist.length) o.hist.pop();
+        for (let j = 0; j < TL; j++) {
+          const idx = o.i * TL + j, h = o.hist[j];
+          if (h) { A.p.array[idx * 3] = h[0]; A.p.array[idx * 3 + 1] = h[1]; A.p.array[idx * 3 + 2] = h[2]; const q = 1 - j / TL; A.s.array[idx] = (1.5 + 5 * q) * k; A.a.array[idx] = q * q * .55 * Math.max(ov, .25); }
+          else { A.a.array[idx] = 0; A.s.array[idx] = 0; }
+        }
+      });
+      A.p.needsUpdate = true; A.s.needsUpdate = true; A.a.needsUpdate = true; trail.visible = orbit.some(o => o.hist.length);
+    }
+    stepSparks(dt);
+    rays.material.uniforms.uT.value = t; raysKick = Math.max(0, raysKick - dt * 1.4); rays.material.uniforms.uO.value = rev * (.65 + .35 * Math.max(bro, end, hw, nf)) * (1 - iso * .5) + raysKick * rev; rays.position.y = -py;
+    floorU.uT.value = t;
 
     // dust: drifts up through the light; your finger pushes it away
     const fOn = t - finger.t < .5; finger.s = lerp(finger.s, fOn ? 1 : 0, 1 - Math.exp(-dt * 6));

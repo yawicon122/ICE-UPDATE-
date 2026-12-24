@@ -2,30 +2,42 @@
    lightning, and light shafts. Physics runs on its own clock (ts) so a blast can go into slow motion while the camera stays still. */
 import {
   WebGLRenderTarget, Mesh, InstancedMesh, PlaneGeometry, IcosahedronGeometry, BufferGeometry, Float32BufferAttribute, ShaderMaterial,
-  Vector2, Vector3, Vector4, Matrix4, Object3D, HalfFloatType, LinearFilter, LinearMipmapLinearFilter, AdditiveBlending, DoubleSide, DynamicDrawUsage
+  Vector2, Vector3, Vector4, Matrix4, Object3D, Color, HalfFloatType, LinearFilter, LinearMipmapLinearFilter, AdditiveBlending, DoubleSide, DynamicDrawUsage
 } from "three";
 
 /* ---------- water ---------- */
 export const WATER_V = "varying vec3 vW;void main(){vec4 w=modelMatrix*vec4(position,1.);vW=w.xyz;gl_Position=projectionMatrix*viewMatrix*w;}";
 export const WATER_F = `uniform float uT;uniform vec4 uW;uniform vec3 uC1;uniform vec3 uC2;uniform vec4 uRp[8];uniform sampler2D tR;uniform vec2 uRS;uniform float uRO;varying vec3 vW;
+  uniform sampler2D tW;uniform vec4 uWB;uniform vec2 uWPx;uniform float uWO;uniform int uPi;uniform vec3 uPc;uniform float uFl;
   float fh(float n){return fract(sin(n*91.7)*4375.85);}
   float h2(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}
+  float vn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h2(i),h2(i+vec2(1,0)),f.x),mix(h2(i+vec2(0,1)),h2(i+1.),f.x),f.y);}
+  float vor(vec2 p){vec2 i=floor(p),f=fract(p);float a=9.,b=9.;for(int y=-1;y<=1;y++)for(int x=-1;x<=1;x++){vec2 g=vec2(x,y),r=g+vec2(h2(i+g),h2(i+g+17.3))-f;float d=dot(r,r);if(d<a){b=a;a=d;}else if(d<b)b=d;}return sqrt(b)-sqrt(a);}
   void main(){vec2 P=vW.xz;float d=length(P);float far=1./(1.+d/650.);vec2 n=vec2(0.);float fo=0.;
     n+=.5*cos(dot(P,vec2(.021,.013))+uT*1.1)*vec2(.85,.53);n+=.42*cos(dot(P,vec2(-.017,.034))+uT*1.5)*vec2(-.45,.89);
     n+=.3*cos(dot(P,vec2(.052,-.041))-uT*2.)*vec2(.79,-.62);n+=.1*cos(dot(P,vec2(.09,.11))+uT*2.7)*vec2(.63,.77);n*=far;
     float wave=0.;for(int i=0;i<4;i++){float age=uT-uW[i];if(age>0.&&age<2.4){float x=(d-age*620.)/60.,e=exp(-x*x)*(1.-age/2.4);n+=P/max(d,1.)*sin(x*3.)*e*3.2;wave+=e;}}
-    for(int i=0;i<8;i++){float age=uT-uRp[i].z;if(age>0.&&age<2.4){vec2 q=P-uRp[i].xy;float l=length(q),x=(l-age*170.)/17.,e=exp(-x*x*.4)*(1.-age/2.4)*uRp[i].w/(1.+l*.006);n+=q/max(l,1.)*sin(x*2.2)*e*3.;fo+=e;}}
-    vec2 c=P/95.,id=floor(c);float hh=h2(id),tt=uT*.4+hh*9.,cy=floor(tt),ph=tt-cy;                                  // small drops, now and then
-    if(h2(id+cy*.37)>.72){vec2 q=fract(c)-.5-.28*(vec2(h2(id+cy+1.7),h2(id+cy+4.1))-.5);float l=length(q),x=(l-ph*.33)/.03;n+=q/max(l,.01)*sin(x*2.)*exp(-x*x*.5)*(1.-ph)*1.6*far;}
+    vec4 w=vec4(0.);float ice=0.,rim=0.,cr=0.;vec2 wu=(P-uWB.xy)/uWB.zw,we=min(wu,1.-wu);
+    if(uWO>.5){if(min(we.x,we.y)>0.){w=texture2D(tW,wu);vec2 g=vec2(texture2D(tW,wu-vec2(uWPx.x,0.)).r-texture2D(tW,wu+vec2(uWPx.x,0.)).r,texture2D(tW,wu-vec2(0.,uWPx.y)).r-texture2D(tW,wu+vec2(0.,uWPx.y)).r);
+        n+=clamp(g*2.6,-3.4,3.4);fo+=clamp(length(g)*.55-.04,0.,.8);ice=smoothstep(.01,.13,w.b);rim=ice*(1.-smoothstep(.13,.36,w.b));}}
+    else{for(int i=0;i<8;i++){float age=uT-uRp[i].z;if(age>0.&&age<2.4){vec2 q=P-uRp[i].xy;float l=length(q),x=(l-age*170.)/17.,e=exp(-x*x*.4)*(1.-age/2.4)*uRp[i].w/(1.+l*.006);n+=q/max(l,1.)*sin(x*2.2)*e*3.;fo+=e;}}}
+    if(ice>0.){n=mix(n,(vec2(vn(P*.05),vn(P*.05+9.))-.5)*.7,ice*.92);cr=smoothstep(.06,0.,vor(P/70.+vn(P*.02)*.6))+.45*smoothstep(.07,0.,vor(P/24.+3.));}
     vec3 V=normalize(cameraPosition-vW);float fr=.03+.97*pow(1.-clamp(V.y,0.,1.),5.);
     vec2 uv=gl_FragCoord.xy/uRS,o=n*vec2(.011,.02)*(.35+far);
-    float bl=mix(1.9,.7,smoothstep(0.,900.,d));vec3 r=min(texture2D(tR,uv+o,bl).rgb,3.)*.44+min(texture2D(tR,uv+o*1.35-vec2(0.,.009),bl+.6).rgb,3.)*.32+min(texture2D(tR,uv+o*.7+vec2(0.,.014),bl+.6).rgb,3.)*.24;
+    float bl=mix(1.9,.7,smoothstep(0.,900.,d))+ice*1.1;vec3 r=min(texture2D(tR,uv+o,bl).rgb,3.)*.44+min(texture2D(tR,uv+o*1.35-vec2(0.,.009),bl+.6).rgb,3.)*.32+min(texture2D(tR,uv+o*.7+vec2(0.,.014),bl+.6).rgb,3.)*.24;
     vec2 g=(P+n*9.)/46.;vec2 fw=max(fwidth(P/46.),vec2(1e-4));vec2 q=abs(fract(g-.5)-.5)/fw;float line=1.-min(min(q.x,q.y),1.);
     vec2 li=floor(g+.5);float rz=pow(fract(vW.z/760.-uT*(.16+.2*fh(li.x))+fh(li.x+3.)),14.)*step(q.x,1.6)*step(.55,fh(li.x+8.));
     float rx=pow(fract(vW.x/760.+uT*(.14+.16*fh(li.y+5.))+fh(li.y)),14.)*step(q.y,1.6)*step(.7,fh(li.y+2.));float run=rz+rx;
     float fl=(1.-smoothstep(150.,1500.,d))*(1.-smoothstep(-200.,320.,vW.z));vec3 lc=mix(uC1,uC2,.5+.5*sin(vW.x*.004+vW.z*.003));
-    vec3 col=vec3(.0025,.003,.008)+uC1*.014*exp(-d*d/140000.)+r*mix(.4,1.,fr)*uRO;
-    col+=lc*line*fl*(mix(.2,.075,uRO)+wave*1.5+run*2.)+lc*(wave*fl*.1+fo*.05*far);
+    vec3 col=vec3(.0025,.003,.008)+uC1*.014*exp(-d*d/140000.)+r*mix(.4,1.,fr)*uRO+vec3(.6,.72,1.)*uFl*fr*.5;
+    float L=dot(r,vec3(.38)),st=min(w.a,1.4);
+    if(st>.012){
+      if(uPi==1){float e=pow(1.-abs(2.*vn(P*.034+vec2(uT*1.2,-uT*.8))-1.),16.)+.7*pow(1.-abs(2.*vn(P*.075-uT*1.6)-1.),18.);col+=(uPc*.7+.3)*e*st*2.*(.65+.35*sin(uT*47.));}
+      else if(uPi==2){float f=vn(P*.05+vec2(0.,uT*1.5))*.6+vn(P*.12+vec2(uT*.8,uT*2.4))*.4;f=smoothstep(.72-st*.5,1.05-st*.2,f);col+=mix(vec3(1.,.13,.015),vec3(1.,.66,.2),f)*f*min(1.,st*1.3)*1.7;}
+      else if(uPi==3){col*=1.-.55*min(1.,st);col+=uPc*pow(vn(P*.028+n*.8+uT*.2),4.)*st*1.5;}
+      else if(uPi==4){vec3 gd=vec3(1.,.6,.16);col=mix(col,gd*(L*2.3+.035)+vec3(1.,.86,.55)*pow(clamp(L*1.5,0.,1.),3.)*.7+gd*fo*.35,min(1.,st*1.25)*.92);}}
+    if(ice>0.){vec3 ic=mix(vec3(.012,.035,.075),vec3(.1,.23,.36),vn(P*.016)*.7+.3*vn(P*.08));ic+=vec3(.45,.78,1.)*cr*(.34+L*.5)+step(.985,h2(floor(P/3.)))*(.4+.6*sin(uT*3.+h2(floor(P/3.)+2.)*60.))*.5;col=mix(col,ic*(.8+L)+r*.42,ice*.9)+vec3(.5,.88,1.)*rim*.85;}
+    col+=lc*line*fl*(mix(.2,.075,uRO)*(1.-ice*.6)+wave*1.5+run*2.)+lc*(wave*fl*.1+fo*.09*far);
     gl_FragColor=vec4(col,mix(max(.86*(1.-smoothstep(500.,2300.,d)),line*fl*.45),1.-smoothstep(3000.,11000.,d),uRO));}`;
 
 /* ---------- frost that grows from the edges, and cracks that heal ---------- */
@@ -68,12 +80,29 @@ const ARC_V = `attribute vec2 st;uniform vec3 uA;uniform vec3 uB;uniform float u
 const ARC_F = "uniform float uO;uniform vec3 uC2;varying vec2 vS;void main(){float e=abs(vS.y);float k=smoothstep(.2,.02,e)*2.6+pow(1.-e,3.)*.55;gl_FragColor=vec4(mix(uC2*1.6,vec3(1.),smoothstep(.35,.0,e))*k*uO,1.);}";
 
 /* ---------- the last pass: light shafts from the sun behind the phone, wide lens streaks, vignette, fine grain ---------- */
-export const FINISH_F = `uniform sampler2D tDiffuse;uniform sampler2D tB;uniform sampler2D tH;uniform float uT;uniform vec3 uSun;uniform float uL;uniform float uAsp;varying vec2 vUv;
-  void main(){vec3 c=texture2D(tDiffuse,vUv).rgb;float n=fract(sin(dot(vUv*vec2(1931.1,1723.7)+fract(uT*.37),vec2(12.9898,78.233)))*43758.5453);
-    if(uL>0.){vec2 st=(uSun.xy-vUv)*.075,p=vUv+st*n;float w=1.;vec3 s=vec3(0.);for(int i=0;i<11;i++){s+=min(texture2D(tB,p).rgb,1.6)*w;p+=st;w*=.9;}
-      vec2 dd=(uSun.xy-vUv)*vec2(uAsp,1.);s*=exp(-dot(dd,dd)*3.2)*uSun.z*.036;
-      vec3 h=vec3(0.);for(int i=-3;i<=3;i++){float x=float(i)*.055;h+=min(texture2D(tH,vUv+vec2(x,0.)).rgb,1.2)*exp(-x*x*50.);}h=max(h-.16,0.)*vec3(.55,.8,1.15)*.05;
-      vec3 a=(s+h)*uL;c=1.-(1.-c)*(1.-clamp(a,0.,.85));}
+export const FINISH_F = `uniform sampler2D tDiffuse;uniform sampler2D tB;uniform sampler2D tH;uniform sampler2D tF;uniform float uT;uniform vec3 uSun;uniform float uL;uniform float uAsp;uniform vec4 uBH;uniform vec3 uBC;uniform vec4 uSW[3];uniform float uHz;uniform float uDim;varying vec2 vUv;
+  float h2(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}
+  float vn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h2(i),h2(i+vec2(1,0)),f.x),mix(h2(i+vec2(0,1)),h2(i+1.),f.x),f.y);}
+  /* the glowing disc of gas around the black hole, seen almost from the side; one side is brighter because it races towards you */
+  vec3 disc(vec2 q,float R){float y=q.y/.24,rr=length(vec2(q.x,y)),a=atan(y,q.x);float m=smoothstep(R*1.2,R*1.65,rr)*smoothstep(R*5.2,R*1.9,rr);if(m<=0.)return vec3(0.);
+    float sw=uT*3.4*pow(R*1.7/max(rr,R*.6),1.5);vec2 d=vec2(cos(a+sw),sin(a+sw));float n=vn(d*2.6+rr/R*3.)*.66+vn(d*6.+rr/R*5.5)*.34;float dop=1.+.8*q.x/max(rr,1e-4);
+    vec3 hot=mix(uBC,vec3(1.,.96,.9),smoothstep(R*2.6,R*1.4,rr));return hot*m*(.18+1.7*n*n)*dop*dop*.95;}
+  void main(){vec2 uv=vUv,as=vec2(uAsp,1.);vec2 sp=vec2(0.);vec3 add=vec3(0.);float hole=1.;
+    for(int i=0;i<3;i++){vec4 s=uSW[i];if(s.w>.001){vec2 q=(vUv-s.xy)*as;float r=length(q),x=(r-s.z)/(.035+s.z*.07),e=exp(-x*x)*s.w;vec2 o=q/max(r,1e-3)/as*e*x*.055;uv-=o;sp+=o*.35;}}
+    if(uHz>0.){float ht=texture2D(tF,vUv).a+texture2D(tF,vUv-vec2(0.,.05)).a*.7;if(ht>.02){vec2 w=vec2(vn(vUv*as*26.+vec2(0.,-uT*3.2)),vn(vUv*as*26.+vec2(9.,-uT*3.2)))-.5;uv+=w*min(ht,1.)*uHz*.02;}}
+    if(uBH.w>.001){float R=uBH.z*uBH.w;vec2 q=(vUv-uBH.xy)*as;q=mat2(.95,-.312,.312,.95)*q;float r=length(q);
+      float E2=R*R*2.3,far=smoothstep(R*16.,R*5.,r);vec2 l=q*(1.-E2/max(r*r,1e-7)*far);float tw=.9*far*R*R/(r*r+R*R);l=mat2(cos(tw),-sin(tw),sin(tw),cos(tw))*l;
+      vec2 b=mat2(.95,.312,-.312,.95)*l;uv=uBH.xy+b/as;sp+=normalize(q+1e-5)/as*.0045*smoothstep(R*4.,R*1.2,r);
+      hole=smoothstep(R*.985,R*1.03,r);
+      if(r<R*8.){add+=disc(l,R)*hole*(l.y>0.?1.:.45);add+=mix(uBC,vec3(1.),.75)*exp(-pow((r-R*1.05)/(R*.035),2.))*1.1;add+=uBC*exp(-max(r-R,0.)/(R*1.1))*.3*hole;
+        if(q.y<R*.1)add+=disc(q,R)*smoothstep(R*.1,-R*.05,q.y);}}
+    uv=clamp(uv,.001,.999);vec3 c;if(dot(sp,sp)>1e-8)c=vec3(texture2D(tDiffuse,clamp(uv+sp,.001,.999)).r,texture2D(tDiffuse,uv).g,texture2D(tDiffuse,clamp(uv-sp,.001,.999)).b);else c=texture2D(tDiffuse,uv).rgb;
+    float n=fract(sin(dot(vUv*vec2(1931.1,1723.7)+fract(uT*.37),vec2(12.9898,78.233)))*43758.5453);
+    if(uL>0.){vec2 st=(uSun.xy-uv)*.075,p=uv+st*n;float w=1.;vec3 s=vec3(0.);for(int i=0;i<11;i++){s+=min(texture2D(tB,p).rgb,1.6)*w;p+=st;w*=.9;}
+      vec2 dd=(uSun.xy-uv)*as;s*=exp(-dot(dd,dd)*3.2)*uSun.z*.036;
+      vec3 h=vec3(0.);for(int i=-3;i<=3;i++){float x=float(i)*.055;h+=min(texture2D(tH,uv+vec2(x,0.)).rgb,1.2)*exp(-x*x*50.);}h=max(h-.16,0.)*vec3(.55,.8,1.15)*.05;
+      vec3 a=(s+h)*uL;a=a/(1.+a*1.6);c=1.-(1.-c)*(1.-clamp(a,0.,.5));}
+    c*=hole*uDim;c=1.-(1.-c)*(1.-clamp(add,0.,.97));
     vec2 d=vUv-.5;c*=1.-dot(d,d)*.5;c+=(n-.5)*.014;gl_FragColor=vec4(c,1.);}`;
 
 const ORB_F = `uniform float uT;uniform float uO;uniform vec3 uC1;uniform vec3 uC2;varying vec2 vUv;
@@ -83,10 +112,10 @@ const ORB_F = `uniform float uT;uniform float uO;uniform vec3 uC1;uniform vec3 u
     float core=exp(-pow(r/(R*.75),2.)*1.4)*2.4;float shell=exp(-pow((r-R*(.95+.35*n))/.035,2.))*1.5;float arms=pow(n,3.)*smoothstep(1.,.15,r)*smoothstep(0.,.25,r)*1.7;
     float ring=exp(-pow((r-(1.-fract(uT*1.4))*.9)/.03,2.))*smoothstep(1.,.5,r)*.6;vec3 c=vec3(1.)*core+mix(uC2,vec3(1.),.35)*shell+mix(uC1,uC2,n)*arms*1.4+uC2*ring;gl_FragColor=vec4(c*uO*smoothstep(1.,.8,r),1.);}`;
 
-export function createReal({ renderer, scene, camera, bgScene, bgCam, bgU, sky, floorU, RM, still }) {
+export function createReal({ renderer, scene, camera, bgScene, bgCam, bgU, sky, floorU, RM, still, water = null, fluid = null }) {
   const cU = { uC1: { value: sky.c1 }, uC2: { value: sky.c2 } }, rs = new Vector2(8, 8), RS = { value: rs };
   const rt = new WebGLRenderTarget(8, 8, { type: HalfFloatType, minFilter: LinearMipmapLinearFilter, magFilter: LinearFilter, generateMipmaps: true });
-  Object.assign(floorU, { uRp: { value: Array.from({ length: 8 }, () => new Vector4(0, 0, -9, 0)) }, tR: { value: rt.texture }, uRS: RS, uRO: { value: 0 } });
+  Object.assign(floorU, { uRp: { value: Array.from({ length: 8 }, () => new Vector4(0, 0, -9, 0)) }, tR: { value: rt.texture }, uRS: RS, uRO: { value: 0 }, tW: { value: null }, uWB: { value: new Vector4(0, 0, 1, 1) }, uWPx: { value: new Vector2(1, 1) }, uWO: { value: 0 }, uPi: { value: 0 }, uPc: { value: new Vector3(1, 1, 1) }, uFl: { value: 0 } });
   const st = { on: !still, q: .5, every: 2, n: 0, w: 8, h: 8, ts: 1 }, _p = new Vector3(), id = new Matrix4();
 
   function resize(w, h) { st.w = w; st.h = h; rs.set(w, h); rt.setSize(Math.max(2, Math.round(w * st.q)), Math.max(2, Math.round(h * st.q))); }
@@ -98,29 +127,30 @@ export function createReal({ renderer, scene, camera, bgScene, bgCam, bgU, sky, 
     const old = renderer.getRenderTarget(), ac = renderer.autoClear, V = bgU.uV.value, vx = V.x, vy = V.y;
     rt.scissorTest = true; rt.scissor.set(0, 0, rt.width, Math.min(rt.height, Math.ceil(rt.height * (hy + .03))));
     renderer.autoClear = false; renderer.setRenderTarget(rt); renderer.clear();
-    V.set(rt.width, rt.height); rs.set(rt.width, rt.height); bgU.uH.value = hy; renderer.render(bgScene, bgCam);
+    V.set(rt.width, rt.height); rs.set(rt.width, rt.height); bgU.uH.value = hy; if (fluid) fluid.view.material.uniforms.uH.value = hy; if (st.before) st.before(true); renderer.render(bgScene, bgCam);
     scene.matrixAutoUpdate = false; scene.matrix.copy(RM); scene.matrixWorldNeedsUpdate = true; renderer.render(scene, camera);
     scene.matrix.copy(id); scene.matrixWorldNeedsUpdate = true; scene.updateMatrixWorld();
-    V.set(vx, vy); rs.set(st.w, st.h); bgU.uH.value = -1; renderer.setRenderTarget(old); renderer.autoClear = ac;
+    V.set(vx, vy); rs.set(st.w, st.h); bgU.uH.value = -1; if (fluid) fluid.view.material.uniforms.uH.value = -1; if (st.before) st.before(false); renderer.setRenderTarget(old); renderer.autoClear = ac;
     hide.forEach((o, i) => { if (o) o.visible = vis[i]; });
   }
   let rpI = 0, rpT = 0;
-  function ripple(x, z, a = 1) { const t = performance.now() / 1000; if (a < 1 && t - rpT < .07) return; rpT = t; floorU.uRp.value[rpI++ % 8].set(x, z, t, a); }
+  function ripple(x, z, a = 1) { if (water && water.on) { water.drop(x, z, (9 + 9 * a) * dim.k, 1.5 * a); return; } const t = performance.now() / 1000; if (a < 1 && t - rpT < .07) return; rpT = t; floorU.uRp.value[rpI++ % 8].set(x, z, t, a); }
 
   /* ice shards with real weight: they fly, tumble, bounce, slide and melt into the water */
   const N = 130, S = Array.from({ length: N }, () => ({ p: new Vector3(), v: new Vector3(), r: new Vector3(), w: new Vector3(), s: new Vector3(), age: 9, life: 0, m: 0, hit: false }));
   let orb = null, mesh = null, frost = [], fm = null, arcs = [], head = 0, live = 0, dim = null, onHit = null; const O = new Object3D();
+  const iceMat = M => M(new ShaderMaterial({ transparent: true, depthWrite: false, vertexShader: ICE_V, fragmentShader: ICE_F, uniforms: { tSky: sky.bgExtra.tSky, uRS: RS, uT: { value: 0 }, ...cU } }));
   function build(o) {
     dim = o; const { add, G, M, shell, scrGeo, PH, D, zS, k } = o;
     const g = G(new IcosahedronGeometry(1, 0)), a = g.attributes.position, key = {};                                // one rough crystal, stretched differently for every shard
     for (let i = 0; i < a.count; i++) { const kk = [a.getX(i), a.getY(i), a.getZ(i)].map(v => v.toFixed(2)).join(); const j = key[kk] || (key[kk] = [.6 + Math.random() * .7, .75 + Math.random() * .6, .55 + Math.random() * .7]); a.setXYZ(i, a.getX(i) * j[0], a.getY(i) * j[1], a.getZ(i) * j[2]); }
-    mesh = add(scene, new InstancedMesh(g, M(new ShaderMaterial({ transparent: true, depthWrite: false, vertexShader: ICE_V, fragmentShader: ICE_F, uniforms: { tSky: sky.bgExtra.tSky, uRS: RS, uT: { value: 0 }, ...cU } })), N));
+    mesh = add(scene, new InstancedMesh(g, iceMat(M), N));
     mesh.instanceMatrix.setUsage(DynamicDrawUsage); mesh.frustumCulled = false; mesh.renderOrder = 30; mesh.visible = false; S.forEach(s => s.age = s.life + 9);
     O.scale.setScalar(.0001); O.updateMatrix(); for (let i = 0; i < N; i++) mesh.setMatrixAt(i, O.matrix); mesh.instanceMatrix.needsUpdate = true;
     fm = M(new ShaderMaterial({ transparent: true, depthWrite: false, vertexShader: "varying vec2 vUv;void main(){vUv=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}", fragmentShader: FROST, uniforms: { uF: { value: 0 }, uCr: { value: new Vector3(0, 0, 9) }, uT: { value: 0 }, uC2: cU.uC2 } }));
-    const f1 = new Mesh(scrGeo, fm); f1.position.z = zS + 2.2 * k; f1.renderOrder = 17; shell.add(f1);
+    const f1 = new Mesh(scrGeo, fm); f1.position.z = zS + 2.2 * k; f1.renderOrder = 17; (o.front || shell).add(f1);
     const f2 = new Mesh(scrGeo, fm); f2.position.z = -D / 2 - .5 * k; f2.rotation.y = Math.PI; f2.renderOrder = 17; shell.add(f2); frost = [f1, f2];
-    orb = add(scene, new Mesh(G(new PlaneGeometry(300 * k, 300 * k)), M(new ShaderMaterial({ transparent: true, depthWrite: false, depthTest: false, blending: AdditiveBlending, vertexShader: "varying vec2 vUv;void main(){vUv=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}", fragmentShader: ORB_F, uniforms: { uT: { value: 0 }, uO: { value: 0 }, ...cU } })))); orb.renderOrder = 45; orb.visible = false;
+    orb = add(scene, new Mesh(G(new PlaneGeometry(300 * k, 300 * k)), M(new ShaderMaterial({ transparent: true, depthWrite: false, depthTest: false, blending: AdditiveBlending, vertexShader: "varying vec2 vUv;void main(){vUv=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}", fragmentShader: ORB_F, uniforms: { uT: { value: 0 }, uO: { value: 0 }, uC1: { value: new Color() }, uC2: { value: new Color() } } })))); orb.renderOrder = 45; orb.visible = false;
     const Q = 60, ag = G(new BufferGeometry()), sa = new Float32Array((Q + 1) * 4), ix = [];
     for (let i = 0; i <= Q; i++) { sa.set([i / Q, -1, i / Q, 1], i * 4); if (i < Q) ix.push(i * 2, i * 2 + 1, i * 2 + 2, i * 2 + 1, i * 2 + 3, i * 2 + 2); }
     ag.setAttribute("st", new Float32BufferAttribute(sa, 2)); ag.setAttribute("position", new Float32BufferAttribute(new Float32Array((Q + 1) * 6), 3)); ag.setIndex(ix);
@@ -146,6 +176,7 @@ export function createReal({ renderer, scene, camera, bgScene, bgCam, bgU, sky, 
       const s = S[i]; if (s.age > s.life + 1.2) { if (s.m) { O.scale.setScalar(.0001); O.position.set(0, -9e4, 0); O.updateMatrix(); mesh.setMatrixAt(i, O.matrix); s.m = 0; } continue; }
       live++; s.m = 1; s.age += dt;
       if (!s.rest) {
+        if (st.pull) { const u = st.pull, dx = u.x - s.p.x, dy = u.y - s.p.y, dz = u.z - s.p.z, r2 = dx * dx + dy * dy + dz * dz, f = u.g / (r2 + 2500 * k * k) * dt; s.v.x += (dx - dy * .8) * f; s.v.y += (dy + dx * .8) * f + 1150 * k * dt; s.v.z += dz * f; if (r2 < 900 * k * k) { s.age = s.life + 1.3; continue; } }
         s.v.y -= 1250 * k * dt; s.v.x *= dr; s.v.z *= dr; s.p.addScaledVector(s.v, dt); s.r.addScaledVector(s.w, dt);
         const fl = FY + s.s.z * .8;
         if (s.p.y < fl && s.v.y < 0) {
@@ -165,6 +196,6 @@ export function createReal({ renderer, scene, camera, bgScene, bgCam, bgU, sky, 
   function glass(f, t) { if (!fm) return; fm.uniforms.uF.value = f; fm.uniforms.uT.value = t; const on = f > .001 || fm.uniforms.uCr.value.z < 1.7; frost[0].visible = on; frost[1].visible = f > .001; }
   function crack(u, v) { if (fm && !still) fm.uniforms.uCr.value.set(u, v, 0); }
   function frame(dt, t, f, FY) { if (fm && fm.uniforms.uCr.value.z < 9) fm.uniforms.uCr.value.z += dt * Math.max(st.ts, .3); glass(f, t); stepIce(dt * st.ts, FY); stepArcs(dt); }
-  function ball(c, at, t) { if (!orb) return; orb.visible = c > .01; if (c > .01) { orb.position.copy(at); orb.material.uniforms.uO.value = c; orb.material.uniforms.uT.value = t; } }
-  return { st, ball, resize, reflect, ripple, build, shatter, arc, crack, frame, set onHit(f) { onHit = f; }, S };
+  function ball(c, at, t, a, b) { if (!orb) return; orb.visible = c > .01; if (c > .01) { if (a) { orb.material.uniforms.uC1.value.copy(a); orb.material.uniforms.uC2.value.copy(b); } orb.position.copy(at); orb.material.uniforms.uO.value = c; orb.material.uniforms.uT.value = t; } }
+  return { st, ball, iceMat, resize, reflect, ripple, build, shatter, arc, crack, frame, set onHit(f) { onHit = f; }, S };
 }

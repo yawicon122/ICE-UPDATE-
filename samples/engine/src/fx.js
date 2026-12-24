@@ -10,13 +10,13 @@ const TAU = Math.PI * 2;
 // colours for each part: start, spin, alerts, inside, 3D gold, brokers, join
 const MOOD = [
   ["#7a5cff", "#22d3ee", "#ff5fc4"], ["#2f7bff", "#35f0ff", "#8f6bff"], ["#d445ff", "#6a5cff", "#37d6ff"], ["#0fd6b0", "#2f8bff", "#7dffcf"],
-  ["#ffb02e", "#ff6a3d", "#ffe08a"], ["#3d6bff", "#ffc45a", "#5ee7ff"], ["#58d8ff", "#9a8cff", "#eaf8ff"]
+  ["#ffb02e", "#ff6a3d", "#ffe08a"], ["#3d6bff", "#ffc45a", "#5ee7ff"], ["#58d8ff", "#9a8cff", "#eaf8ff"], ["#3fa9ff", "#9fe6ff", "#ffffff"]
 ].map(m => m.map(c => new Color(c)));
 // the three light ribbons in each part: radius, height, turns, tilt, wave, brightness, lift
 const RIB = [
   { R: 1.0, h: 0, n: 1, x: 1, w: .05, o: .9, y: 0 }, { R: .82, h: .62, n: 2.6, x: 0, w: 0, o: 1.1, y: 0 }, { R: 1.05, h: .1, n: 1, x: .35, w: .2, o: .55, y: -.12 },
   { R: 1.2, h: .55, n: 1.4, x: .1, w: .06, o: .5, y: 0 }, { R: 1.15, h: .05, n: 1, x: .08, w: .05, o: .8, y: -.3 }, { R: 1.45, h: .3, n: 1.2, x: .2, w: .08, o: .5, y: .05 },
-  { R: 1.05, h: .7, n: 2, x: 0, w: .04, o: .9, y: .04 }
+  { R: 1.05, h: .7, n: 2, x: 0, w: .04, o: .9, y: .04 }, { R: 1.12, h: .34, n: 1.5, x: .3, w: .1, o: .75, y: -.05 }
 ];
 
 export const NOISE = `float h21(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}
@@ -24,7 +24,7 @@ export const NOISE = `float h21(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,
   float fbm(vec2 p){float s=0.,a=.5;for(int i=0;i<4;i++){s+=a*vn(p);p=mat2(1.6,1.2,-1.2,1.6)*p+7.3;a*=.5;}return s;}`;
 
 /* full-size background: the soft sky (drawn small, see below) + crisp stars, shooting stars, the glowing edge of a planet, a ripple where you tap */
-export const SKY_TOP = `uniform vec2 uV;uniform float uT;uniform float uA;uniform vec3 uK;uniform sampler2D tSky;uniform vec3 uC1;uniform vec3 uC2;uniform vec3 uC3;uniform float uP;uniform float uH;uniform vec2 uSun;
+export const SKY_TOP = `uniform vec2 uV;uniform float uT;uniform float uA;uniform vec3 uK;uniform sampler2D tSky;uniform vec3 uC1;uniform vec3 uC2;uniform vec3 uC3;uniform float uP;uniform float uH;uniform vec3 uFl;
   float hash(float n){return fract(sin(n)*43758.5453);}
   float h2(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}
   float vn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h2(i),h2(i+vec2(1,0)),f.x),mix(h2(i+vec2(0,1)),h2(i+1.),f.x),f.y);}
@@ -53,6 +53,7 @@ export const SKY_TOP = `uniform vec2 uV;uniform float uT;uniform float uA;unifor
       if(ph<.24){float q=ph/.24;vec2 s0=vec2((-.1+.8*hash(cyc*7.1+fi))*a,.72+.27*hash(cyc*3.7+fi));vec2 dir=normalize(vec2(1.,-.35-.35*hash(cyc*1.3+fi)));
         vec2 head=s0+dir*q*.62*a;vec2 rel=p-head;float along=dot(rel,-dir);float perp=length(rel+dir*along);
         col+=mix(vec3(.9,.95,1.),uC2,.3)*step(0.,along)*exp(-along*10.)*exp(-perp*perp*420000.)*sin(3.1416*q)*1.3*(1.-inside);}}
+    if(uFl.z>.005){vec2 fd=(uv-uFl.xy)*vec2(a,1.);float cl=dot(texture2D(tSky,uv).rgb,vec3(.6));col+=mix(uC2,vec3(.85,.9,1.),.65)*uFl.z*(cl*1.7+.03)*exp(-dot(fd,fd)*6.)*up*(1.-inside*.8);}
     if(uK.z<1.4){vec2 tp=vec2(uK.x*a,uK.y);float dr=length(p-tp);float w=exp(-pow((dr-uK.z*.6)*24.,2.))+.5*exp(-pow((dr-uK.z*.42)*30.,2.));col+=uC2*w*(1.-uK.z/1.4)*.4;}
     gl_FragColor=vec4(pow(max(col,0.),vec3(2.2)),1.);}`;
 
@@ -80,41 +81,43 @@ export function createFX({ renderer, bgCam, still }) {
   const rt = new WebGLRenderTarget(8, 8, { type: HalfFloatType, minFilter: LinearFilter, magFilter: LinearFilter, depthBuffer: false });
   const skyU = { uV: { value: new Vector2(8, 8) }, uT: { value: 0 }, uA: { value: 0 }, uE: { value: 1 }, ...cU }, skyScene = new Scene();
   skyScene.add(new Mesh(new PlaneGeometry(2, 2), new ShaderMaterial({ uniforms: skyU, depthTest: false, depthWrite: false, vertexShader: "void main(){gl_Position=vec4(position.xy,0.,1.);}", fragmentShader: SKY })));
-  const bgExtra = { tSky: { value: rt.texture }, uP: { value: 0 }, uH: { value: -1 }, uSun: { value: new Vector2() }, ...cU };
+  const bgExtra = { tSky: { value: rt.texture }, uP: { value: 0 }, uH: { value: -1 }, uFl: { value: new Vector3(.5, .8, 0) }, ...cU };
 
+  const fl = { t: { value: null }, w: { value: 0 } };
   let pts = null, ribs = [], edge = null, shapes = [], curI = -1, N = 0, flow = 0, dim = null, tick = 0;
 
-  const PV = `attribute vec3 pA;attribute vec3 pB;attribute vec4 rnd;uniform float uF;uniform float uT;uniform float uD;uniform vec4 uRA;uniform vec4 uRB;uniform float uI;uniform float uO;uniform vec3 uFg;uniform float uFS;uniform float uAt;uniform float uK;uniform float uCy;
+  const PV = `attribute vec3 pA;attribute vec3 pB;attribute vec3 pC;attribute vec4 rnd;uniform float uSz;uniform float uWv;uniform sampler2D tFl;uniform float uFw;uniform float uF;uniform float uT;uniform float uD;uniform vec4 uRA;uniform vec4 uRB;uniform float uI;uniform float uO;uniform vec3 uFg;uniform float uFS;uniform float uAt;uniform float uK;uniform float uCy;
     uniform vec3 uC1;uniform vec3 uC2;uniform vec3 uC3;varying vec3 vC;varying float vA;
     vec3 rot(vec3 p,vec4 r){float c=cos(r.x),s=sin(r.x);p.xz=mat2(c,-s,s,c)*p.xz;c=cos(r.y);s=sin(r.y);p.xy=mat2(c,-s,s,c)*p.xy;c=cos(r.z);s=sin(r.z);p.yz=mat2(c,-s,s,c)*p.yz;
       p.y+=r.w*(sin(p.x*.02/uK+uT*1.6)+sin(p.z*.026/uK-uT*1.2)+.6*sin((p.x+p.z)*.045/uK+uT*2.1))*13.*uK;return p;}
     void main(){float u=clamp((uF-rnd.x*.4)/.6,0.,1.);u=u*u*u*(u*(u*6.-15.)+10.);
-      vec3 a=rot(pA,uRA),b=rot(pB,uRB);float m=sin(3.14159*u);
+      vec3 a=rot(pA,uRA),b=rot(mix(pB,pC,uWv),uRB);float m=sin(3.14159*u);
       vec3 p=mix(a,b,u);float an=rnd.y*6.283+u*4.;p+=vec3(cos(an),sin(an*1.3),sin(an))*m*(30.+70.*rnd.z)*uK;    // on the way, each one takes its own curved path
       p+=vec3(sin(uT*.7+rnd.y*40.),cos(uT*.6+rnd.z*40.),sin(uT*.5+rnd.w*40.))*2.6*uK;
       p*=uI;p.y+=uCy;
       vec4 w=modelMatrix*vec4(p,1.);vec3 d=w.xyz-uFg;float dl=length(d);w.xyz+=normalize(d+.001)*exp(-dl*dl/(5200.*uK*uK))*46.*uK*uFS;
       if(uAt>0.){float at=uAt*exp(-dl/(210.*uK));float g=at*3.4,c=cos(g),s=sin(g);d.xy=mat2(c,-s,s,c)*d.xy;w.xyz=uFg+d*(1.-at*.9);}
+      if(uFw>0.){vec4 q=projectionMatrix*viewMatrix*w;w.xy+=texture2D(tFl,clamp(q.xy/q.w*.5+.5,0.,1.)).xy*uFw*(.35+rnd.z)*uK;}
       vec4 mv=viewMatrix*w;gl_Position=projectionMatrix*mv;
       float tw=.6+.4*sin(uT*(1.+3.*rnd.z)+rnd.w*50.);
-      float sz=(2.6+5.2*rnd.w*rnd.w*rnd.w)*uK*uD*(1000./-mv.z)*(1.+m*.4);gl_PointSize=clamp(sz,2.,30.);
+      float sz=uSz*(2.6+5.2*rnd.w*rnd.w*rnd.w)*uK*uD*(1000./-mv.z)*(1.+m*.4);gl_PointSize=clamp(sz,1.6,30.);
       vC=mix(mix(uC1,uC2,rnd.z),mix(uC3,vec3(1.),.5),step(.86,rnd.y));vC*=1.5+m*.8;
       vA=uO*tw*mix(1.,.4,smoothstep(20.*uK,90.*uK,w.z))*(.45+.55*rnd.w);}`;
   const PF = "varying vec3 vC;varying float vA;void main(){float r=length(gl_PointCoord-.5)*2.;float g=max(0.,1.-r);g=g*g;gl_FragColor=vec4(vC*(g*1.3+smoothstep(.55,0.,r)*.9)*vA,g*vA);}";
-  const RV = `attribute vec2 st;uniform float uT;uniform float uPh;uniform float uW;uniform float uR;uniform float uH;uniform float uN;uniform float uX;uniform float uWv;uniform float uCy;uniform float uG;varying vec2 vS;varying float vZ;
+  const RV = `attribute vec2 st;uniform float uT;uniform float uPh;uniform float uW;uniform float uR;uniform float uH;uniform float uN;uniform float uX;uniform float uWv;uniform float uCy;uniform float uG;uniform sampler2D tFl;uniform float uFw;varying vec2 vS;varying float vZ;
     vec3 path(float s){float th=(s-.5)*6.28318*uN*uG+uPh+uT;vec3 p=vec3(sin(th)*uR,(s-.5)*2.*uH+uWv*sin(th*3.+uT*1.7),cos(th)*uR*.85);
       float tx=uX*(.42+.16*sin(uPh*1.7)),tz=uX*(uPh-2.1)*.42;float c=cos(tx),q=sin(tx);p.yz=mat2(c,-q,q,c)*p.yz;c=cos(tz);q=sin(tz);p.xy=mat2(c,-q,q,c)*p.xy;p.y+=uCy;return p;}
     void main(){float s=st.x;vec4 a=modelViewMatrix*vec4(path(s),1.),b=modelViewMatrix*vec4(path(s+.004),1.);vec2 d=b.xy/-b.z-a.xy/-a.z;d/=max(length(d),1e-6);
-      a.xy+=vec2(-d.y,d.x)*st.y*uW*(.3+.7*sin(3.14159*s));vS=st;vZ=a.z;gl_Position=projectionMatrix*a;}`;
+      a.xy+=vec2(-d.y,d.x)*st.y*uW*(.3+.7*sin(3.14159*s));vS=st;vZ=a.z;if(uFw>0.){vec4 q=projectionMatrix*a;a.xy+=texture2D(tFl,clamp(q.xy/q.w*.5+.5,0.,1.)).xy*uFw*.8;}gl_Position=projectionMatrix*a;}`;
   const RF = `uniform float uO;uniform float uT2;uniform float uPh;uniform vec3 uC1;uniform vec3 uC2;uniform vec3 uC3;varying vec2 vS;
     void main(){float e=abs(vS.y),s=vS.x;float ends=smoothstep(0.,.14,s)*smoothstep(1.,.86,s);
       float run=pow(fract(s*1.5-uT2*.3+uPh*.37),5.);float core=exp(-e*e*60.),soft=pow(max(0.,1.-e),3.);
       vec3 c=mix(uC1,uC2,.5+.5*sin(s*7.+uT2*.6+uPh*2.));c=mix(c,uC3,run*.5);
       vec3 col=c*soft*(.16+run*.5)+mix(c,vec3(1.),.55)*core*(.22+run*1.7);gl_FragColor=vec4(col*ends*uO,1.);}`;
-  const EF = `uniform float uT;uniform float uO;uniform vec2 uB;uniform float uR;uniform float uK;uniform vec3 uC1;uniform vec3 uC2;uniform vec3 uC3;varying vec2 vP;
+  const EF = `uniform float uT;uniform float uO;uniform vec2 uB;uniform float uR;uniform float uK;uniform float uHot;uniform vec3 uC1;uniform vec3 uC2;uniform vec3 uC3;varying vec2 vP;
     void main(){vec2 q=abs(vP)-uB+uR;float d=length(max(q,0.))+min(max(q.x,q.y),0.)-uR;if(d<-6.*uK)discard;float a=atan(vP.y*.62,vP.x);
       float w=.5+.5*sin(a*2.-uT*1.5),v=.5+.5*sin(a*3.+uT*1.1+1.);float br=.4+.6*pow(.5+.5*sin(a-uT*1.9),2.);
-      vec3 c=mix(mix(uC1,uC2,w),uC3,v*.6);float dd=max(d,0.)/uK;
+      vec3 c=mix(mix(uC1,uC2,w),uC3,v*.6);c=mix(c,mix(vec3(1.,.16,.02),vec3(1.,.6,.15),v)*(1.1+.5*sin(uT*23.+a*9.)*sin(uT*31.)),uHot);float dd=max(d,0.)/uK;
       float g=exp(-dd*.42)*.9+exp(-dd*.085)*.3*(.7+.3*sin(a*5.+uT*2.));g*=smoothstep(66.,30.,dd);gl_FragColor=vec4(c*g*br*uO,1.);}`;
 
   /* the shapes the particles take, one per part of the story */
@@ -134,46 +137,68 @@ export function createFX({ renderer, bgCam, still }) {
     return out;
   }
 
+  /* a giant polar bear made of stars, read from Ice's own picture: his lines become bright stars, his fur a thin dust; he waves */
+  let bearRaw = null, bearP = null; const NBS = 7600;
+  function readBear(img, f) {
+    try {
+      const [, sx, sy, w, h] = f, c = document.createElement("canvas"); c.width = w; c.height = h; const g = c.getContext("2d", { willReadFrequently: true }); g.drawImage(img, sx, sy, w, h, 0, 0, w, h); const d = g.getImageData(0, 0, w, h).data, line = [], fur = [], A = (x, y) => x < 0 || y < 0 || x >= w || y >= h ? 0 : d[(y * w + x) * 4 + 3];
+      for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const i = (y * w + x) * 4; if (d[i + 3] < 130) continue; const l = (d[i] + d[i + 1] + d[i + 2]) / 3, rim = A(x - 1, y) < 130 || A(x + 1, y) < 130 || A(x, y - 1) < 130 || A(x, y + 1) < 130; (l < 120 || rim ? line : fur).push([(x + .5 - w / 2) / h, .5 - (y + .5) / h]); }
+      if (line.length > 50) { bearRaw = { line, fur, px: 1 / h }; if (dim) placeBear(); }
+    } catch (e) {}
+  }
+  function placeBear() {
+    const { PW, PH, k, G, M, add, root } = dim, S = PH * 1.5, a = new Float32Array(NBS * 3), b = new Float32Array(NBS * 3), c = new Float32Array(NBS * 3), r = new Float32Array(NBS * 4), { line, fur, px } = bearRaw;
+    for (let i = 0; i < NBS; i++) {
+      const L = i < NBS * .84, q = L ? line[Math.random() * line.length | 0] : fur[Math.random() * fur.length | 0], x = q[0] + (Math.random() - .5) * px * (L ? 1 : 2), y = q[1] + (Math.random() - .5) * px * (L ? 1 : 2), z = Math.sqrt(Math.max(0, 1 - Math.pow(x * 3.2, 2))) * .07;
+      const put = (o, X, Y) => { o[i * 3] = X * S; o[i * 3 + 1] = Y * S - PH * .02; o[i * 3 + 2] = -120 * k + z * S; }; put(b, x, y);
+      const sd = x < 0 ? -1 : 1, jx = sd * .155, jy = .15, arm = Math.abs(x) > .165 && y > .045 ? Math.min(1, (Math.abs(x) - .165) / .05) : 0, w = -sd * .34 * arm, dx = x - jx, dy = y - jy; put(c, jx + dx * Math.cos(w) - dy * Math.sin(w), jy + dx * Math.sin(w) + dy * Math.cos(w));
+      const t = Math.random() * TAU, R = PW * (1.2 + Math.random() * 2.2); a[i * 3] = Math.cos(t) * R; a[i * 3 + 1] = Math.sin(t) * R * .9 + PH * .5; a[i * 3 + 2] = -300 * k * Math.random() - 80 * k; r[i * 4] = Math.random(); r[i * 4 + 1] = Math.random() * .92; r[i * 4 + 2] = Math.random(); r[i * 4 + 3] = L ? .35 + Math.random() * .4 : Math.random() * .2;
+    }
+    const g = G(new BufferGeometry()), at = (n, x, s) => g.setAttribute(n, new Float32BufferAttribute(x, s)); at("position", a, 3); at("pA", a, 3); at("pB", b, 3); at("pC", c, 3); at("rnd", r, 4);
+    bearP = add(root, new Points(g, M(pmat(1.05)))); bearP.frustumCulled = false; bearP.renderOrder = 3; bearP.visible = false;
+  }
+  const pmat = sz => new ShaderMaterial({ transparent: true, depthWrite: false, blending: AdditiveBlending, vertexShader: PV, fragmentShader: PF,
+    uniforms: { uF: { value: 0 }, uT: { value: 0 }, uD: { value: 1 }, uSz: { value: sz }, uRA: { value: [0, 0, 0, 0] }, uRB: { value: [0, 0, 0, 0] }, uI: { value: 1 }, uO: { value: 0 }, uFg: { value: new Vector3() }, uFS: { value: 0 }, uAt: { value: 0 }, uWv: { value: 0 }, tFl: fl.t, uFw: fl.w, uK: { value: dim.k }, uCy: { value: 0 }, ...cU } });
   function build(o) {
     dim = o; const { add, G, M, root, phoneRoot, PW, PH, k, RAD, D } = o; N = still ? 1800 : 5200; curI = -1;
-    shapes = makeShapes(N, o);
+    shapes = makeShapes(N, o); shapes.push(shapes[6]); bearP = null;
     const geo = G(new BufferGeometry()), rnd = new Float32Array(N * 4); for (let i = 0; i < N * 4; i++) rnd[i] = Math.random();
-    geo.setAttribute("position", shapes[0]); geo.setAttribute("pA", shapes[0]); geo.setAttribute("pB", shapes[1]); geo.setAttribute("rnd", new Float32BufferAttribute(rnd, 4));
-    pts = add(root, new Points(geo, M(new ShaderMaterial({ transparent: true, depthWrite: false, blending: AdditiveBlending, vertexShader: PV, fragmentShader: PF,
-      uniforms: { uF: { value: 0 }, uT: { value: 0 }, uD: { value: 1 }, uRA: { value: [0, 0, 0, 0] }, uRB: { value: [0, 0, 0, 0] }, uI: { value: 1 }, uO: { value: 0 }, uFg: { value: new Vector3() }, uFS: { value: 0 }, uAt: { value: 0 }, uK: { value: k }, uCy: { value: 0 }, ...cU } }))));
+    geo.setAttribute("position", shapes[0]); geo.setAttribute("pA", shapes[0]); geo.setAttribute("pB", shapes[1]); geo.setAttribute("pC", shapes[1]); geo.setAttribute("rnd", new Float32BufferAttribute(rnd, 4));
+    pts = add(root, new Points(geo, M(pmat(1))));
     pts.frustumCulled = false; pts.renderOrder = 3;
     const S = 150, rg = G(new BufferGeometry()), st = new Float32Array((S + 1) * 4), ix = [];
     for (let i = 0; i <= S; i++) { st.set([i / S, -1, i / S, 1], i * 4); if (i < S) ix.push(i * 2, i * 2 + 1, i * 2 + 2, i * 2 + 1, i * 2 + 3, i * 2 + 2); }
     rg.setAttribute("st", new Float32BufferAttribute(st, 2)); rg.setAttribute("position", new Float32BufferAttribute(new Float32Array((S + 1) * 6), 3)); rg.setIndex(ix);
     ribs = [0, 1, 2].map(i => { const m = add(root, new Mesh(rg, M(new ShaderMaterial({ transparent: true, depthWrite: false, blending: AdditiveBlending, side: DoubleSide, vertexShader: RV, fragmentShader: RF,
-      uniforms: { uT: { value: 0 }, uT2: { value: 0 }, uPh: { value: i * 2.094 }, uW: { value: 9 * k }, uR: { value: PW }, uH: { value: 0 }, uN: { value: 1 }, uX: { value: 0 }, uWv: { value: 0 }, uCy: { value: 0 }, uG: { value: 1 }, uO: { value: 0 }, ...cU } }))));
+      uniforms: { uT: { value: 0 }, uT2: { value: 0 }, uPh: { value: i * 2.094 }, uW: { value: 9 * k }, uR: { value: PW }, uH: { value: 0 }, uN: { value: 1 }, uX: { value: 0 }, uWv: { value: 0 }, uCy: { value: 0 }, uG: { value: 1 }, tFl: fl.t, uFw: fl.w, uO: { value: 0 }, ...cU } }))));
       m.frustumCulled = false; m.renderOrder = 14; return m; });
     edge = new Mesh(G(new PlaneGeometry(PW + 150 * k, PH + 150 * k)), M(new ShaderMaterial({ transparent: true, depthWrite: false, blending: AdditiveBlending, side: DoubleSide,
       vertexShader: "varying vec2 vP;void main(){vP=position.xy;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}", fragmentShader: EF,
-      uniforms: { uT: { value: 0 }, uO: { value: 0 }, uB: { value: new Vector2(PW / 2, PH / 2) }, uR: { value: RAD }, uK: { value: k }, ...cU } })));
-    edge.renderOrder = 2; phoneRoot.add(edge);
+      uniforms: { uT: { value: 0 }, uO: { value: 0 }, uB: { value: new Vector2(PW / 2, PH / 2) }, uR: { value: RAD }, uK: { value: k }, uHot: { value: 0 }, ...cU } })));
+    edge.renderOrder = 2; phoneRoot.add(edge); if (bearRaw) placeBear();
   }
 
   function resize(w, h) { rt.setSize(Math.max(2, Math.round(w * .36)), Math.max(2, Math.round(h * .36))); skyU.uV.value.set(rt.width, rt.height); }
 
   /* t time, dt step, stage 0..6, P story 0..1, vel scroll speed, born 0..1 (particles fly out of the opening blast), py phone height, glow story light */
-  function frame({ t, dt, stage, P, vel, born, vis, py, glow, finger, fingerS, lite, dpr, bodyO, charge = 0 }) {
-    const s = Math.min(5.9999, Math.max(0, stage)), i = Math.floor(s), f = s - i;
-    [c1, c2, c3].forEach((c, j) => c.copy(MOOD[i][j]).lerp(MOOD[i + 1][j], f));
+  function frame({ t, dt, stage, P, vel, born, vis, py, glow, finger, fingerS, lite, dpr, bodyO, charge = 0, mood = null, air = null, hot = 0 }) {
+    const s = Math.min(6.9999, Math.max(0, stage)), i = Math.floor(s), f = s - i;
+    [c1, c2, c3].forEach((c, j) => { c.copy(MOOD[i][j]).lerp(MOOD[i + 1][j], f); if (mood && mood.mix > .001) c.lerp(mood.cols[j], mood.mix); });
+    fl.t.value = air || rt.texture; fl.w.value = air ? 62 * dim.k : 0;
     flow += dt * (1 + Math.min(3, Math.abs(vel) * 9));                          // faster while you scroll, always continuous
-    skyU.uT.value = t; skyU.uA.value = glow; skyU.uE.value = 1 - .42 * Math.max(0, 1 - Math.abs(s - 4)); bgExtra.uP.value = P;
+    skyU.uT.value = t; skyU.uA.value = glow; skyU.uE.value = (1 - .42 * Math.max(0, 1 - Math.abs(s - 4))) * (mood ? 1 - .62 * mood.mix : 1); bgExtra.uP.value = P;
     if (tick++ % (lite ? 4 : 2) === 0) { const old = renderer.getRenderTarget(); renderer.setRenderTarget(rt); renderer.render(skyScene, bgCam); renderer.setRenderTarget(old); }
-    if (i !== curI) { curI = i; pts.geometry.setAttribute("pA", shapes[i]); pts.geometry.setAttribute("pB", shapes[i + 1]); }
+    if (i !== curI) { curI = i; pts.geometry.setAttribute("pA", shapes[i]); pts.geometry.setAttribute("pB", shapes[i + 1]); pts.geometry.setAttribute("pC", shapes[i + 1]); }
     pts.geometry.setDrawRange(0, lite ? Math.min(N, 1800) : N);
-    const u = pts.material.uniforms, fl = still ? 0 : flow;
-    const R = j => [[fl * .16, .16, .42, 0], [fl * .5, 0, 0, 0], [fl * .14, .1, .1, 0], [Math.sin(fl * .12) * .25, 0, .12, 0], [0, 0, 0, 1], [fl * .22, .22, .3, 0], [0, fl * .07, 0, 0]][j];
-    u.uRA.value = R(i); u.uRB.value = R(i + 1); u.uF.value = f; u.uT.value = still ? 0 : t; u.uD.value = dpr; u.uI.value = born; u.uO.value = vis * (.8 + .5 * Math.max(0, s - 5)); u.uCy.value = -py * Math.max(0, s - 5) ; u.uFg.value.copy(finger); u.uFS.value = fingerS * (1 - Math.min(1, charge * 3)); u.uAt.value = charge;
+    const u = pts.material.uniforms, fl0 = still ? 0 : flow;
+    const R = j => [[fl0 * .16, .16, .42, 0], [fl0 * .5, 0, 0, 0], [fl0 * .14, .1, .1, 0], [Math.sin(fl0 * .12) * .25, 0, .12, 0], [0, 0, 0, 1], [fl0 * .22, .22, .3, 0], [0, fl0 * .07 * (1 - Math.max(0, s - 6)), 0, 0], [Math.sin(fl0 * .3) * .2, 0, 0, 0]][j];
+    u.uRA.value = R(i); u.uRB.value = R(i + 1); u.uF.value = f; u.uT.value = still ? 0 : t; u.uD.value = dpr; u.uI.value = born; const bs = Math.max(0, s - 6); u.uO.value = vis * (.8 + .5 * Math.min(1, Math.max(0, s - 5)) - bs * .95); if (bearP) { bearP.visible = bs > .001 && !lite; const q = bearP.material.uniforms; if (bearP.visible) { q.uF.value = bs; q.uT.value = t; q.uD.value = dpr; q.uO.value = vis * Math.min(1, bs * 2) * (2.3 + .35 * Math.sin(t * 2.1)); q.uWv.value = still ? 0 : .5 + .5 * Math.sin(t * 4.6); q.uRB.value = [Math.sin(t * .5) * .16, Math.sin(t * .9) * .025, 0, 0]; q.uCy.value = -py + Math.sin(t * 1.1) * 4 * dim.k; q.uFg.value.copy(finger); q.uFS.value = fingerS; q.uAt.value = charge; } } u.uCy.value = -py * Math.min(1, Math.max(0, s - 5)); u.uFg.value.copy(finger); u.uFS.value = fingerS * (1 - Math.min(1, charge * 3)); u.uAt.value = charge;
     const A = RIB[i], B = RIB[i + 1], e = f * f * (3 - 2 * f), L = n => A[n] + (B[n] - A[n]) * e, { PW, PH, k } = dim;
     ribs.forEach((m, j) => { const q = m.material.uniforms; m.visible = vis > .01 && (!lite || j < 2);
-      q.uT.value = fl * (.5 + j * .06); q.uT2.value = still ? 1 : t; q.uR.value = PW * L("R") * (1 + j * .07) * Math.max(.05, born); q.uH.value = PH * L("h"); q.uN.value = L("n"); q.uX.value = L("x"); q.uWv.value = PW * L("w"); q.uG.value = .72 + .1 * j; q.uCy.value = -py + PH * L("y"); q.uW.value = 10 * k * (1 + Math.min(.8, Math.abs(vel) * 3)); q.uO.value = L("o") * vis; });
-    edge.material.uniforms.uT.value = still ? 0 : t; edge.material.uniforms.uO.value = bodyO;
+      q.uT.value = fl0 * (.5 + j * .06); q.uT2.value = still ? 1 : t; q.uR.value = PW * L("R") * (1 + j * .07) * Math.max(.05, born); q.uH.value = PH * L("h"); q.uN.value = L("n"); q.uX.value = L("x"); q.uWv.value = PW * L("w"); q.uG.value = .72 + .1 * j; q.uCy.value = -py + PH * L("y"); q.uW.value = 10 * k * (1 + Math.min(.8, Math.abs(vel) * 3)); q.uO.value = L("o") * vis; });
+    edge.material.uniforms.uT.value = still ? 0 : t; edge.material.uniforms.uO.value = bodyO * (1 + hot * .9); edge.material.uniforms.uHot.value = hot;
   }
   /* where the sun is on the screen (0..1), the same sum the sky shader does */
   function sun(asp, P) { const sx = (-.32 + .64 * P) * asp * 1.5, l = Math.hypot(sx, 1); return [(asp * .5 + .72 * sx / l) / asp, -.02 + .72 / l]; }
-  return { build, resize, frame, sun, bgExtra, c1, c2, c3 };
+  return { build, resize, frame, sun, readBear, bgExtra, c1, c2, c3 };
 }

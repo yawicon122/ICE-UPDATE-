@@ -36,7 +36,8 @@ $("ask").addEventListener("click", (e) => {
 if (/[?&]c\b/.test(QS)) { $("h-sub").textContent = "A friend dares you: can you call this gold signal?"; }
 $("share").addEventListener("click", async () => {
   const url = location.origin + location.pathname + "?c", text = answer === "target" ? "I called this gold signal right. Target or stop loss: can you?" : "Target or stop loss? See if you can call this gold signal.";
-  try { if (navigator.share) { await navigator.share({ title: "Ice Update", text, url }); return; } await navigator.clipboard.writeText(text + " " + url); toast("Link copied. Send it to a friend."); } catch (e) { if (!navigator.share) toast(url); }
+  try { if (navigator.share) { await navigator.share({ title: "Ice Update", text, url }); return; } } catch (e) { if (e && e.name === "AbortError") return; }
+  try { await navigator.clipboard.writeText(text + " " + url); toast("Link copied. Send it to a friend."); } catch (e) { toast(url); }
 });
 let toastT = 0; const toast = (t) => { $("toast").textContent = t; $("toast").classList.add("on"); clearTimeout(toastT); toastT = setTimeout(() => $("toast").classList.remove("on"), 2600); };
 const buzz = (n) => { try { if (navigator.vibrate && (!navigator.userActivation || navigator.userActivation.hasBeenActive)) navigator.vibrate(n); } catch (e) {} };
@@ -94,7 +95,7 @@ const lift = () => { F = null; if (eng) eng.liftFinger(); }; view.addEventListen
 function turn(dx, dt) { if (cur > AT.brokers && cur < AT.join - 0.01) { ringA -= dx * 0.008; ringV = (-dx * 0.008) / dt; } else { spin += dx * 0.55; sv = (dx * 0.55) / dt; } }
 let M = null; view.addEventListener("mousedown", (e) => { M = { x: e.clientX, t: e.timeStamp, x0: e.clientX }; moved = false; }); addEventListener("mouseup", () => (M = null));
 addEventListener("mousemove", (e) => { if (!M) return; if (Math.abs(e.clientX - M.x0) > 5) moved = true; if (moved) turn(e.clientX - M.x, Math.max(0.004, (e.timeStamp - M.t) / 1000)); M.x = e.clientX; M.t = e.timeStamp; });
-view.addEventListener("click", (e) => { if (moved || !eng || e.target.closest("a,button")) return; const r = eng.tap(...uv(e.clientX, e.clientY)); if (r && r.url) window.open(r.url, "_blank", "noopener"); });
+view.addEventListener("click", (e) => { if (moved || !eng || e.target.closest("a,button")) return; const r = eng.tap(...uv(e.clientX, e.clientY)); if (r && r.url) { const a = document.createElement("a"); a.href = r.url; a.target = "_blank"; a.rel = "noopener sponsored"; a.click(); } });
 let my = [0.5, 0.5]; addEventListener("mousemove", (e) => (my = uv(e.clientX, e.clientY)), { passive: true });
 addEventListener("wheel", (e) => { if (eng && cur < 1) { const d = clamp(e.deltaY / 900, -0.12, 0.12); my[1] = clamp(my[1] - d * 0.4, 0.15, 0.85); eng.trail(clamp(my[0], 0.1, 0.9), my[1], 0, -d, 0.05); } }, { passive: true });
 

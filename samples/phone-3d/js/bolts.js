@@ -1,4 +1,4 @@
-/* Lightning. The shapes were grown on a computer the way real sparks grow (img/bolts.bin); here they are placed, lit and flickered:
+/* Lightning. The shapes were grown on a computer the way real sparks grow (bolts-data.js); here they are placed, lit and flickered:
    a faint leader feels its way down, then the bright stroke, two or three quick flashes in the same channel, and the branches fade first. */
 import { BufferGeometry, Float32BufferAttribute, Mesh, ShaderMaterial, CustomBlending, MaxEquation, OneFactor, DoubleSide, Vector3, Color } from "./three.min.js";
 
@@ -16,8 +16,9 @@ function parse(buf) {
   return sets;
 }
 
-export function createBolts({ scene, buffer, big = 6, small = 9 }) {
-  const sets = parse(buffer), BIG = sets.slice(0, 8), SMALL = sets.slice(8), list = [], col = { value: new Color(0.42, 0.46, 1) }, V = new Vector3();
+export function createBolts({ scene, data, big = 6, small = 9 }) {
+  const raw = atob(data), bytes = new Uint8Array(raw.length); for (let i = 0; i < raw.length; i++) bytes[i] = raw.charCodeAt(i);
+  const sets = parse(bytes.buffer), BIG = sets.slice(0, 8), SMALL = sets.slice(8), list = [], col = { value: new Color(0.42, 0.46, 1) }, V = new Vector3();
   const VS = `attribute vec4 a;attribute vec3 b;uniform vec3 uA;uniform vec3 uB;uniform vec3 uS;uniform float uW;uniform float uG;varying vec3 v;
     void main(){vec3 d=uB-uA;vec4 m=viewMatrix*vec4(uA+d*a.y+uS*a.x,1.);vec3 t=(viewMatrix*vec4(d*a.w+uS*a.z,0.)).xyz;vec2 n=normalize(vec2(-t.y,t.x)+1e-6);
       float w=max(uW*(b.y*.62+.02),uW*.10);m.xy+=n*b.z*w*uG;v=b;gl_Position=projectionMatrix*m;}`;

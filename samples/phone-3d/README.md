@@ -19,7 +19,7 @@ Everything for this page is in this folder. There is **no build step**: change a
 | `js/scene.js` | The 3D scene: where the phone stands in each part (`target()`), the opening, the strikes, the brokers |
 | `js/phone.js` | The phone itself and what is on its screen (lock screen, message, signal page, chart) |
 | `js/ice.js` | The block of ice, the flying pieces, the cold burst, frost and cracks on the glass |
-| `js/bolts.js` | Lightning |
+| `js/bolts.js`, `js/bolts-data.js` | Lightning, and its grown shapes |
 | `js/gold.js` | Ice's gold coins and the sparks |
 | `js/space.js` | The Earth at night, the sun, the storm clouds |
 | `js/water.js` | The water and what it mirrors |

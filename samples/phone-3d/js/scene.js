@@ -8,6 +8,7 @@ import { createWater } from "./water.js";
 import { createPhone, PW, PH } from "./phone.js";
 import { createIce } from "./ice.js";
 import { createBolts } from "./bolts.js";
+import BOLTS from "./bolts-data.js";
 import { createGold } from "./gold.js";
 import { createPost } from "./post.js";
 import { FULL } from "./quality.js";
@@ -21,14 +22,14 @@ export async function createScene({ canvas, level, img, logos, brokers, still, o
   const ANI = Math.min(level > 1 ? 8 : 4, renderer.capabilities.getMaxAnisotropy());
 
   /* ---------- pictures ---------- */
-  const load = async (f, { srgb = false, repeat = false, mip = true } = {}) => {
+  const load = async (f, { srgb = false, repeat = false, mip = true, from = img } = {}) => {
     const t = new Texture(); t.colorSpace = srgb ? SRGBColorSpace : NoColorSpace; t.anisotropy = ANI; t.minFilter = mip ? LinearMipmapLinearFilter : LinearFilter; t.generateMipmaps = mip; if (repeat) t.wrapS = t.wrapT = RepeatWrapping;
-    const i = new Image(); i.crossOrigin = "anonymous"; i.src = /^(https?:|\.\.|\/)/.test(f) ? f : img + f; try { await i.decode(); } catch (e) { await new Promise((ok) => { if (i.complete) ok(); else i.onload = i.onerror = ok; }); }
+    const i = new Image(); i.crossOrigin = "anonymous"; i.src = from + f; try { await i.decode(); } catch (e) { await new Promise((ok) => { if (i.complete) ok(); else i.onload = i.onerror = ok; }); }
     if (i.naturalWidth) { t.image = i; t.needsUpdate = true; } return t;
   };
-  const [night, clouds, storm, stormA, studio, sea, flake, frost, crack, boom, move, day, coinA, coinB, wall, bolt] = await Promise.all([
+  const [night, clouds, storm, stormA, studio, sea, flake, frost, crack, boom, move, day, coinA, coinB, wall] = await Promise.all([
     load("earth-night.jpg", { srgb: true }), load("earth-clouds.jpg"), load("storm.jpg", { repeat: true }), load("storm-a.jpg", { repeat: true }), load("studio.jpg"), load("sea.jpg", { repeat: true }), load("flake.webp"), load("frost.jpg"), load("crack.jpg"),
-    load("boom.webp"), load("boom-move.png", { mip: false }), load("earth-day.jpg", { srgb: true }), load("coin-a.jpg"), load("coin-b.jpg"), load("wall.jpg", { srgb: true, mip: false }), fetch(img + "bolts.bin").then((r) => r.arrayBuffer())]);
+    load("boom.webp"), load("boom-move.png", { mip: false }), load("earth-day.jpg", { srgb: true }), load("coin-a.jpg"), load("coin-b.jpg"), load("wall.jpg", { srgb: true, mip: false })]);
   const tex = { night, day, clouds, storm, stormA, studio, sea, flake, frost, crack, boom, move, coinA, coinB }; studio.wrapS = RepeatWrapping;
 
   const scene = new Scene(), camera = new PerspectiveCamera(FOV, 1, 5, 40000);
@@ -41,14 +42,14 @@ export async function createScene({ canvas, level, img, logos, brokers, still, o
 
   const space = createSpace({ renderer, tex, level }), water = createWater({ renderer, scene, camera, sea, space, level }); scene.add(space.back, space.storm);
   const phone = createPhone({ level, aniso: ANI, flake, wall, lensTex: studio }), pg = phone.group; pg.rotation.order = "YXZ"; scene.add(pg);
-  const ice = createIce({ scene, phone, tex, space, water, level }), bolts = createBolts({ scene, buffer: bolt }), gold = createGold({ scene, tex, water, level });
+  const ice = createIce({ scene, phone, tex, space, water, level }), bolts = createBolts({ scene, data: BOLTS }), gold = createGold({ scene, tex, water, level });
   const post = createPost({ renderer, scene, camera, level });
 
   /* ---------- the brokers: real cards in a slow ring around the phone ---------- */
   const ring = new Group(); ring.visible = false; scene.add(ring); const cards = [];
   { const w = 100, h = 60, r = 9, pos = [0, 0, 0], uv = [0.5, 0.5], idx = []; let n = 0; for (let q = 0; q < 4; q++) for (let i = 0; i <= 8; i++) { const a = (q + i / 8) * Math.PI * 0.5, x = (q === 0 || q === 3 ? 1 : -1) * (w / 2 - r) + Math.cos(a) * r, y = (q < 2 ? 1 : -1) * (h / 2 - r) + Math.sin(a) * r; pos.push(x, y, 0); uv.push(x / w + 0.5, y / h + 0.5); n++; if (n > 1) idx.push(0, n - 1, n); } idx.push(0, n, 1);
     const g = new BufferGeometry(); g.setAttribute("position", new Float32BufferAttribute(pos, 3)); g.setAttribute("uv", new Float32BufferAttribute(uv, 2)); g.setIndex(idx); g.computeVertexNormals();
-    brokers.forEach(([name, file, url], i) => { const m = new Mesh(g, new MeshStandardMaterial({ color: 0x8a8d94, roughness: 0.22, metalness: 0.05, envMapIntensity: 0.35, emissive: 0xffffff, emissiveIntensity: 0.4, transparent: true })); m.userData = { url, i }; ring.add(m); cards.push(m); load(logos + file + ".jpg", { srgb: true }).then((t) => { m.material.map = m.material.emissiveMap = t; m.material.needsUpdate = true; }); }); }
+    brokers.forEach(([name, file, url], i) => { const m = new Mesh(g, new MeshStandardMaterial({ color: 0x8a8d94, roughness: 0.22, metalness: 0.05, envMapIntensity: 0.35, emissive: 0xffffff, emissiveIntensity: 0.4, transparent: true })); m.userData = { url, i }; ring.add(m); cards.push(m); load(file + ".jpg", { srgb: true, from: logos }).then((t) => { m.material.map = m.material.emissiveMap = t; m.material.needsUpdate = true; }); }); }
 
   /* ---------- size ---------- */
   let W = 360, H = 700, dpr = 1, k = 1, FY = -200, camZ = 1200; const max = dprMax || Math.min(devicePixelRatio || 1, [1, 1.35, 1.6, 2][level]);

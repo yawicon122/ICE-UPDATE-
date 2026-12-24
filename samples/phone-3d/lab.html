@@ -1,0 +1,9 @@
+<!DOCTYPE html><meta charset="utf-8"><style>body{margin:0;background:#000}canvas{display:block}</style><canvas id="c"></canvas>
+<script type="module">
+import * as T from "./js/three.min.js";import { createSpace } from "./js/space.js";import { createPost } from "./js/post.js";
+const q=new URLSearchParams(location.search),W=+q.get("w")||360,H=+q.get("h")||700,D=+q.get("d")||2,sun=+q.get("sun")||0,fl=+q.get("fl")||0,spin=+(q.get("spin")??28);
+const r=new T.WebGLRenderer({canvas:document.getElementById("c"),preserveDrawingBuffer:true});r.setPixelRatio(D);r.setSize(W,H);
+const load=(f,srgb)=>new Promise(ok=>new T.TextureLoader().load("img/"+f,t=>{t.colorSpace=srgb?T.SRGBColorSpace:T.NoColorSpace;t.anisotropy=8;ok(t)}));
+const [night,day,clouds,storm,stormA]=await Promise.all([load("earth-night.jpg",1),load("earth-day.jpg",1),load("earth-clouds.jpg"),load("storm.jpg"),load("storm-a.jpg")]);storm.wrapS=stormA.wrapS=T.RepeatWrapping;
+const scene=new T.Scene(),cam=new T.PerspectiveCamera(40,W/H,5,20000);const sp=createSpace({renderer:r,tex:{night,day,clouds,storm,stormA},level:3});scene.add(sp.back,sp.storm);const post=createPost({renderer:r,scene,camera:cam,level:3});post.resize(W*D,H*D);sp.resize(W*D,H*D);sp.flash.set(.3,.95,fl,0);sp.update(5,sun,spin);post.render(1);document.title="ok";
+</script>

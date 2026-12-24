@@ -1,0 +1,15 @@
+<!DOCTYPE html><meta charset="utf-8"><style>body{margin:0;background:#000}canvas{display:block}</style><canvas id="c"></canvas>
+<script src="../../preview/replays.js"></script><script src="js/base.js"></script>
+<script type="module">
+const q=new URLSearchParams(location.search),W=+q.get("w")||360,H=+q.get("h")||700,D=+q.get("d")||2,p=+q.get("p")||0,age0=+q.get("age")||4,yaw=+q.get("yaw")||0,lv=+(q.get("lv")??3);
+let seed=+(q.get("seed")||7);Math.random=()=>{seed=(seed*16807)%2147483647;return (seed-1)/2147483646};
+const {createScene}=await import("./js/scene.js"),S=await import("./js/story.js");
+const c=document.getElementById("c");c.style.width=W+"px";c.style.height=H+"px";
+const g=HTMLCanvasElement.prototype.getContext;HTMLCanvasElement.prototype.getContext=function(t,o){if(/webgl/.test(t))o={...o,preserveDrawingBuffer:true};return g.call(this,t,o)};
+const B=[["Exness","exness"],["TMGM","tmgm"],["Alchemy Markets","alchemy-markets"],["GIFX Prime","gifx-prime"],["MH Markets","mh-markets"],["CPT Markets","cpt-markets"],["Sthirix","sthirix"],["Ambitious Fincorp","ambitious-fincorp"]];
+const s=await createScene({canvas:c,level:lv,img:"img/",logos:"../logos/",brokers:B,still:false,onEvent(){},dprMax:D});window.S3=s;s.resize(W,H);await s.warm();await new Promise(r=>setTimeout(r,600));
+const st=S.state(p);st.ring=(q.get("ring")?+q.get("ring"):.3);const from=q.get("from")?+q.get("from"):0;let age=from,n=+(q.get("n")||0);const ev=(q.get("ev")||"").split(",");
+const dt=1/30;const steps=Math.round((age0-from)/dt);const R0=s.renderer.render.bind(s.renderer);
+for(let i=0;i<=steps;i++){age=from+i*dt;const lastF=i>=steps-1;if(!lastF&&!q.get("all")){s.renderer.render=()=>{}}else s.renderer.render=R0;if(i===steps-(+(q.get("k")||6))&&ev[0]){if(ev[0]==="wake")s.wake();if(ev[0]==="hit")s.hitTarget(+ev[1],S.targets[+ev[1]],S.NOW+1+Math.floor(S.hits[+ev[1]]));if(ev[0]==="low")s.lowPoint(2641.9,S.NOW+1);if(ev[0]==="tap")s.tap(+ev[1],+ev[2]);if(ev[0]==="trail"){let u=.2,v=.3;for(let j=0;j<7;j++){s.trail(u,v,.09,.07,.033);u+=.1;v+=.07}}}s.frame({t:age,dt,age,s:st,ptr:{x:0,y:0},spin:yaw});}
+document.title="ok";
+</script>

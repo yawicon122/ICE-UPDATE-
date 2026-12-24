@@ -1,123 +1,42 @@
-/* Real waves: the water in front of the phone is a grid of heights that push each other. It also remembers where it froze (blue)
-   and where a power touched it (alpha). The floor shader in fx2.js reads it. */
-import { WebGLRenderTarget, Scene, Mesh, PlaneGeometry, ShaderMaterial, Vector2, Vector4, HalfFloatType, LinearFilter } from "./three.min.js";
-const M = 12;
-export function createWater({ renderer, bgCam }) {
-  const mk = () => new WebGLRenderTarget(8, 8, { type: HalfFloatType, minFilter: LinearFilter, magFilter: LinearFilter, depthBuffer: false });
-  let a = mk(),
-    b = mk(),
-    acc = 0,
-    on = true;
-  const Q = [],
-    uD = Array.from({ length: M }, () => new Vector4()),
-    uE = Array.from({ length: M }, () => new Vector4());
-  const U = {
-    tS: { value: null },
-    uPx: { value: new Vector2() },
-    uB: { value: new Vector4(0, 0, 1, 1) },
-    uD: { value: uD },
-    uE: { value: uE },
-    uN: { value: 0 },
-    uM: { value: 0.001 },
-    uCell: { value: 4 },
-    uKeep: { value: 0.994 },
-    uSd: { value: 0 },
-  };
-  const mat = new ShaderMaterial({
-    depthTest: false,
-    depthWrite: false,
-    uniforms: U,
-    vertexShader: "varying vec2 vUv;void main(){vUv=uv;gl_Position=vec4(position.xy,0.,1.);}",
-    fragmentShader: `varying vec2 vUv;uniform sampler2D tS;uniform vec2 uPx;uniform vec4 uB;uniform vec4 uD[${M}];uniform vec4 uE[${M}];uniform int uN;uniform float uM;uniform float uCell;uniform float uKeep;uniform float uSd;
-    float h2(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}
-    void main(){vec2 P=uB.xy+vUv*uB.zw;vec4 s=texture2D(tS,vUv),l=texture2D(tS,vUv-vec2(uPx.x,0.)),r=texture2D(tS,vUv+vec2(uPx.x,0.)),d=texture2D(tS,vUv-vec2(0.,uPx.y)),t=texture2D(tS,vUv+vec2(0.,uPx.y));
-      float ic=smoothstep(0.,.2,s.b);float v=(s.g+((l.r+r.r+d.r+t.r)*.25-s.r)*.92)*(.989-.3*ic);float h=(s.r+v)*(.9985-.15*ic);
-      float go=step(.5,h2(floor(vUv/uPx)*.0173+uSd));float z=max(s.b,go*max(max(l.b,r.b),max(d.b,t.b))-.010-.05*h2(floor(P/(uCell*2.6)))-.2*min(1.,s.a));z=max(0.,z-uM-.012*min(1.,s.a));                                        // ice runs outwards with a ragged edge, then melts back
-      float q=mix(s.a,(l.a+r.a+d.a+t.a)*.25,.4)*uKeep;
-      for(int i=0;i<${M};i++){if(i>=uN)break;vec2 e=P-uD[i].xy;float g=exp(-dot(e,e)/(uD[i].z*uD[i].z));h-=uD[i].w*g;z=max(z,uE[i].x*step(.45,g));q=max(q,uE[i].y*g);z*=1.-uE[i].z*g;}
-      vec2 ed=min(vUv,1.-vUv);h*=mix(.9,1.,smoothstep(0.,.06,min(ed.x,ed.y)));gl_FragColor=vec4(clamp(h,-6.,6.),clamp(v,-6.,6.),min(z,2.),min(q,2.));}`,
-  });
-  const scene = new Scene(),
-    quad = new Mesh(new PlaneGeometry(2, 2), mat);
-  quad.frustumCulled = false;
-  scene.add(quad);
-  /* the patch of water that is simulated, in world units */
-  function build(k, hx) {
-    const x0 = -hx,
-      z0 = -720 * k,
-      sx = 2 * hx,
-      sz = 1250 * k,
-      c = 4.4 * k;
-    const nx = Math.min(420, Math.round(sx / c)),
-      nz = Math.round(sz / c);
-    a.setSize(nx, nz);
-    b.setSize(nx, nz);
-    U.uPx.value.set(1 / nx, 1 / nz);
-    U.uB.value.set(x0, z0, sx, sz);
-    U.uCell.value = c;
-    clear();
-  }
-  function clear() {
-    const o = renderer.getRenderTarget(),
-      ca = renderer.getClearAlpha();
-    renderer.setClearAlpha(0);
-    [a, b].forEach((t) => {
-      renderer.setRenderTarget(t);
-      renderer.clear();
-    });
-    renderer.setClearAlpha(ca);
-    renderer.setRenderTarget(o);
-  }
-  /* press the water at (x, z): how wide, how deep; and freeze it, mark it, or thaw it there */
-  function drop(x, z, r, amp, ice = 0, mark = 0, thaw = 0) {
-    if (!on) return;
-    if (Q.length > 40) Q.shift();
-    Q.push([x, z, r, amp, ice, mark, thaw]);
-  }
-  function step(dt) {
-    if (!on) return;
-    acc = Math.min(acc + dt, 1 / 30);
-    const old = renderer.getRenderTarget(),
-      ac = renderer.autoClear;
-    renderer.autoClear = false;
-    while (acc >= 1 / 125) {
-      acc -= 1 / 120;
-      const n = Math.min(M, Q.length);
-      for (let i = 0; i < n; i++) {
-        const [x, z, r, w, ice, mk2, th] = Q.shift();
-        uD[i].set(x, z, r, w);
-        uE[i].set(ice, mk2, th, 0);
-      }
-      U.uSd.value = Math.random() * 7;
-      U.uN.value = n;
-      U.tS.value = a.texture;
-      renderer.setRenderTarget(b);
-      renderer.render(scene, bgCam);
-      const t = a;
-      a = b;
-      b = t;
-    }
-    renderer.setRenderTarget(old);
-    renderer.autoClear = ac;
-  }
+/* Dark, calm water. It mirrors the sky and the phone the way real water does: weak when you look down at it, strong far away,
+   broken up by small waves (their slopes come from a measured ocean, img/sea.jpg) and by rings where something touches it. */
+import { WebGLRenderTarget, Mesh, PlaneGeometry, ShaderMaterial, Vector2, Vector3, Vector4, Matrix4, HalfFloatType, LinearMipmapLinearFilter, LinearFilter } from "./three.min.js";
+
+export function createWater({ renderer, scene, camera, sea, space, level }) {
+  const U = { tN: { value: sea }, tS: { value: space.tex }, tR: { value: null }, uRS: { value: new Vector2(8, 8) }, uT: { value: 0 }, uH: { value: 0.5 }, uRO: { value: 0 }, uFl: { value: new Vector4(0.5, 0, 0, 0) }, uRp: { value: Array.from({ length: 6 }, () => new Vector4(0, 0, -9, 0)) }, uK: { value: 1 }, uSun: { value: new Vector3(1, 0.7, 0) } };
+  const m = new Mesh(new PlaneGeometry(30000, 9000), new ShaderMaterial({ uniforms: U, defines: { TAPS: level > 2 ? 5 : 3 },
+    vertexShader: "varying vec3 vW;void main(){vec4 w=modelMatrix*vec4(position,1.);vW=w.xyz;gl_Position=projectionMatrix*viewMatrix*w;}",
+    fragmentShader: `varying vec3 vW;uniform sampler2D tN;uniform sampler2D tS;uniform sampler2D tR;uniform vec2 uRS;uniform float uT;uniform float uH;uniform float uRO;uniform vec4 uFl;uniform vec4 uRp[6];uniform float uK;uniform vec3 uSun;
+      void main(){vec2 P=vW.xz/uK;vec3 V=cameraPosition-vW;float D=length(V);V/=D;D/=uK;float nearf=exp(-D/2600.);
+        vec2 n=(texture2D(tN,P*.00135+uT*vec2(.0075,.0045)).rg-.5)*1.15+(texture2D(tN,P.yx*.0036+uT*vec2(-.0100,.0130)).rg-.5)*.85+(texture2D(tN,P*.0105+uT*vec2(.021,-.017)).rg-.5)*.40*nearf;n*=.30;
+        float ring=0.;for(int i=0;i<6;i++){float age=uT-uRp[i].z;if(age>0.&&age<3.2){vec2 q=P-uRp[i].xy;float l=length(q),s=120.+90.*uRp[i].w,x=(l-age*s)/(15.+age*13.),e=exp(-x*x)*(1.-age/3.2)*uRp[i].w/(1.+l*.0035);n+=q/max(l,1.)*sin(x*3.4)*e*.42;ring+=e;}}
+        vec3 N=normalize(vec3(-n.x,1.,-n.y));float c=clamp(dot(N,V),0.,1.);float f=.02+.98*pow(1.-c,5.);
+        vec2 uv=gl_FragCoord.xy/uRS;float below=max(uH-uv.y,0.);vec2 mv=vec2(uv.x,2.*uH-uv.y);vec2 o=vec2(n.x*.16,(abs(n.y)*.7+n.y*.5)*.55)*(.12+below*1.6);float bl=1.2+3.2*nearf*below;
+        vec3 sky=vec3(0.);float ws=0.;for(int i=0;i<TAPS;i++){float k=float(i)-float(TAPS-1)*.5;float w=exp(-k*k*.35);sky+=min(texture2D(tS,mv+o+vec2(0.,k*(.006+.05*below))+n*vec2(.05,.02)*k,bl).rgb,vec3(9.))*w;ws+=w;}sky/=ws;
+        vec4 r=uRO>.5?texture2D(tR,uv*vec2(1.,1.)+o*vec2(.55,.42),bl*.55):vec4(0.);vec3 refl=sky*(1.-min(r.a,1.))+r.rgb;
+        vec3 col=vec3(.0011,.0022,.0046)+refl*min(f*1.55,1.)+vec3(.50,.56,1.)*uFl.z*(.010+.10*f+.12*ring)+vec3(.35,.55,.85)*ring*.010;
+        gl_FragColor=vec4(col,1.);
+        #include <tonemapping_fragment>
+        #include <colorspace_fragment>
+      }` }));
+  m.rotation.x = -Math.PI / 2; m.renderOrder = 1; m.frustumCulled = false; scene.add(m);
+  const st = { mirror: level > 1, q: level > 2 ? 0.5 : 0.36, every: level > 2 ? 2 : 3, n: 0 };
+  const rt = level > 1 ? new WebGLRenderTarget(8, 8, { type: HalfFloatType, generateMipmaps: true, minFilter: LinearMipmapLinearFilter, magFilter: LinearFilter }) : null, RM = new Matrix4(), id = new Matrix4(), _p = new Vector3(); let ri = 0, W = 8, H = 8;
+  if (rt) U.tR.value = rt.texture;
   return {
-    build,
-    drop,
-    step,
-    clear,
-    get tex() {
-      return a.texture;
-    },
-    box: U.uB.value,
-    px: U.uPx.value,
-    melt(v) {
-      U.uM.value = v;
-    },
-    get on() {
-      return on;
-    },
-    set on(v) {
-      on = v;
-    },
+    mesh: m, U, st, RM,
+    place(y, k) { m.position.y = y; m.position.z = -2600 * k; U.uK.value = k; RM.makeTranslation(0, y, 0).multiply(new Matrix4().makeScale(1, -1, 1)).multiply(new Matrix4().makeTranslation(0, -y, 0)); },
+    resize(w, h) { W = w; H = h; U.uRS.value.set(w, h); if (rt) rt.setSize(Math.max(2, Math.round(w * st.q)), Math.max(2, Math.round(h * st.q))); },
+    ring(x, z, a) { const k = U.uK.value; U.uRp.value[ri++ % 6].set(x / k, z / k, U.uT.value, a); },
+    horizon() { _p.copy(camera.position); _p.z -= 1e5; _p.project(camera); U.uH.value = _p.y * 0.5 + 0.5; },
+    /* draw the phone, the lightning, the coins upside down into a small picture; the water reads it through its waves */
+    reflect(hide) {
+      U.uRO.value = st.mirror ? 1 : 0; if (!st.mirror || st.n++ % st.every) return;
+      const vis = hide.map((o) => o.visible); hide.forEach((o) => (o.visible = false)); m.visible = false;
+      const old = renderer.getRenderTarget(), ca = renderer.getClearAlpha(), ac = renderer.autoClear; renderer.autoClear = true; renderer.setClearAlpha(0); renderer.setRenderTarget(rt);
+      scene.matrixAutoUpdate = false; scene.matrix.copy(RM); scene.matrixWorldNeedsUpdate = true; renderer.render(scene, camera);
+      scene.matrix.copy(id); scene.matrixWorldNeedsUpdate = true; scene.updateMatrixWorld(); renderer.setRenderTarget(old); renderer.setClearAlpha(ca); renderer.autoClear = ac;
+      hide.forEach((o, i) => (o.visible = vis[i])); m.visible = true;
+    }
   };
 }

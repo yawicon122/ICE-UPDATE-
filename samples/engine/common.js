@@ -68,7 +68,7 @@ window.P = (() => {
   const win = (p, a, b, f = .04) => ease(seg(p, a, a + f)) * (1 - ease(seg(p, b - f, b)));
 
   function loop(fn) {
-    const r = now => { ptr.x += (ptr.tx - ptr.x) * .06; ptr.y += (ptr.ty - ptr.y) * .06; fn(now / 1000); requestAnimationFrame(r); };
+    let last = 0; const r = now => { const q = 1 - Math.exp(-Math.min(.05, (now - (last || now)) / 1000) * 3.7); last = now; ptr.x += (ptr.tx - ptr.x) * q; ptr.y += (ptr.ty - ptr.y) * q; fn(now / 1000); requestAnimationFrame(r); };
     requestAnimationFrame(r);
   }
 

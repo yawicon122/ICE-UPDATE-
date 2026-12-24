@@ -1416,3 +1416,10 @@ nav a.mag::after,
   color: var(--dim);
   font-size: 15px;
 }
+
+.nogl .shiny,
+.nogl #aura,
+.nogl .mag::after,
+.nogl .cta a::after {
+  animation: none !important;
+}

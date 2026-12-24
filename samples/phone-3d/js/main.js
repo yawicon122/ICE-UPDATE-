@@ -160,7 +160,12 @@ import { createPowers } from "./powers.js";
       else if (mem <= 3 || (cores <= 4 && !/Apple/i.test(GPU))) l = Math.min(l, 1);
       return l;
     })(),
-    MEMO = FULL || /[?&](q=|lite)/.test(QS) ? null : memo();
+    MEMO = FULL || /[?&](q=|lite)/.test(QS) ? null : memo(),
+    LIGHT0 = MEMO ? !!MEMO.lite : LEVEL === 0;
+  if (LIGHT0 && !/[?&](lite|q=)/.test(QS)) {
+    document.documentElement.classList.add("nogl"); // too weak for the 3D: the picture and all the words, which is always smooth
+    return;
+  }
   renderer.getContext().getExtension("EXT_color_buffer_half_float");
   const LEN = P.smooth();
   P.band();

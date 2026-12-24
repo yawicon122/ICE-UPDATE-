@@ -101,6 +101,67 @@ import { createPowers } from "./powers.js";
     return;
   }
 
+  /* ---------- how strong is this phone? Known before anything heavy starts, and remembered for the next visit ---------- */
+  const QS = location.search,
+    FULL = /[?&]full\b/.test(QS),
+    GPU = (() => {
+      try {
+        const gl = renderer.getContext(),
+          e = gl.getExtension("WEBGL_debug_renderer_info");
+        return String(gl.getParameter(e ? e.UNMASKED_RENDERER_WEBGL : gl.RENDERER));
+      } catch (e) {
+        return "";
+      }
+    })();
+  const memo = (v) => {
+    try {
+      if (v) localStorage.setItem("ice3d", JSON.stringify(v));
+      else {
+        const o = JSON.parse(localStorage.getItem("ice3d") || "null");
+        return o && o.g === GPU && o.v === 11 ? o : null;
+      }
+    } catch (e) {}
+    return null;
+  };
+  const LEVEL = (() => {
+      // 0 light, 1 small, 2 good, 3 everything
+      if (FULL) return 3;
+      const q = QS.match(/[?&]q=(\d)/);
+      if (q) return Math.min(3, +q[1]);
+      if (/[?&]lite\b/.test(QS)) return 0;
+      const num = (r) => {
+          const m = GPU.match(r);
+          return m ? +m[1] : 0;
+        },
+        ad = num(/Adreno[^0-9]*(\d{3})/i),
+        ma = num(/Mali-G(\d+)/i),
+        xc = num(/Xclipse\s*(\d+)/i),
+        mem = navigator.deviceMemory || 4,
+        cores = navigator.hardwareConcurrency || 4;
+      let l = 3;
+      if (/SwiftShader|llvmpipe|Mali-T|Mali-4|PowerVR.*(GE|GM|GX|SGX)|Videocore/i.test(GPU)) l = 0;
+      else if (ad)
+        l =
+          ad >= 800 || (ad >= 725 && ad < 800) || ad === 690
+            ? 3
+            : ad >= 720 || (ad >= 630 && ad < 690)
+              ? 2
+              : (ad >= 619 && ad < 630) || ad === 710 || ad === 540
+                ? 1
+                : 0;
+      else if (/Immortalis/i.test(GPU)) l = 3;
+      else if (ma) l = ma >= 700 ? 3 : ma >= 600 || (ma >= 76 && ma < 100) ? 2 : ma === 68 || ma === 71 || ma === 72 ? 1 : 0;
+      else if (xc) l = xc >= 900 ? 3 : 2;
+      else if (/PowerVR|IMG/i.test(GPU)) l = /DXT|D-Series/i.test(GPU) ? 2 : 1;
+      else if (/Intel.*(HD|UHD)/i.test(GPU)) l = 1;
+      const ios = (navigator.userAgent.match(/iP(?:hone|ad|od).*? OS (\d+)/) || [])[1];
+      if (ios) return ios < 16 ? 0 : ios < 17 ? 1 : 3; // iPhones only say "Apple GPU": the ones that stopped at iOS 15 are the 6s and 7, at 16 the 8 and X
+      if (mem <= 2 || cores <= 2) l = 0;
+      else if (mem <= 3 || (cores <= 4 && !/Apple/i.test(GPU))) l = Math.min(l, 1);
+      return l;
+    })(),
+    MEMO = FULL || /[?&](q=|lite)/.test(QS) ? null : memo();
+  renderer.getContext().getExtension("EXT_color_buffer_half_float");
   const LEN = P.smooth();
   P.band();
   const LOGOS = window.ICE_LOGOS ?? "logos/",
@@ -116,14 +177,15 @@ import { createPowers } from "./powers.js";
     ["Ambitious Fincorp", "ambitious-fincorp", "https://trade.ambitiousfincorp.com/register?refcode=R3142067"],
   ];
   const NOTES = [
-    ["#6a4cff", "play", "New lesson is live", "Support and resistance, in 60 seconds", "now"],
-    ["#d9971a", "diamond", "Gold update", "What moved gold today, in plain words", "2m"],
-    ["#2a2550", "snow", "Ask Ice answered you", "\u201CWhy did gold go up today?\u201D", "5m"],
+    ["#d9971a", "diamond", "New free signal: Gold", "Entry, stop loss and targets inside", "now"],
+    ["#6a4cff", "play", "New lesson is live", "Support and resistance, in 60 seconds", "20m"],
+    ["#2a2550", "snow", "News alert", "Big US news in 10 minutes. Watch gold.", "1h"],
   ];
   const img = (s) => `${LOGOS}${s}.jpg`;
-  $("bgrid").innerHTML = BROKERS.map(
-    ([n, s, u]) => `<a href="${u}" target="_blank" rel="noopener sponsored" aria-label="${n}"><img src="${img(s)}" alt="${n}" loading="lazy"></a>`,
-  ).join("");
+  if (!$("bgrid").children.length)
+    $("bgrid").innerHTML = BROKERS.map(
+      ([n, s, u]) => `<a href="${u}" target="_blank" rel="noopener sponsored" aria-label="${n}"><img src="${img(s)}" alt="${n}" loading="lazy"></a>`,
+    ).join("");
 
   /* ---------- the story map: the chapters keep their timing, the 3D hologram sits between H0 and H1 ---------- */
   const H0 = 0.5,
@@ -232,9 +294,10 @@ import { createPowers } from "./powers.js";
     chapNav = $("chap");
   let W = view.clientWidth || innerWidth,
     H = view.clientHeight || innerHeight;
-  const DPRMAX = Math.min(devicePixelRatio || 1, 2);
-  let dprCur = Math.min(DPRMAX, 1.5),
-    lite = false;
+  const DPRMAX = Math.min(devicePixelRatio || 1, 2),
+    LIGHT = MEMO ? !!MEMO.lite : LEVEL === 0; // the light version from the first picture on
+  let dprCur = LIGHT ? 1 : LEVEL < 3 ? Math.min(DPRMAX, LEVEL > 1 ? 1.3 : 1) : Math.min(DPRMAX, 1.5),
+    lite = LIGHT;
   let k = 1,
     PW = 172,
     PH = 356,
@@ -254,7 +317,10 @@ import { createPowers } from "./powers.js";
   renderer.setSize(W, H, false);
   renderer.toneMapping = NeutralToneMapping;
   renderer.toneMappingExposure = still ? 0.95 : 0.1;
-  const composer = new EffectComposer(renderer, new WebGLRenderTarget(W * dprCur, H * dprCur, { type: HalfFloatType, samples: 2 }));
+  const composer = new EffectComposer(
+    renderer,
+    new WebGLRenderTarget(W * dprCur, H * dprCur, LIGHT ? { colorSpace: SRGBColorSpace } : { type: HalfFloatType, samples: 2 }),
+  );
   composer.setPixelRatio(dprCur);
   composer.setSize(W, H);
   const camera = new PerspectiveCamera(FOV, W / H, 5, 20000);
@@ -304,11 +370,48 @@ import { createPowers } from "./powers.js";
     vertexShader: "varying vec2 vUv;void main(){vUv=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}",
     fragmentShader: FINISH_F,
   });
-  composer.addPass(new RenderPass(bgScene, bgCam));
+  // light version: the sky is painted into a picture a few times a second and only copied in between
+  let skyRT = null,
+    skyN = 0;
+  const skyPass = new RenderPass(bgScene, bgCam),
+    skyCopy = new Scene(),
+    skyU = { t: { value: null }, uV: { value: new Vector2(1, 1) } };
+  skyCopy.add(
+    new Mesh(
+      new PlaneGeometry(2, 2),
+      new ShaderMaterial({
+        uniforms: skyU,
+        depthTest: false,
+        depthWrite: false,
+        vertexShader: "void main(){gl_Position=vec4(position.xy,0.,1.);}",
+        fragmentShader: "uniform sampler2D t;uniform vec2 uV;void main(){gl_FragColor=texture2D(t,gl_FragCoord.xy/uV);}",
+      }),
+    ),
+  );
+  function lightSky(busy) {
+    const w = Math.round(W * dprCur),
+      h = Math.round(H * dprCur);
+    if (!skyRT) skyRT = new WebGLRenderTarget(w, h, { colorSpace: SRGBColorSpace, depthBuffer: false });
+    if (skyRT.width !== w || skyRT.height !== h) {
+      skyRT.setSize(w, h);
+      skyN = 0;
+    }
+    if (skyN++ % (busy ? 2 : 5) === 0) {
+      const o = renderer.getRenderTarget();
+      renderer.setRenderTarget(skyRT);
+      renderer.render(bgScene, bgCam);
+      renderer.setRenderTarget(o);
+    }
+    skyU.t.value = skyRT.texture;
+    skyU.uV.value.set(w, h);
+    skyPass.scene = skyCopy;
+  }
+  composer.addPass(skyPass);
   composer.addPass(rpMain);
   composer.addPass(bloom);
   composer.addPass(new OutputPass());
   composer.addPass(finish);
+  if (LIGHT) bloom.enabled = finish.enabled = false;
 
   /* ---------- a real studio to reflect: soft boxes in a dark room ---------- */
   const pmrem = new PMREMGenerator(renderer),
@@ -1183,7 +1286,14 @@ import { createPowers } from "./powers.js";
   };
   const floor = new Mesh(
     new PlaneGeometry(7000, 7000),
-    new ShaderMaterial({ transparent: true, depthWrite: false, uniforms: floorU, vertexShader: WATER_V, fragmentShader: WATER_F }),
+    new ShaderMaterial({
+      transparent: true,
+      depthWrite: false,
+      uniforms: floorU,
+      defines: LIGHT ? { LITE: 1 } : {},
+      vertexShader: WATER_V,
+      fragmentShader: WATER_F,
+    }),
   );
   floor.rotation.x = -Math.PI / 2;
   floor.renderOrder = 1;
@@ -1644,7 +1754,8 @@ import { createPowers } from "./powers.js";
     );
     beam.position.set(0, FY + bH / 2, -40 * k);
     beam.renderOrder = 8;
-    const ND = 300,
+    if (lite) beam.visible = false;
+    const ND = lite ? 110 : 300,
       dp = new Float32Array(ND * 3),
       ds = new Float32Array(ND);
     for (let i = 0; i < ND; i++) {
@@ -1741,6 +1852,7 @@ import { createPowers } from "./powers.js";
       ),
     );
     halo.position.z = -320 * k;
+    if (lite) halo.visible = bokeh.visible = false;
     pulseM = add(
       root,
       new Mesh(
@@ -2078,28 +2190,32 @@ import { createPowers } from "./powers.js";
       const side = new Mesh(
         tileGeo,
         M(
-          new MeshPhysicalMaterial({
-            color: new Color(so.color).multiplyScalar(0.6),
-            metalness: 0.25,
-            roughness: 0.3,
-            clearcoat: 1,
-            clearcoatRoughness: 0.06,
-            envMapIntensity: 1.15,
-          }),
+          lite
+            ? new MeshStandardMaterial({ color: new Color(so.color).multiplyScalar(0.6), metalness: 0.25, roughness: 0.3 })
+            : new MeshPhysicalMaterial({
+                color: new Color(so.color).multiplyScalar(0.6),
+                metalness: 0.25,
+                roughness: 0.3,
+                clearcoat: 1,
+                clearcoatRoughness: 0.06,
+                envMapIntensity: 1.15,
+              }),
         ),
       );
       const face = new Mesh(
         faceGeo,
         M(
-          new MeshPhysicalMaterial({
-            map: socialTex(so),
-            roughness: 0.2,
-            metalness: 0,
-            clearcoat: 1,
-            clearcoatRoughness: 0.03,
-            transparent: true,
-            envMapIntensity: 0.9,
-          }),
+          lite
+            ? new MeshBasicMaterial({ map: socialTex(so), transparent: true })
+            : new MeshPhysicalMaterial({
+                map: socialTex(so),
+                roughness: 0.2,
+                metalness: 0,
+                clearcoat: 1,
+                clearcoatRoughness: 0.03,
+                transparent: true,
+                envMapIntensity: 0.9,
+              }),
         ),
       );
       face.position.z = 5.3 * k;
@@ -2415,10 +2531,11 @@ import { createPowers } from "./powers.js";
       return;
     }
     if (askPhase === 0) {
-      askText = Q.slice(0, ++askI);
+      askI += lite ? 4 : 1;
+      askText = Q.slice(0, askI);
       askTyping = false;
       drawAsk(t);
-      askNext = t + 0.06;
+      askNext = t + (lite ? 0.24 : 0.06);
       if (askI >= Q.length) {
         askPhase = 1;
         askNext = t + 1.3;
@@ -3179,7 +3296,7 @@ import { createPowers } from "./powers.js";
       { yPercent: 60, opacity: 0 },
       { yPercent: 0, opacity: 1, duration: 0.8, stagger: 0.02, ease: "power3.out", overwrite: true },
     );
-  const ROT = ["gold.", "lessons.", "answers.", "brokers."];
+  const ROT = ["signals.", "gold.", "lessons.", "answers."];
   let ri = 0;
   if (!still)
     setInterval(() => {
@@ -3323,7 +3440,7 @@ import { createPowers } from "./powers.js";
 
   /* ---------- below the story: numbers count, headings rise, text fills in, cards ease in, tilt and glow under your finger ---------- */
   const firstP = $("band").querySelector("p");
-  if (firstP)
+  if (firstP && !document.querySelector(".stats"))
     firstP.insertAdjacentHTML(
       "afterend",
       `<div class="stats">${[
@@ -3374,7 +3491,7 @@ import { createPowers } from "./powers.js";
           { opacity: 1, stagger: 0.05, ease: "none", scrollTrigger: { trigger: p, start: "top 90%", end: "bottom 55%", scrub: true } },
         );
     });
-    const items = gsap.utils.toArray(".item,.step,.stat,.bgrid a,.cta a");
+    const items = gsap.utils.toArray(".item,.step,.stat,.bgrid a,.cta a,.sigbox,.faq details");
     gsap.set(items, { opacity: 0, y: 40 });
     ScrollTrigger.batch(items, {
       start: "top 92%",
@@ -3468,8 +3585,11 @@ import { createPowers } from "./powers.js";
     const nv = document.querySelector("nav");
     nv.insertBefore(b, nv.lastElementChild);
   }
-  buildAll();
+  renderer.debug.checkShaderErrors = FULL;
+  if (!real) buildAll();
+  let ready = null;
   function warmUp() {
+    // the graphics chip prepares its programs in the background, the page never freezes for it
     const hidden = [];
     scene.traverse((o) => {
       if (!o.visible) {
@@ -3478,9 +3598,10 @@ import { createPowers } from "./powers.js";
       }
     });
     try {
-      renderer.compile(scene, camera);
-      renderer.compile(bgScene, bgCam);
-    } catch (e) {}
+      ready = Promise.all([renderer.compileAsync(scene, camera), renderer.compileAsync(bgScene, bgCam)]);
+    } catch (e) {
+      ready = null;
+    }
     hidden.forEach((o) => (o.visible = false));
     [
       TXA,
@@ -3506,7 +3627,7 @@ import { createPowers } from "./powers.js";
       } catch (e) {}
     });
   }
-  warmUp();
+  if (!real) warmUp();
   let bW = W,
     bH = H,
     rsT = 0;
@@ -3550,8 +3671,13 @@ import { createPowers } from "./powers.js";
     lite = true;
     if (fluid) fluid.on = water.on = false;
     if (real) real.st.on = false;
-    bloom.enabled = false;
+    bloom.enabled = finish.enabled = false;
     if (mirror) mirror.visible = false;
+    if (beam) beam.visible = halo.visible = bokeh.visible = false;
+    if (real && !floor.material.defines.LITE) {
+      floor.material.defines.LITE = 1;
+      floor.material.needsUpdate = true;
+    }
     setDPR(1);
   }
   const STEPS = [
@@ -3580,13 +3706,27 @@ import { createPowers } from "./powers.js";
   };
   function bench() {
     // draw a few hidden pictures and time them, so every phone starts at the quality it can really keep up with
-    if (real && !still)
-      try {
-        fluid.add(0.5, 0.5, 0, 0, [0, 0, 0], 0, 0.01);
-        fluid.step(0.016);
-        water.step(0.016);
-      } catch (e) {} // the fluid and the waves get their programs ready now, not at your first touch
-    if (!real || still || /[?&]full\b/.test(location.search)) return;
+    if (!real || still) return;
+    if (LIGHT) {
+      goLite();
+      stepI = STEPS.length;
+      return;
+    }
+    try {
+      fluid.add(0.5, 0.5, 0, 0, [0, 0, 0], 0, 0.01);
+      fluid.step(0.016);
+      water.step(0.016);
+    } catch (e) {} // the fluid and the waves get their programs ready now, not at your first touch
+    if (FULL) return;
+    if (MEMO) {
+      slower(MEMO.s);
+      if (!MEMO.s && MEMO.d) setDPR(Math.min(DPRMAX, MEMO.d));
+      return;
+    }
+    if (LEVEL < 3) {
+      slower(LEVEL === 2 ? 2 : 4);
+      return;
+    }
     const gl = renderer.getContext(),
       px = new Uint8Array(4),
       run = () => {
@@ -3612,30 +3752,61 @@ import { createPowers } from "./powers.js";
       else if (ms > 11) slower(1);
     } catch (e) {}
   }
-  let dropped = false,
-    perfSum = 0,
-    perfN = 0,
-    goodRuns = 0,
-    slowRuns = 0;
-  function adapt(dt) {
-    if (/[?&]full\b/.test(location.search)) return;
-    perfSum += dt;
-    if (++perfN < 36) return;
-    const avg = perfSum / perfN;
-    perfSum = 0;
-    perfN = 0;
-    if (avg > 1 / 45) {
-      goodRuns = 0;
-      dropped = true;
-      if (real) slower();
-      else if (dprCur > 1.01) setDPR(Math.max(1, dprCur - 0.25));
-      else if (!lite && ++slowRuns >= 2) goLite();
-    } else if (avg < 1 / 57) {
-      if (++goodRuns >= 4 && Math.abs(Pv) < 0.002 && !slowRuns && !dropped && dprCur < Math.min(DPRMAX, 1.75) - 0.01) {
-        goodRuns = 0;
-        setDPR(Math.min(DPRMAX, 1.75, dprCur + 0.125));
+  /* keep it smooth while it runs: measure, step down fast, hold a steady pace, remember what worked */
+  let perfN = 0,
+    okRuns = 0,
+    dropped = 0,
+    hz = 60,
+    hzMin = [],
+    pace = (MEMO && MEMO.p) || 1,
+    paceN = 0,
+    savedAt = 0;
+  const perfT = [];
+  function keepPace(now) {
+    // screens refresh 60, 90 or 120 times a second; draw at an even share of that
+    const d = now - (keepPace.t || now);
+    keepPace.t = now;
+    if (d > 0.003 && d < 0.1 && hzMin.length < 90) {
+      hzMin.push(d);
+      if (hzMin.length % 30 === 0) {
+        const q = hzMin.slice().sort((a, b) => a - b)[Math.floor(hzMin.length * 0.12)];
+        hz = q < 0.0098 ? 120 : q < 0.0131 ? 90 : 60;
       }
-    } else goodRuns = 0;
+    }
+    const n = Math.max(pace, hz > 100 && stepI > 0 ? 2 : 1);
+    paceN = (paceN + 1) % n;
+    return paceN !== 0;
+  }
+  function adapt(dt) {
+    if (FULL) return;
+    perfT[perfN++] = dt;
+    if (perfN < 24) return;
+    perfN = 0;
+    const l = perfT.slice().sort((a, b) => a - b),
+      avg = l.reduce((a, b) => a + b, 0) / l.length,
+      mid = l[12],
+      n = Math.max(pace, hz > 100 && stepI > 0 ? 2 : 1),
+      goal = n / hz;
+    const even = l[2] > 0.0315 && l[21] < 0.0352;
+    if (even && LEVEL >= 2 && /Apple/i.test(GPU)) return; // a phone in battery saver draws 30 pictures a second on purpose
+    if (avg > Math.max(goal * 1.22, 1 / 52)) {
+      okRuns = 0;
+      dropped++;
+      if (real && stepI < STEPS.length) slower(mid > 0.045 ? 3 : mid > 0.028 ? 2 : 1);
+      else if (n / hz < 1 / 32 && dropped > 2) {
+        pace = n + 1;
+        dropped = 0;
+      }
+    } else if (++okRuns >= 4) {
+      if (stepI === 0 && !dropped && Math.abs(Pv) < 0.002 && dprCur < Math.min(DPRMAX, 1.75) - 0.01 && avg < goal * 1.06)
+        setDPR(Math.min(DPRMAX, 1.75, dprCur + 0.125));
+      okRuns = 0;
+      const now = performance.now();
+      if (now - savedAt > 4000) {
+        savedAt = now;
+        memo({ v: 11, g: GPU, s: stepI, d: dprCur, lite, p: pace });
+      }
+    }
   }
 
   if (real) {
@@ -3761,7 +3932,7 @@ import { createPowers } from "./powers.js";
         }
       },
     });
-    if (/[?&]full\b/.test(location.search)) window.__pow = pow;
+    if (FULL) window.__pow = pow;
     if (!still) pow.ui();
     buildAll();
     warmUp();
@@ -3777,7 +3948,6 @@ import { createPowers } from "./powers.js";
       im.onload = () => sky.readBear(im, bf);
       im.src = BEAR + BD.atlas[bf[0]];
     }
-    bench();
   }
 
   /* ---------- the story, driven by (smoothed) scroll ---------- */
@@ -3802,7 +3972,27 @@ import { createPowers } from "./powers.js";
     chapBlast = false,
     cardBlast = -1,
     lastSpin = 0;
+  let go = !real,
+    wait0 = performance.now();
   P.loop((t) => {
+    if (!go) {
+      if (ready && !ready.ok) {
+        const r = ready;
+        r.ok = 1;
+        r.then(
+          () => (r.ok = 2),
+          () => (r.ok = 2),
+        );
+      }
+      if (ready && ready.ok < 2 && performance.now() - wait0 < 7000) return;
+      go = true;
+      bench();
+      const de = document.documentElement;
+      de.classList.remove("nogl");
+      de.classList.add("on3d");
+      return;
+    } // everything is ready: start
+    if (keepPace(t)) return;
     const dt = Math.min(0.05, t - (prevT || t));
     prevT = t;
     if (t0 < 0) t0 = t;
@@ -3823,7 +4013,7 @@ import { createPowers } from "./powers.js";
       bear.set("idle", "");
       return;
     }
-    if (started) adapt(dt);
+    if (started && t - t0 > 1.2) adapt(dt);
     started = true;
 
     const Praw = P.prog(stage);
@@ -3845,11 +4035,11 @@ import { createPowers } from "./powers.js";
       hp = seg(P0, H0, H1);
     const hw = ease(seg(hp, 0, 0.14)) * (1 - ease(seg(hp, 0.86, 1)));
     if (grow < 1) {
-      grow = clamp((performance.now() - gt0) / 380, 0, 1);
+      grow = lite ? 1 : clamp((performance.now() - gt0) / 380, 0, 1);
       if (chartTick++ % 3 === 0 || grow >= 1) drawChart(grow);
     }
     if (priceDirty && (++priceTick % 2 === 0 || grow >= 1)) drawPrice();
-    if (isl.dirty || (isl.e > 0.55 && t - islT > 0.05)) {
+    if (isl.dirty || (isl.e > 0.55 && t - islT > (lite ? 0.2 : 0.05))) {
       islT = t;
       drawIsland(t);
     }
@@ -4506,13 +4696,14 @@ import { createPowers } from "./powers.js";
         MAT.lesson.color.setScalar(g);
         MAT.ask.color.setScalar(g);
       }
-      const fr = still
-        ? 0
-        : Math.max(
-            pow.S.frost * (1 - 0.62 * hw),
-            (1 - ease(seg(age, 1.15, 3.1))) * 1.05,
-            ease(seg(p, 0.79, 0.9)) * (burstDone ? 0 : 1) * (p < 0.935 ? 1 : 0),
-          );
+      const fr =
+        still || lite
+          ? 0
+          : Math.max(
+              pow.S.frost * (1 - 0.62 * hw),
+              (1 - ease(seg(age, 1.15, 3.1))) * 1.05,
+              ease(seg(p, 0.79, 0.9)) * (burstDone ? 0 : 1) * (p < 0.935 ? 1 : 0),
+            );
       frostV += (fr - frostV) * (1 - Math.exp(-dt * (burstDone ? 26 : 9)));
       pow.frame(dt, t, { p: P0, age, vis: still ? 0 : ease(seg(age, 2, 3.4)) });
       strikes.step(dt);
@@ -4641,7 +4832,7 @@ import { createPowers } from "./powers.js";
               ? "Hi, I'm Ice! Scroll down"
               : (GV.on ? HINTS.concat(["Shake your phone!", "Tilt your phone!"]) : HINTS)[Math.floor((age - 7) / 4.5) % (GV.on ? 8 : 6)],
       );
-    else if (nf > 0.3) bear.set("happy", "Lessons come to your phone");
+    else if (nf > 0.3) bear.set("happy", "Free signals, on your phone!");
     else if (iso > 0.3) bear.set("idle", "Real prices, real lessons");
     else if (bro > 0.3) bear.set("happy", "Practise on demo first!");
     else if (p > 0.92) bear.set("hello", "");
@@ -4658,6 +4849,7 @@ import { createPowers } from "./powers.js";
     bgU.uK.value.set(tap[0], tap[1], t - tapT);
     finish.uniforms.uT.value = t;
     if (real) real.reflect([floor, contact, floorGlow, mirror, bokeh, sparksR, beam, pow.wx]);
+    if (lite && sky) lightSky(bgU.uFl.value.z > 0.02);
     composer.render(dt);
   });
 })();

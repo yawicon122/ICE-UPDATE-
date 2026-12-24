@@ -1,4 +1,20 @@
 /* shared helpers for the three product-style samples: smooth scroll (Lenis + GSAP), scroll progress, a WebGL background, CSS-3D boxes */
+/* small things older phones do not know yet (an iPhone 7, for example) */
+(function () {
+  var C = window.CanvasRenderingContext2D && CanvasRenderingContext2D.prototype;
+  if (C && !C.roundRect)
+    C.roundRect = function (x, y, w, h, r) {
+      if (r && r.length) r = r[0];
+      r = Math.max(0, Math.min(r || 0, Math.abs(w) / 2, Math.abs(h) / 2));
+      this.moveTo(x + r, y);
+      this.arcTo(x + w, y, x + w, y + h, r);
+      this.arcTo(x + w, y + h, x, y + h, r);
+      this.arcTo(x, y + h, x, y, r);
+      this.arcTo(x, y, x + w, y, r);
+      this.closePath();
+      return this;
+    };
+})();
 window.P = (() => {
   const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
   const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
@@ -163,7 +179,7 @@ window.P = (() => {
 
   function band() {
     const el = $("band");
-    if (!el) return;
+    if (!el || el.children.length) return;
     el.innerHTML = `<h2 class="serif">A free trading school, <i>run from Dubai.</i></h2>
   <p>Ice Update teaches beginners to read the market step by step: candlesticks, support and resistance, and protecting their money first.</p>
   <div class="grid">

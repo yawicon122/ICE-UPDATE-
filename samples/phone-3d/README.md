@@ -9,7 +9,8 @@ Everything for this page is in this folder. There is **no build step**: change a
 
 | File | What it does |
 | --- | --- |
-| `index.html` | The words, the links, and the easy settings at the bottom (`window.ICE_POWER`) |
+| `index.html` | All the words (what Ice Update is, the free signals, how a signal works, the questions), the links, and the easy settings at the bottom (`window.ICE_POWER`) |
+| `img/poster.jpg` | The picture people see until the 3D is ready, or when a phone cannot show 3D |
 | `style.css` | Colours, text sizes, buttons, the power bar (`#pwr`) |
 | `js/powers.js` | **The supercharge**: taps, swipes, hold and let go, the power bar, the supernova |
 | `js/main.js` | The scene, the phone, the story that follows the scroll, the touch handling, the bear |
@@ -41,8 +42,16 @@ More of them in the code:
 - the parts of the story and when they start: `CH`, `H0`, `H1` in `js/main.js`
 - what the bear says: search for `HINTS` and `bear.set(` in `js/main.js`
 
+## It has to work on every phone
+
+- `LEVEL` in `js/main.js` guesses how strong a phone is before anything heavy starts; weak phones get a light version at once. The page remembers what worked.
+- Add `?lite` to the address to see the light version, `?q=1` or `?q=2` for the steps in between.
+- Write JavaScript that iOS 15 can read (an iPhone 7): no `static { }` blocks, no newer array helpers, `roundRect` comes from `js/base.js`.
+- If something breaks, the page shows `img/poster.jpg` and all the words instead of a black screen (`nogl` in `style.css`).
+
 ## What Ice wants kept
 
+- The page explains Ice Update, and says that the signals are free.
 - One power, nothing to choose. Every touch mixes ice, fire, lightning and gold.
 - The lightning that follows your finger when you scroll or swipe.
 - No rain and no black hole.

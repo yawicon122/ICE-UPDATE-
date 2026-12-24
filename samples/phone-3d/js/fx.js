@@ -487,7 +487,7 @@ export function createFX({ renderer, bgCam, still }) {
     skyU.uA.value = glow;
     skyU.uE.value = (1 - 0.42 * Math.max(0, 1 - Math.abs(s - 4))) * (1 - 0.3 * split);
     bgExtra.uP.value = P;
-    if (tick++ % (lite ? 4 : 2) === 0) {
+    if (tick++ % (lite ? 6 : 2) === 0) {
       const old = renderer.getRenderTarget();
       renderer.setRenderTarget(rt);
       renderer.render(skyScene, bgCam);
@@ -499,7 +499,7 @@ export function createFX({ renderer, bgCam, still }) {
       pts.geometry.setAttribute("pB", shapes[i + 1]);
       pts.geometry.setAttribute("pC", shapes[i + 1]);
     }
-    pts.geometry.setDrawRange(0, lite ? Math.min(N, 1800) : N);
+    pts.geometry.setDrawRange(0, lite ? Math.min(N, 1000) : N);
     const u = pts.material.uniforms,
       fl0 = still ? 0 : flow;
     const R = (j) =>

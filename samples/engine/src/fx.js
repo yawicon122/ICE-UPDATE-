@@ -24,12 +24,13 @@ export const NOISE = `float h21(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,
   float fbm(vec2 p){float s=0.,a=.5;for(int i=0;i<4;i++){s+=a*vn(p);p=mat2(1.6,1.2,-1.2,1.6)*p+7.3;a*=.5;}return s;}`;
 
 /* full-size background: the soft sky (drawn small, see below) + crisp stars, shooting stars, the glowing edge of a planet, a ripple where you tap */
-export const SKY_TOP = `uniform vec2 uV;uniform float uT;uniform float uA;uniform vec3 uK;uniform sampler2D tSky;uniform vec3 uC1;uniform vec3 uC2;uniform vec3 uC3;uniform float uP;
+export const SKY_TOP = `uniform vec2 uV;uniform float uT;uniform float uA;uniform vec3 uK;uniform sampler2D tSky;uniform vec3 uC1;uniform vec3 uC2;uniform vec3 uC3;uniform float uP;uniform float uH;uniform vec2 uSun;
   float hash(float n){return fract(sin(n)*43758.5453);}
   float h2(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}
+  float vn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h2(i),h2(i+vec2(1,0)),f.x),mix(h2(i+vec2(0,1)),h2(i+1.),f.x),f.y);}
   float stars(vec2 p,float sc,float dens,float t){vec2 g=p*sc,i=floor(g),f=fract(g)-.5;float r=h2(i);if(r>dens)return 0.;vec2 o=vec2(h2(i+3.1),h2(i+7.7))-.5;float d=length(f-o*.7);
     float tw=.55+.45*sin(t*(.6+2.*h2(i+1.7))+r*400.);return smoothstep(.075,0.,d)*tw*(.35+.65*h2(i+5.));}
-  void main(){vec2 uv=gl_FragCoord.xy/uV;float a=uV.x/uV.y;vec2 p=uv*vec2(a,1.);
+  void main(){vec2 uv=gl_FragCoord.xy/uV;if(uH>=0.)uv.y=2.*uH-uv.y;float a=uV.x/uV.y;vec2 p=uv*vec2(a,1.);
     vec3 col=texture2D(tSky,uv).rgb;float up=smoothstep(.42,.62,uv.y);
     vec2 pc=vec2(a*.5,-.02);float R=.72,d=length(p-pc)-R;                       // the planet behind the phone
     float inside=smoothstep(.002,-.004,d);
@@ -37,12 +38,17 @@ export const SKY_TOP = `uniform vec2 uV;uniform float uT;uniform float uA;unifor
     float st=stars(sp,26.,.16,uT)+stars(sp*1.0+3.,44.,.14,uT)*.7+stars(p+vec2(uT*.006,uT*.001)+9.,15.,.1,uT)*1.3;
     col+=mix(vec3(.8,.88,1.),uC2,.25)*st*up*(1.-inside)*.9;
     col*=mix(1.,.3,inside*up);
+    if(inside>0.&&uv.y>.4){vec2 q=(p-pc)/R;float z=sqrt(max(0.,1.-dot(q,q)));vec2 ll=vec2(atan(q.x,z)+uT*.012,asin(clamp(q.y,-1.,1.)))*vec2(1.,1.25);          // the night side: cities, roads and thin clouds, slowly turning
+      float land=smoothstep(.42,.6,vn(ll*4.+3.)*.7+vn(ll*11.)*.3);float cl=smoothstep(.5,.85,vn(ll*13.+7.))*land;
+      float dots=pow(vn(ll*150.),5.)*1.8+pow(vn(ll*70.+9.),7.)*1.2;float road=smoothstep(.03,0.,abs(vn(ll*17.+2.)-.5))*.16*land;
+      float fade=smoothstep(.02,.35,z)*inside;col+=vec3(1.,.72,.36)*(dots*cl*1.15+road*(.5+cl))*fade*up;
+      col+=mix(uC1,vec3(.7,.8,1.),.4)*smoothstep(.5,.9,vn(ll*vec2(6.,15.)+uT*.01)*.65+vn(ll*vec2(14.,34.))*.35)*.09*fade*up;}
     float sx=mix(-.32,.32,uP)*a*1.5;vec2 sun=pc+R*normalize(vec2(sx,1.));float sd=length(p-sun);   // sunrise that travels along the edge as you scroll
     float rim=exp(-abs(d)*(d>0.?16.:85.));float line=exp(-abs(d)*420.);
     float sg=exp(-sd*sd*26.);
     col+=mix(uC1,uC2,.5+.5*sin(p.x*7.+uT*.15))*rim*up*(.16+.3*sg);
     col+=mix(uC2,vec3(1.),.6)*line*up*(.12+.75*sg);
-    col+=mix(uC3,vec3(1.),.35)*exp(-sd*sd*420.)*.4*up;
+    col+=mix(uC3,vec3(1.),.35)*exp(-sd*sd*420.)*.45*up+vec3(1.,.97,.92)*exp(-sd*sd*5200.)*1.1*up*smoothstep(-.012,.004,d);
     for(int i=0;i<3;i++){float fi=float(i);float per=3.6+fi*2.1;float cyc=floor((uT+fi*1.9)/per);float ph=fract((uT+fi*1.9)/per);
       if(ph<.24){float q=ph/.24;vec2 s0=vec2((-.1+.8*hash(cyc*7.1+fi))*a,.72+.27*hash(cyc*3.7+fi));vec2 dir=normalize(vec2(1.,-.35-.35*hash(cyc*1.3+fi)));
         vec2 head=s0+dir*q*.62*a;vec2 rel=p-head;float along=dot(rel,-dir);float perp=length(rel+dir*along);
@@ -74,11 +80,11 @@ export function createFX({ renderer, bgCam, still }) {
   const rt = new WebGLRenderTarget(8, 8, { type: HalfFloatType, minFilter: LinearFilter, magFilter: LinearFilter, depthBuffer: false });
   const skyU = { uV: { value: new Vector2(8, 8) }, uT: { value: 0 }, uA: { value: 0 }, uE: { value: 1 }, ...cU }, skyScene = new Scene();
   skyScene.add(new Mesh(new PlaneGeometry(2, 2), new ShaderMaterial({ uniforms: skyU, depthTest: false, depthWrite: false, vertexShader: "void main(){gl_Position=vec4(position.xy,0.,1.);}", fragmentShader: SKY })));
-  const bgExtra = { tSky: { value: rt.texture }, uP: { value: 0 }, ...cU };
+  const bgExtra = { tSky: { value: rt.texture }, uP: { value: 0 }, uH: { value: -1 }, uSun: { value: new Vector2() }, ...cU };
 
   let pts = null, ribs = [], edge = null, shapes = [], curI = -1, N = 0, flow = 0, dim = null, tick = 0;
 
-  const PV = `attribute vec3 pA;attribute vec3 pB;attribute vec4 rnd;uniform float uF;uniform float uT;uniform float uD;uniform vec4 uRA;uniform vec4 uRB;uniform float uI;uniform float uO;uniform vec3 uFg;uniform float uFS;uniform float uK;uniform float uCy;
+  const PV = `attribute vec3 pA;attribute vec3 pB;attribute vec4 rnd;uniform float uF;uniform float uT;uniform float uD;uniform vec4 uRA;uniform vec4 uRB;uniform float uI;uniform float uO;uniform vec3 uFg;uniform float uFS;uniform float uAt;uniform float uK;uniform float uCy;
     uniform vec3 uC1;uniform vec3 uC2;uniform vec3 uC3;varying vec3 vC;varying float vA;
     vec3 rot(vec3 p,vec4 r){float c=cos(r.x),s=sin(r.x);p.xz=mat2(c,-s,s,c)*p.xz;c=cos(r.y);s=sin(r.y);p.xy=mat2(c,-s,s,c)*p.xy;c=cos(r.z);s=sin(r.z);p.yz=mat2(c,-s,s,c)*p.yz;
       p.y+=r.w*(sin(p.x*.02/uK+uT*1.6)+sin(p.z*.026/uK-uT*1.2)+.6*sin((p.x+p.z)*.045/uK+uT*2.1))*13.*uK;return p;}
@@ -88,6 +94,7 @@ export function createFX({ renderer, bgCam, still }) {
       p+=vec3(sin(uT*.7+rnd.y*40.),cos(uT*.6+rnd.z*40.),sin(uT*.5+rnd.w*40.))*2.6*uK;
       p*=uI;p.y+=uCy;
       vec4 w=modelMatrix*vec4(p,1.);vec3 d=w.xyz-uFg;float dl=length(d);w.xyz+=normalize(d+.001)*exp(-dl*dl/(5200.*uK*uK))*46.*uK*uFS;
+      if(uAt>0.){float at=uAt*exp(-dl/(210.*uK));float g=at*3.4,c=cos(g),s=sin(g);d.xy=mat2(c,-s,s,c)*d.xy;w.xyz=uFg+d*(1.-at*.9);}
       vec4 mv=viewMatrix*w;gl_Position=projectionMatrix*mv;
       float tw=.6+.4*sin(uT*(1.+3.*rnd.z)+rnd.w*50.);
       float sz=(2.6+5.2*rnd.w*rnd.w*rnd.w)*uK*uD*(1000./-mv.z)*(1.+m*.4);gl_PointSize=clamp(sz,2.,30.);
@@ -133,7 +140,7 @@ export function createFX({ renderer, bgCam, still }) {
     const geo = G(new BufferGeometry()), rnd = new Float32Array(N * 4); for (let i = 0; i < N * 4; i++) rnd[i] = Math.random();
     geo.setAttribute("position", shapes[0]); geo.setAttribute("pA", shapes[0]); geo.setAttribute("pB", shapes[1]); geo.setAttribute("rnd", new Float32BufferAttribute(rnd, 4));
     pts = add(root, new Points(geo, M(new ShaderMaterial({ transparent: true, depthWrite: false, blending: AdditiveBlending, vertexShader: PV, fragmentShader: PF,
-      uniforms: { uF: { value: 0 }, uT: { value: 0 }, uD: { value: 1 }, uRA: { value: [0, 0, 0, 0] }, uRB: { value: [0, 0, 0, 0] }, uI: { value: 1 }, uO: { value: 0 }, uFg: { value: new Vector3() }, uFS: { value: 0 }, uK: { value: k }, uCy: { value: 0 }, ...cU } }))));
+      uniforms: { uF: { value: 0 }, uT: { value: 0 }, uD: { value: 1 }, uRA: { value: [0, 0, 0, 0] }, uRB: { value: [0, 0, 0, 0] }, uI: { value: 1 }, uO: { value: 0 }, uFg: { value: new Vector3() }, uFS: { value: 0 }, uAt: { value: 0 }, uK: { value: k }, uCy: { value: 0 }, ...cU } }))));
     pts.frustumCulled = false; pts.renderOrder = 3;
     const S = 150, rg = G(new BufferGeometry()), st = new Float32Array((S + 1) * 4), ix = [];
     for (let i = 0; i <= S; i++) { st.set([i / S, -1, i / S, 1], i * 4); if (i < S) ix.push(i * 2, i * 2 + 1, i * 2 + 2, i * 2 + 1, i * 2 + 3, i * 2 + 2); }
@@ -150,7 +157,7 @@ export function createFX({ renderer, bgCam, still }) {
   function resize(w, h) { rt.setSize(Math.max(2, Math.round(w * .36)), Math.max(2, Math.round(h * .36))); skyU.uV.value.set(rt.width, rt.height); }
 
   /* t time, dt step, stage 0..6, P story 0..1, vel scroll speed, born 0..1 (particles fly out of the opening blast), py phone height, glow story light */
-  function frame({ t, dt, stage, P, vel, born, vis, py, glow, finger, fingerS, lite, dpr, bodyO }) {
+  function frame({ t, dt, stage, P, vel, born, vis, py, glow, finger, fingerS, lite, dpr, bodyO, charge = 0 }) {
     const s = Math.min(5.9999, Math.max(0, stage)), i = Math.floor(s), f = s - i;
     [c1, c2, c3].forEach((c, j) => c.copy(MOOD[i][j]).lerp(MOOD[i + 1][j], f));
     flow += dt * (1 + Math.min(3, Math.abs(vel) * 9));                          // faster while you scroll, always continuous
@@ -160,11 +167,13 @@ export function createFX({ renderer, bgCam, still }) {
     pts.geometry.setDrawRange(0, lite ? Math.min(N, 1800) : N);
     const u = pts.material.uniforms, fl = still ? 0 : flow;
     const R = j => [[fl * .16, .16, .42, 0], [fl * .5, 0, 0, 0], [fl * .14, .1, .1, 0], [Math.sin(fl * .12) * .25, 0, .12, 0], [0, 0, 0, 1], [fl * .22, .22, .3, 0], [0, fl * .07, 0, 0]][j];
-    u.uRA.value = R(i); u.uRB.value = R(i + 1); u.uF.value = f; u.uT.value = still ? 0 : t; u.uD.value = dpr; u.uI.value = born; u.uO.value = vis * (.8 + .5 * Math.max(0, s - 5)); u.uCy.value = -py * Math.max(0, s - 5) ; u.uFg.value.copy(finger); u.uFS.value = fingerS;
+    u.uRA.value = R(i); u.uRB.value = R(i + 1); u.uF.value = f; u.uT.value = still ? 0 : t; u.uD.value = dpr; u.uI.value = born; u.uO.value = vis * (.8 + .5 * Math.max(0, s - 5)); u.uCy.value = -py * Math.max(0, s - 5) ; u.uFg.value.copy(finger); u.uFS.value = fingerS * (1 - Math.min(1, charge * 3)); u.uAt.value = charge;
     const A = RIB[i], B = RIB[i + 1], e = f * f * (3 - 2 * f), L = n => A[n] + (B[n] - A[n]) * e, { PW, PH, k } = dim;
     ribs.forEach((m, j) => { const q = m.material.uniforms; m.visible = vis > .01 && (!lite || j < 2);
       q.uT.value = fl * (.5 + j * .06); q.uT2.value = still ? 1 : t; q.uR.value = PW * L("R") * (1 + j * .07) * Math.max(.05, born); q.uH.value = PH * L("h"); q.uN.value = L("n"); q.uX.value = L("x"); q.uWv.value = PW * L("w"); q.uG.value = .72 + .1 * j; q.uCy.value = -py + PH * L("y"); q.uW.value = 10 * k * (1 + Math.min(.8, Math.abs(vel) * 3)); q.uO.value = L("o") * vis; });
     edge.material.uniforms.uT.value = still ? 0 : t; edge.material.uniforms.uO.value = bodyO;
   }
-  return { build, resize, frame, bgExtra, c1, c2, c3 };
+  /* where the sun is on the screen (0..1), the same sum the sky shader does */
+  function sun(asp, P) { const sx = (-.32 + .64 * P) * asp * 1.5, l = Math.hypot(sx, 1); return [(asp * .5 + .72 * sx / l) / asp, -.02 + .72 / l]; }
+  return { build, resize, frame, sun, bgExtra, c1, c2, c3 };
 }

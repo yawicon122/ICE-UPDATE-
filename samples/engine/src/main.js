@@ -1125,7 +1125,7 @@ import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.j
     // entrance: the scene fades up from black, the phone rises softly, the screen switches on
     const age = t - t0, rev = still ? 1 : ease(clamp(age / 1.5, 0, 1));
     renderer.toneMappingExposure = still ? .95 : .12 + .83 * ease(clamp(age / .5, 0, 1));
-    const reveal = still ? 1 : backS(seg(age, .62, 1.3), 1.5);
+    const reveal = still ? 1 : COIN ? backS(seg(age, .1, 1.1), 1.15) : backS(seg(age, .62, 1.3), 1.5);
     const on = still ? 1 : seg(age, .75, 1.15);
     MAT.glow.opacity = still ? 0 : Math.sin(Math.PI * seg(age, .75, 1.5)) * .35;
 
@@ -1149,7 +1149,7 @@ import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.j
         // heads or tails: the coin floats, gets tossed (four flips), lands on its back, then bursts into the stacks
         const toss = seg(pc, .14, .42), land = ease(seg(pc, .4, .5)), gone = ease(seg(pc, .55, .64));
         rx = -8 + ease(toss) * 1440 - ptr.y * 14;
-        ry = lerp(still ? 25 : Math.sin(t * .7) * 38, 180 + (still ? 0 : Math.sin(t * .6) * 12), land) + ptr.x * 26 + (still ? 0 : (1 - ease(seg(age, .62, 1.6))) * 120);
+        ry = lerp(still ? 25 : Math.sin(t * .7) * 38, 180 + (still ? 0 : Math.sin(t * .6) * 12), land) + ptr.x * 26 + (still ? 0 : (1 - ease(seg(age, .1, 1.7))) * 220);
         rz = 0; py = -Math.sin(Math.PI * toss) * vh * .24 + float * 1.6 + (1 - rev) * 20;
         sc = lerp(1, 1.12, land) * Math.max(.001, 1 - gone) * Math.max(.001, reveal) * bump.s; coinSpot = land * (1 - gone);
         const tv = Math.abs(rx - lastRx) / Math.max(dt, .001);
@@ -1296,7 +1296,7 @@ import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.j
         stackLabels.forEach(L => { if (lv > .01) { _w.set(L.x, FY - root.position.y, stackZ + stackR * 1.2); root.localToWorld(_w); _w.project(camera); L.el.style.left = ((_w.x * .5 + .5) * W).toFixed(1) + "px"; L.el.style.top = ((-_w.y * .5 + .5) * H + 8).toFixed(1) + "px"; } L.el.style.opacity = lv.toFixed(3); });
       }
     }
-    if (!still) {
+    if (!still && !COIN) {
       if (introStage === 0) { introStage = 1; implode(_w.set(0, root.position.y, 0)); }
       if (introStage === 1 && age > .62) { introStage = 2; bang(_w.set(0, root.position.y, 0)); }
     }

@@ -70,7 +70,7 @@ const les = $("lesson"); if (les) {
 const tiles = $("tiles"); if (tiles) for (let i = 0; i < 12; i++) tiles.insertAdjacentHTML("beforeend", `<i style="--d:${(-((i * 5) % 12) * 0.42).toFixed(2)}s"><b><svg viewBox="0 0 24 24"><path d="m5.5 12.6 4.3 4.3 8.7-9.4"/></svg></b><b><svg viewBox="0 0 24 24"><path d="m7 7 10 10M17 7 7 17"/></svg></b></i>`);
 
 /* ---------- card 4: the news alarm ---------- */
-const al = $("alarm"); if (al) { const ring = $("ring"), cd = $("cd"), sub = $("cds"); let s0 = ""; run(al, (dt, t) => { const x = still ? 1 : t % 7.5, q = clamp(x / 5, 0, 1), left = Math.round(900 * (1 - q * q)), s = left ? String(Math.floor(left / 60)).padStart(2, "0") + ":" + String(left % 60).padStart(2, "0") : "News!"; ring.style.strokeDashoffset = (100 * q * q).toFixed(1); if (s !== s0) { s0 = s; cd.textContent = s; al.classList.toggle("now", !left); sub.textContent = left ? "to the news" : "You were ready."; } }); }
+const al = $("alarm"); if (al) { const ring = $("ring"), cd = $("cd"), sub = $("cds"); let s0 = ""; run(al, (dt, t) => { const x = still ? 1 : t % 7.5, q = clamp(x / 5, 0, 1), left = Math.round(900 * (1 - q * q)), s = left ? String(Math.floor(left / 60)).padStart(2, "0") + ":" + String(left % 60).padStart(2, "0") : "News!"; ring.style.strokeDashoffset = (528 * q * q).toFixed(1); if (s !== s0) { s0 = s; cd.textContent = s; al.classList.toggle("now", !left); sub.textContent = left ? "to the news" : "You were ready."; } }); }
 
 /* ---------- card 6: ask the bear ---------- */
 const chat = $("chat"); if (chat) {

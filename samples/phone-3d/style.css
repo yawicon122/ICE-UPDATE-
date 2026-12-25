@@ -47,6 +47,7 @@ nav .join { padding: 11px 17px; border-radius: 99px; background: rgba(255, 255, 
 .on3d .vid { opacity: 1; }
 .gl { opacity: 0; transition: opacity 0.5s; }
 .on3d .gl { opacity: 1; }
+.rest .gl, .rest .vid, .rest #champ, .rest #bearc { visibility: hidden !important; } /* the story is out of sight */
 /* a soft dark edge so the words stay readable over any picture */
 .shade { position: absolute; inset: 0; top: 0; left: 0; right: 0; bottom: 0; pointer-events: none; background: linear-gradient(180deg, rgba(3, 5, 11, 0.62) 0, rgba(3, 5, 11, 0.34) 13%, rgba(3, 5, 11, 0) 27%, rgba(3, 5, 11, 0) 80%, rgba(3, 5, 11, 0.5) 100%); }
 .cap { position: absolute; left: 0; right: 0; top: calc(55px + env(safe-area-inset-top)); padding: 0 20px; text-align: center; pointer-events: none; opacity: 0; visibility: hidden; transform: translateY(-6px); transition: opacity 0.22s, transform 0.22s, visibility 0s 0.22s; }
@@ -170,10 +171,11 @@ nav .join { padding: 11px 17px; border-radius: 99px; background: rgba(255, 255, 
 
 /* Ice's phone, large: a real picture of the 3D, with light that slides over its glass */
 .stagebox { overflow: hidden; margin: -60px calc(max(18px, min(5vw, 40px)) * -1) 0; padding: 60px 0 44px; }
-.show { position: relative; width: min(74vw, 380px); margin: 0 auto; -webkit-filter: drop-shadow(0 34px 44px rgba(0, 0, 0, 0.7)); filter: drop-shadow(0 34px 44px rgba(0, 0, 0, 0.7)); }
+.show { position: relative; width: min(74vw, 380px); margin: 0 auto; will-change: transform; }
 .show:before { content: ""; position: absolute; left: -30%; right: -30%; top: 6%; bottom: 6%; background: radial-gradient(50% 50% at 50% 50%, rgba(58, 118, 255, 0.42), rgba(38, 70, 200, 0.14) 55%, rgba(4, 6, 12, 0)); }
 .show img { position: relative; display: block; width: 100%; height: auto; animation: hover 5.6s ease-in-out infinite; }
-.sweep { position: absolute; top: 0; left: 0; right: 0; bottom: 0; overflow: hidden; -webkit-mask: url(img/phone.webp) 0 0/100% 100% no-repeat; mask: url(img/phone.webp) 0 0/100% 100% no-repeat; animation: hover 5.6s ease-in-out infinite; }
+.sweep { display: none; }
+.near .sweep { display: block; position: absolute; top: 0; left: 0; right: 0; bottom: 0; overflow: hidden; -webkit-mask: url(img/phone.webp) 0 0/100% 100% no-repeat; mask: url(img/phone.webp) 0 0/100% 100% no-repeat; animation: hover 5.6s ease-in-out infinite; }
 .sweep:before { content: ""; position: absolute; top: -20%; bottom: -20%; left: 0; width: 46%; background: linear-gradient(100deg, rgba(210, 228, 255, 0), rgba(226, 238, 255, 0.34) 46%, rgba(255, 255, 255, 0.5) 50%, rgba(226, 238, 255, 0.3) 54%, rgba(210, 228, 255, 0)); transform: translateX(-150%) skewX(-18deg); animation: glide 5.6s ease-in-out infinite; }
 @keyframes hover { 50% { transform: translate3d(0, -12px, 0) rotate(1deg); } }
 @keyframes glide { 0%, 30% { transform: translateX(-150%) skewX(-18deg); } 74%, 100% { transform: translateX(330%) skewX(-18deg); } }
@@ -249,7 +251,7 @@ nav .join { padding: 11px 17px; border-radius: 99px; background: rgba(255, 255, 
 .last .sky { display: flex; flex-direction: column; justify-content: space-between; height: var(--s); }
 .last h2 { text-shadow: 0 0 20px rgba(4, 6, 12, 0.95), 0 2px 8px rgba(4, 6, 12, 0.9); }
 .earth { position: absolute; z-index: -1; left: 50%; top: calc(var(--pt) + var(--s) - 24px); width: var(--w); height: 0; margin-left: calc(var(--w) * -0.64); }
-.earth > div { position: absolute; top: 0; left: 0; width: 100%; transform: translateY(-54.1%); -webkit-mask-image: linear-gradient(rgba(0, 0, 0, 0), #000 24%, #000 78%, rgba(0, 0, 0, 0)); mask-image: linear-gradient(rgba(0, 0, 0, 0), #000 24%, #000 78%, rgba(0, 0, 0, 0)); }
+.earth > div { position: absolute; top: 0; left: 0; width: 100%; transform: translateY(-54.1%); }
 .earth img { display: block; width: 100%; height: auto; }
 .sun { position: absolute; left: 86%; top: 34.6%; width: 60%; padding-top: 60%; margin: -30% 0 0 -30%; background: radial-gradient(50% 50% at 50% 50%, rgba(255, 246, 226, 0.75), rgba(255, 214, 150, 0.2) 26%, rgba(255, 190, 110, 0.06) 55%, rgba(255, 190, 110, 0)); animation: sun 4.6s ease-in-out infinite; }
 @keyframes sun { 0%, 100% { opacity: 0.45; transform: scale(0.86); } 50% { opacity: 1; transform: scale(1.1); } }

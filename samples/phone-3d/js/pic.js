@@ -1,13 +1,13 @@
 /* A picture that is unpacked in the background before anybody draws it, so the page never waits for one. Draw .bit (null = not ready yet).
    lazy: only fetch it; unpack() makes it ready, drop() gives the memory back (for the many pictures of the film). */
-const apple = /iP(hone|ad|od)|Macintosh(?!.*Chrome)/.test(navigator.userAgent), off = !apple && !!window.createImageBitmap && !!window.fetch;          // iPhones unpack an <img> in the background, the others a file
+const bits = !!window.createImageBitmap, off = bits && !!window.fetch && !("GestureEvent" in window);          // Safari unpacks an <img> in the background (img.decode), the others a file
 export function pic(src, lazy = false) {
   let file = null, img = null, busy = null;
   const p = {
     bit: null, ok: false, bad: false,
     unpack() {
       if (p.bit || !p.ok) return Promise.resolve(p); if (busy) return busy;
-      busy = (file ? createImageBitmap(file) : (img.decode ? img.decode() : Promise.resolve()).then(() => img)).then((b) => { p.bit = b; busy = null; return p; }, () => { p.bit = img; busy = null; return p; }); return busy;
+      busy = (file ? createImageBitmap(file) : (img.decode ? img.decode() : Promise.resolve()).then(() => (bits ? createImageBitmap(img) : img))).then((b) => { p.bit = b; busy = null; return p; }, () => { p.bit = img; busy = null; return p; }); return busy;
     },
     drop() { if (p.bit && p.bit.close) p.bit.close(); p.bit = null; }
   };

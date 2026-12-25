@@ -8,10 +8,19 @@ import { pic } from "./pic.js";
 
 const $ = (id) => document.getElementById(id), still = P.still, R = Math.random, clamp = (v, a, b) => (v < a ? a : v > b ? b : v), IMG = (window.ICE_PAGE || {}).img || "img/", ease = (x) => ((x = clamp(x, 0, 1)), x * x * (3 - 2 * x)), out = (x) => 1 - (1 - clamp(x, 0, 1)) ** 3;
 
-/* ---------- one clock for everything; a part sleeps while nobody can see it ---------- */
-const parts = []; let raf = 0, last = 0;
-function run(el, fn) { if (!el) return null; const s = { on: false, t: 0, fn }; parts.push(s); if (still) { s.t = 2; [30, 600, 2000, 5000].forEach((ms) => setTimeout(() => fn(0, 2), ms)); return s; } new IntersectionObserver((e) => { s.on = e[e.length - 1].isIntersecting; if (s.on && !raf) { last = 0; raf = requestAnimationFrame(tick); } }, { rootMargin: "40px" }).observe(el); return s; }
-function tick(now) { raf = 0; const dt = last ? Math.min(0.05, (now - last) / 1000) : 1 / 60; last = now; let any = false; vel += (clamp((scrollY - sy) / Math.max(dt, 0.004), -4000, 4000) - vel) * Math.min(1, dt * 9); sy = scrollY; for (const s of parts) if (s.on) { any = true; s.t += dt; s.fn(dt, s.t); } if (any) raf = requestAnimationFrame(tick); }
+/* ---------- one clock for everything; a part sleeps while nobody can see it (off the screen, or under the next card). A slow phone draws every second time: an even 30 looks smoother than a jumpy 45 ---------- */
+const parts = []; let raf = 0, last = 0, lite = document.documentElement.classList.contains("lite"), mean = 1 / 60, beat = 0, saved = 0;
+function run(el, fn) {
+  if (!el) return null; const s = { on: false, t: 0, fn, card: el.closest(".card"), under: false }; parts.push(s); if (still) { s.t = 2; [30, 600, 2000, 5000].forEach((ms) => setTimeout(() => fn(0, 2), ms)); return s; }
+  new IntersectionObserver((e) => { s.on = e[e.length - 1].isIntersecting; if (s.on && !raf) { last = 0; raf = requestAnimationFrame(tick); } }, { rootMargin: "40px" }).observe(el); return s;
+}
+function tick(now) {
+  raf = 0; const raw = last ? Math.min(0.1, (now - last) / 1000) : 1 / 60; last = now; beat++; mean += (raw - mean) * 0.03; if (!lite && mean > 1 / 47) { lite = true; mean = 1 / 60; }
+  if (lite && beat & 1 && raw < 0.024) { saved += raw; raf = requestAnimationFrame(tick); return; }
+  const dt = Math.min(0.06, raw + saved); saved = 0; vel += (clamp((scrollY - sy) / Math.max(dt, 0.004), -4000, 4000) - vel) * Math.min(1, dt * 9); sy = scrollY; let any = false;
+  if (beat % 12 < 2) for (const s of parts) if (s.on && s.card) { const next = s.card.nextElementSibling; s.under = !!next && next.getBoundingClientRect().top < s.card.getBoundingClientRect().top + 90; }
+  for (const s of parts) if (s.on) { any = true; if (!s.under) { s.t += dt; s.fn(dt, s.t); } } if (any) raf = requestAnimationFrame(tick);
+}
 let sy = scrollY, vel = 0;                                          // how fast the page is being scrolled
 
 /* ---------- the running words; they speed up with your scroll, and the bear walks on top of them ---------- */
@@ -77,6 +86,9 @@ const chat = $("chat"); if (chat) {
     const [g, w, h] = fit(bc), H = h * 0.80; him(g, x < 2.1 ? "idle" : na < a.length ? "talk" : x > L - 1.6 ? "wave" : "idle", x < 2.1 ? t / 3.2 : na < a.length ? t / 2.6 : x > L - 1.6 ? (x - L + 1.6) / 1.6 : t / 3.2, w / 2, h - 3, H, dt); });
 }
 
+/* ---------- the big phone: the light that slides over it starts when it comes near ---------- */
+if ($("show")) new IntersectionObserver((e, io) => { if (e[0].isIntersecting) { $("show").classList.add("near"); io.disconnect(); } }, { rootMargin: "200px" }).observe($("show"));
+
 /* ---------- the price: a real gold 0 that turns, and coins that jump out of it ---------- */
 const zero = $("zero"); if (zero) {
   const money = createMoney(IMG); let im = null, T = 0;
@@ -99,7 +111,7 @@ const push = $("push"); if (push) {
 }
 
 /* ---------- over the Earth: money and gold keep falling, slowly ---------- */
-const rain = $("rain"); if (rain) { const money = createMoney(IMG); let W0 = 0; run(rain, (dt) => { const [g, w, h] = fit(rain, 2); if (w !== W0) { W0 = w; money.clear(); const k = clamp(w / 390, 1, 2.6); money.rain(Math.round(10 * k), w, h, { size: 0.86, again: true, slow: 0.42, coins: Math.round(9 * k), spread: 1.2 }); if (still) money.draw(g, 3, w, h); } money.draw(g, still ? 0 : dt, w, h); }); }
+const rain = $("rain"); if (rain) { const money = createMoney(IMG); let W0 = 0; run(rain, (dt) => { const [g, w, h] = fit(rain, lite ? 1 : 1.5); if (w !== W0) { W0 = w; money.clear(); const k = clamp(w / 390, 1, 2.6); money.rain(Math.round(10 * k), w, h, { size: 0.86, again: true, slow: 0.42, coins: Math.round(9 * k), spread: 1.2 }); if (still) money.draw(g, 3, w, h); } money.draw(g, still ? 0 : dt, w, h); }); }
 
 /* ---------- far behind: embers rise, and now and then lightning strikes. Under the words, never over them ---------- */
 const sky = $("sky"); if (sky && !still) {
@@ -108,7 +120,7 @@ const sky = $("sky"); if (sky && !still) {
   const dot = (c) => { const k = document.createElement("canvas"); k.width = k.height = 48; const x = k.getContext("2d"), q = x.createRadialGradient(24, 24, 0, 24, 24, 24); q.addColorStop(0, "#fff"); q.addColorStop(0.10, `rgba(${c},1)`); q.addColorStop(0.3, `rgba(${c},.22)`); q.addColorStop(1, `rgba(${c},0)`); x.fillStyle = q; x.fillRect(0, 0, 48, 48); return k; }, glowA = dot("255,170,76"), glowB = dot("140,200,255"); let b = null, wait = 2.5, dirty = false;
   const main = parts.push({ on: false, t: 0, fn: draw }) - 1; const see = () => { const on = document.documentElement.classList.contains("past"), s = parts[main]; if (on !== s.on) { s.on = on; sky.classList.toggle("on", on); if (on && !raf) { last = 0; raf = requestAnimationFrame(tick); } } }; addEventListener("scroll", see, { passive: true }); setTimeout(see, 500);
   function draw(dt, t) {
-    const [g, w, h] = fit(sky, 1.5); g.globalCompositeOperation = "lighter";
+    const [g, w, h] = fit(sky, lite ? 1 : 1.5); g.globalCompositeOperation = "lighter";
     for (const e of E) { e.y -= (e.v + Math.abs(vel) * 0.00006) * dt; e.x += Math.sin(t * 0.7 + e.p) * 0.012 * dt; if (e.y < -0.03) { e.y = 1.03; e.x = R(); } const z = e.s * 13; g.globalAlpha = clamp((0.34 + 0.3 * Math.sin(t * 3 + e.p * 5)) * Math.min(1, (1.03 - e.y) * 5), 0, 1); g.drawImage(e.c ? glowA : glowB, e.x * w - z / 2, e.y * h - z / 2, z, z); }
     g.globalAlpha = 1;
     wait -= dt; if (wait < 0) { wait = 3 + 4.5 * R(); const x = R() < 0.5 ? 0.02 + 0.2 * R() : 0.78 + 0.2 * R(); b = { x0: x + (R() - 0.5) * 0.3, x1: x, y1: 0.45 + 0.45 * R(), t: 0, f: R() < 0.5 ? -1 : 1, k: (R() * trees.length) | 0 }; }

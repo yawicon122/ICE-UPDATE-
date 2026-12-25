@@ -33,7 +33,7 @@ function hold(ms) {
   const step = () => { if (performance.now() < held) { jump(y); requestAnimationFrame(step); } else if (touch) document.body.style.overflow = ""; }; step();
 }
 addEventListener("scroll", () => {
-  root.classList.toggle("past", stage.getBoundingClientRect().bottom < innerHeight * 0.2);       // the story is above us: the bar gets a dark back, the button at the bottom comes
+  root.classList.toggle("past", scrollY > stageTop + stageLen + innerHeight * 0.8);       // the story is above us: the bar gets a dark back, the button at the bottom comes
   const x = screens(), before = was; was = x; if (performance.now() > held) idle = 0; if (!stopped && !direct && before !== null && before < screenOf(AT.ask) && x >= screenOf(AT.ask) && x - before < 1.6) hold(750);
 }, { passive: true });
 if (!touch) addEventListener("wheel", (e) => { if (performance.now() < held) { e.preventDefault(); e.stopImmediatePropagation(); } }, { passive: false, capture: true });
@@ -124,6 +124,7 @@ const size = () => { measureStage(); if (eng) eng.resize(view.clientWidth, view.
 let sw = innerWidth; addEventListener("resize", () => { if (innerWidth !== sw || Math.abs(view.clientHeight - (size.h || 0)) > 1) { sw = innerWidth; size.h = view.clientHeight; size(); } });
 
 async function start() {
+  if (film) root.classList.add("lite"); else ["earth-night.webp", "boom.webp", "earth-clouds.jpg", "earth-day.jpg", "fire.webp", "note.webp", "frost.jpg", "wall.webp", "coin-a.jpg", "coin-b.jpg", "boom-move.png"].forEach((f) => { const i = new Image(); i.crossOrigin = "anonymous"; i.src = IMG + f; });              // the big pictures of the 3D travel together with its code, not after it
   const args = { canvas: $("gl"), img: IMG, logos: LOGOS, brokers: BROKERS, still, onEvent, pack: CFG.pack };
   if (film) eng = await (await import("./film.js")).createFilm(args); else eng = await (await import("./scene.js")).createScene({ ...args, level: G.level });
   size(); if (eng.warm) await eng.warm();
@@ -141,7 +142,8 @@ function tell() {                                                 // the words, 
 }
 function loop(now) {
   requestAnimationFrame(loop);
-  if (scrollY > stageTop + stageLen + innerHeight * 1.1) { if (lastNow) { run = null; ps = 1; tell(); } lastNow = 0; return; }                   // the story is out of sight: rest
+  if (scrollY > stageTop + stageLen + innerHeight * 1.1) { if (lastNow) { run = null; ps = 1; tell(); bear.hide(); view.classList.add("rest"); if (eng.rest) eng.rest(); } lastNow = 0; return; }                   // the story is out of sight: rest
+  if (!lastNow) { view.classList.remove("rest"); told = -1; }
   if (pace && pace.skip(now / 1000)) return;
   const raw = lastNow ? (now - lastNow) / 1000 : 1 / 60, dt = Math.min(raw, 1 / 20); lastNow = now; t += dt; if (shown) age += dt; follow(Math.min(raw, 0.1)); const s0 = tell(), p = ps;
   P.ptr.x += (P.ptr.tx - P.ptr.x) * 0.06; P.ptr.y += (P.ptr.ty - P.ptr.y) * 0.06;

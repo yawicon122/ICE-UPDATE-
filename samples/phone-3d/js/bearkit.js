@@ -29,5 +29,7 @@ export function actor() {
     if (cur && cur.name !== name) { old = cur; f = 0; } cur = { name, u, o }; f = Math.min(1, f + dt / 0.17); if (f < 1 && old) drawBear(g, old.name, old.u, x, y, h, { ...old.o, alpha: Math.min(1, (1 - f) * 2) }); drawBear(g, name, u, x, y, h, f < 1 ? { ...o, alpha: Math.min(1, f * 2) } : o);
   };
 }
-/* a canvas in its real size, cleared and ready to draw on */
-export function fit(c, most = 3) { const d = Math.min(most, devicePixelRatio || 1), w = c.clientWidth, h = c.clientHeight; if (c.width !== Math.round(w * d) || c.height !== Math.round(h * d)) { c.width = Math.round(w * d); c.height = Math.round(h * d); } const g = c.getContext("2d"); g.setTransform(d, 0, 0, d, 0, 0); g.globalAlpha = 1; g.clearRect(0, 0, w, h); return [g, w, h]; }
+/* A canvas in its real size, cleared and ready to draw on. The size is remembered, asking the page for it every time costs a lot. */
+const sizes = new WeakMap(), watch = window.ResizeObserver ? new ResizeObserver((l) => l.forEach((e) => { const s = sizes.get(e.target); if (s) { s[0] = e.target.clientWidth; s[1] = e.target.clientHeight; } })) : null;
+const sizeOf = (c) => { if (!watch) return [c.clientWidth, c.clientHeight]; let s = sizes.get(c); if (!s) { s = [c.clientWidth, c.clientHeight]; sizes.set(c, s); watch.observe(c); } return s; };
+export function fit(c, most = 3) { const d = Math.min(most, devicePixelRatio || 1), [w, h] = sizeOf(c); if (c.width !== Math.round(w * d) || c.height !== Math.round(h * d)) { c.width = Math.round(w * d); c.height = Math.round(h * d); } const g = c.getContext("2d"); g.setTransform(d, 0, 0, d, 0, 0); g.globalAlpha = 1; g.clearRect(0, 0, w, h); return [g, w, h]; }

@@ -105,6 +105,7 @@ export async function createFilm({ canvas, img, logos, brokers, still, onEvent, 
     kick() {}, dispose() {},
     /* the visitor made the call: play the trade. clock(): how far it is in seconds (-1: no video, the pictures show it) */
     play() { if (!trade || !vidOn || !trade.src || trade.readyState < 1) return; tv = 1; tvT = 0; try { trade.currentTime = 0; } catch (e) {} const p = trade.play(); if (p && p.catch) p.catch(() => (tv = 0)); },
+    rest() { [intro, loop, world, trade].forEach((v) => { if (v && !v.paused) v.pause(); }); if (intro && started) ended = true; tv = tvA = 0; if (trade) trade.style.opacity = 0; if (intro) intro.style.visibility = "hidden"; },
     clock() { return tv === 2 ? trade.currentTime : -1; },
     resize(w, h) { W = w; H = h; D = Math.min(devicePixelRatio || 1, lazy > 1 ? 1.3 : 2); B1 = lazy > 1 ? 0.75 : 1; canvas.width = Math.round(w * D); canvas.height = Math.round(h * D); back.width = Math.round(w * B1); back.height = Math.round(h * B1); dirty = true; choose(); sc = Math.max(W / F.w, H / F.h); ox = (W - F.w * sc) / 2; oy = (H - F.h * sc) / 2; },
     async warm() {                                              // ready when the blast can play, or when the first picture is there

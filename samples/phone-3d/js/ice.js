@@ -47,7 +47,7 @@ export function createIce({ scene, phone, tex, space, water, level, aniso }) {
         O.position.copy(s.p); O.rotation.set(s.r.x, s.r.y, s.r.z); O.scale.setScalar(s.s * Math.min(1, (s.d - s.t) * 0.8) ** 0.7); O.updateMatrix(); s.m.setMatrixAt(s.i, O.matrix); s.m.instanceMatrix.needsUpdate = true; continue;
       }
       s.v.y -= 1050 * k * dt; s.v.x *= dr; s.v.z *= dr; s.p.addScaledVector(s.v, dt); s.r.addScaledVector(s.w, dt);
-      if (s.p.y < FY && !s.wet) { s.wet = true; const big = s.s > 8.5 * k; s.d = big ? s.t + (hurry ? 1.1 : 2.4 + 2.2 * R()) : Math.min(s.d, s.t + 0.9); s.v.multiplyScalar(0.12); s.w.multiplyScalar(0.25); water.hit(s.p.x, s.p.z, Math.min(1, 0.12 + s.s / (20 * k))); if (big) { s.fl = 0.001; s.p.y = FY - s.s * 0.5; continue; } } if (s.wet) s.v.y = -26 * k;                                     // it lands, makes a ring and sinks
+      if (s.p.y < FY && !s.wet) { s.wet = true; const big = s.s > 12 * k; s.d = big ? s.t + (hurry ? 1.1 : 2.4 + 2.2 * R()) : Math.min(s.d, s.t + 0.9); s.v.multiplyScalar(0.12); s.w.multiplyScalar(0.25); water.hit(s.p.x, s.p.z, Math.min(1, 0.12 + s.s / (20 * k))); if (big) { s.fl = 0.001; s.p.y = FY - s.s * 0.5; continue; } } if (s.wet) s.v.y = -26 * k;                                     // it lands, makes a ring and sinks
       O.position.copy(s.p); O.rotation.set(s.r.x, s.r.y, s.r.z); O.scale.setScalar(s.s * Math.min(1, (s.d - s.t) * 2.5)); O.updateMatrix(); s.m.setMatrixAt(s.i, O.matrix); s.m.instanceMatrix.needsUpdate = true;
     }
     if (!live) sets.forEach((m) => (m.visible = false));

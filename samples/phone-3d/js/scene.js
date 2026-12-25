@@ -31,9 +31,9 @@ export async function createScene({ canvas, level, img, logos, brokers, still, o
     const i = new Image(); i.crossOrigin = "anonymous"; i.src = from + f; try { await i.decode(); } catch (e) { await new Promise((ok) => { if (i.complete) ok(); else i.onload = i.onerror = ok; }); }
     if (i.naturalWidth) { t.image = i; t.needsUpdate = true; } return t;
   };
-  const [night, clouds, storm, stormA, studio, sea, flake, frost, crack, boom, move, day, coinA, coinB, wall, fire, fireFront, fireMove, money] = await Promise.all([
+  const [night, clouds, storm, stormA, studio, sea, flake, frost, crack, boom, move, day, coinA, coinB, wall, fire, fireFront, fireMove, money, spl] = await Promise.all([
     load("earth-night.jpg", { srgb: true, repeat: true }), load("earth-clouds.jpg", { repeat: true }), load("storm.jpg", { repeat: true }), load("storm-a.jpg", { repeat: true }), load("studio.jpg"), load("sea.jpg", { repeat: true }), load("flake.webp"), load("frost.jpg"), load("crack.jpg"),
-    load("boom.webp"), load("boom-move.png", { mip: false }), load("earth-day.jpg", { srgb: true, repeat: true }), load("coin-a.jpg"), load("coin-b.jpg"), load("wall.webp", { srgb: true, mip: false }), load("fire.webp", { mip: false }), load("fire-front.webp", { mip: false }), load("fire-move.png", { mip: false }), load("note.webp", { srgb: true })]);
+    load("boom.webp"), load("boom-move.png", { mip: false }), load("earth-day.jpg", { srgb: true, repeat: true }), load("coin-a.jpg"), load("coin-b.jpg"), load("wall.webp", { srgb: true, mip: false }), load("fire.webp", { mip: false }), load("fire-front.webp", { mip: false }), load("fire-move.png", { mip: false }), load("note.webp", { srgb: true }), load("splash.webp", { mip: false })]);
   const tex = { night, day, clouds, storm, stormA, studio, sea, flake, frost, crack, boom, move, coinA, coinB, fire, fireFront, fireMove, money }; studio.wrapS = RepeatWrapping;
 
   const scene = new Scene(), camera = new PerspectiveCamera(FOV, 1, 5, 40000);
@@ -46,7 +46,7 @@ export async function createScene({ canvas, level, img, logos, brokers, still, o
 
   const space = createSpace({ renderer, tex, level }), water = createWater({ renderer, scene, camera, sea, space, level }); scene.add(space.back, space.storm, space.fly);
   const lights = createStudio(), phone = createPhone({ level, aniso: ANI, flake, wall, studio: lights }), pg = phone.group; pg.rotation.order = "YXZ"; scene.add(pg);
-  const ice = createIce({ scene, phone, tex, space, water, level }), bolts = createBolts({ scene, data: BOLTS }), gold = createGold({ scene, tex, water, level }), flames = createFire({ scene, tex, level }), cash = createCash({ scene, tex: money, water, level }), splash = createSplash({ scene, gold, level }); water.splash = (x, y, z, a) => splash.hit(x, y, z, a, k, clamp(1 - Math.abs(x - pg.position.x) / (260 * k), 0, 1));
+  const ice = createIce({ scene, phone, tex, space, water, level }), bolts = createBolts({ scene, data: BOLTS }), gold = createGold({ scene, tex, water, level }), flames = createFire({ scene, tex, level }), cash = createCash({ scene, tex: money, water, level }), splash = createSplash({ scene, tex: spl, gold, level }); water.splash = (x, y, z, a) => splash.hit(x, y, z, a, k, clamp(1 - Math.abs(x - pg.position.x) / (260 * k), 0, 1));
   const post = createPost({ renderer, scene, camera, level });
 
   /* ---------- the brokers: real cards in a slow ring around the phone ---------- */

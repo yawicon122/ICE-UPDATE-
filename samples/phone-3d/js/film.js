@@ -12,7 +12,7 @@ function parse(data) {                                          // the lightning
   return T;
 }
 
-export async function createFilm({ canvas, img, logos, brokers, still, onEvent }) {
+export async function createFilm({ canvas, img, logos, brokers, still, onEvent, pack }) {                     // pack: all pictures in one file (only for a stand-alone copy)
   const g = canvas.getContext("2d"), dir = img + "film/", TREES = parse(BOLTS), view = canvas.parentNode;
   let W = 360, H = 640, D = 1, shape = null, F = null, ox = 0, oy = 0, sc = 1, cur = -1, alpha = 0, vidOn = !still;
   const pic = (src) => { const i = new Image(); i.decoding = "async"; i.src = src; return i; }, ok = (i) => i && i.complete && i.naturalWidth > 0;
@@ -35,8 +35,8 @@ export async function createFilm({ canvas, img, logos, brokers, still, onEvent }
     F = { w: Q.w, h: Q.h, p: Q.p, m: Q.m, im: [], n: 0 }; if (intro && !started) { intro.src = dir + n + "-intro.mp4"; loop.src = dir + n + "-loop.mp4"; }
     // first a few pictures from everywhere, then the ones in between
     const order = []; for (const k of [16, 8, 4, 2, 1]) for (let i = 0; i < F.p.length; i += k) if (!order.includes(i)) order.push(i);
-    const mine = F, next = () => { if (mine !== F || !order.length) return; const i = order.shift(), im = pic(`${dir}${n}-${String(i).padStart(3, "0")}.webp`); mine.im[i] = im; im.onload = im.onerror = () => { mine.n++; next(); }; };
-    for (let i = 0; i < 4; i++) next();
+    const mine = F, next = () => { if (mine !== F || !order.length) return; const i = order.shift(), im = pic(box ? "data:image/webp;base64," + box[i] : `${dir}${n}-${String(i).padStart(3, "0")}.webp`); mine.im[i] = im; im.onload = im.onerror = () => { mine.n++; next(); }; };
+    let box = null; const go = () => { for (let i = 0; i < 4; i++) next(); }; if (pack) fetch(dir + n + ".json").then((r) => r.json()).then((j) => { box = j; go(); }); else go();
   }
   const X = (u) => ox + u * F.w * sc, Y = (v) => oy + (1 - v) * F.h * sc;                 // a place in the picture (0..1) to a place on the screen
 
@@ -66,11 +66,11 @@ export async function createFilm({ canvas, img, logos, brokers, still, onEvent }
   function phoneSub(P) { const r = 0.19; for (let i = 0; i < 4; i++) { const a = P[i], n = P[(i + 1) % 4], m = P[(i + 3) % 4], f = i % 2 ? [r * 0.48, r] : [r, r * 0.48], s = [a[0] + (n[0] - a[0]) * f[0], a[1] + (n[1] - a[1]) * f[0]], q = [a[0] + (m[0] - a[0]) * f[1], a[1] + (m[1] - a[1]) * f[1]]; i ? g.lineTo(q[0], q[1]) : g.moveTo(q[0], q[1]); g.quadraticCurveTo(a[0], a[1], s[0], s[1]); } g.closePath(); }
   function drawFire(s, t, dt, a) {
     if (!ok(blaze)) return; const m = mark(), cx = X((m.b[0][0] + m.b[1][0] + m.b[2][0] + m.b[3][0]) / 4), cy = Y((m.b[0][1] + m.b[1][1] + m.b[2][1] + m.b[3][1]) / 4), pw = (X(m.b[1][0]) - X(m.b[0][0]) + X(m.b[2][0]) - X(m.b[3][0])) / 2, ph = (Y(m.b[3][1]) - Y(m.b[0][1]) + Y(m.b[2][1]) - Y(m.b[1][1])) / 2;
-    const w = (pw * 288) / 172, h = (ph * 558) / 356, x = cx - w / 2, y = cy - (ph * 354) / 356, f = (t * 24) % 48, i = Math.floor(f), k = f - i, near = s.close, cell = (n, al, clip) => { g.globalAlpha = al; g.drawImage(blaze, (n % 8) * 138, Math.floor(n / 8) * 268, 138, clip ? 268 : 268, x, y, w, h); };
+    const w = (pw * 288) / 172, h = (ph * 558) / 356, x = cx - w / 2, y = cy - (ph * 354) / 356, f = (t * 24) % 48, i = Math.floor(f), k = f - i, near = s.close, cell = (n, al) => { g.globalAlpha = al; g.drawImage(blaze, (n % 8) * 138, Math.floor(n / 8) * 268, 138, 268, x, y, w, h); };
     up = Math.min(1, up + dt); const B = s.fire * up * a * (1 - 0.3 * near); g.save(); outside(m.b); g.globalCompositeOperation = "lighter";
     const wx = X((m.b[2][0] + m.b[3][0]) / 2), wy = Y(m.b[3][1]) + H * 0.02; const gr = g.createRadialGradient(0, 0, 0, 0, 0, 1); gr.addColorStop(0, `rgba(255,110,25,${0.30 * B})`); gr.addColorStop(1, "rgba(255,90,10,0)"); g.save(); g.translate(wx, wy); g.scale(w * 0.85, H * 0.42); g.fillStyle = gr; g.fillRect(-1, -1, 2, 2); g.restore();
-    cell(i, B * (1 - k), 0); cell((i + 1) % 48, B * k, 0); g.restore();
-    if (near < 0.95) { g.save(); g.beginPath(); g.rect(x, Y((m.b[2][1] + m.b[3][1]) / 2) - ph * 0.2, w, ph * 0.24); g.clip(); g.globalCompositeOperation = "lighter"; const j = (i + 24) % 48; g.translate(cx * 2, 0); g.scale(-1, 1); g.globalAlpha = 0.55 * B * (1 - near); g.drawImage(blaze, (j % 8) * 138 + 24, Math.floor(j / 8) * 268 + 4, 90, 120, x + w * 0.16, Y((m.b[2][1] + m.b[3][1]) / 2) - ph * 0.2, w * 0.68, ph * 0.2); g.restore(); } g.globalAlpha = 1;
+    cell(i, B * (1 - k)); cell((i + 1) % 48, B * k); g.restore();
+    g.globalAlpha = 1;
     emb += dt * 12 * B; while (emb > 1) { emb--; sparks.push({ x: cx + (R() - 0.5) * pw, y: cy - ph * (0.5 - 0.3 * R() * R()), u: (R() - 0.5) * 40, v: -90 - 130 * R(), g: -50, t: 0, d: 0.7 + R(), c: "255,150,60", s: 0.6 + R() }); }
     boltT -= dt; if (boltT < 0) { boltT = (1.5 + 3 * R()) * (1 + near); const u = R() < 0.5 ? 0.05 + 0.27 * R() : 0.68 + 0.27 * R(); bolts.push({ x0: u * W + (R() - 0.5) * W * 0.5, y0: -20, x1: u * W, y1: Y(m.z - 0.02), w: 1.7, d: 0.7, t: 0, tree: (R() * 8) | 0, f: R() < 0.5 ? -1 : 1, arc: false, a: 0.95, n: 0, far: true }); setTimeout(() => { flash = Math.max(flash, 0.45); onEvent("far"); }, 80); }
   }

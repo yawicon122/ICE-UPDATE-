@@ -110,7 +110,7 @@ const size = () => { measureStage(); if (eng) eng.resize(view.clientWidth, view.
 let sw = innerWidth; addEventListener("resize", () => { if (innerWidth !== sw || Math.abs(view.clientHeight - (size.h || 0)) > 1) { sw = innerWidth; size.h = view.clientHeight; size(); } });
 
 async function start() {
-  const args = { canvas: $("gl"), img: IMG, logos: LOGOS, brokers: BROKERS, still, onEvent };
+  const args = { canvas: $("gl"), img: IMG, logos: LOGOS, brokers: BROKERS, still, onEvent, pack: CFG.pack };
   if (film) eng = await (await import("./film.js")).createFilm(args); else eng = await (await import("./scene.js")).createScene({ ...args, level: G.level });
   size(); if (eng.warm) await eng.warm(); if (!film) pace = createPace({ steps: eng.steps, start: MEM ? MEM.s : 0, pace: MEM && MEM.p ? MEM.p : 1, apple: /iP(hone|ad|od)|Mac/.test(navigator.userAgent), onSettle: (s, p) => remember({ g: G.gpu, s, p }) });
   if (progress() > 0.07) age = 3; root.classList.remove("nogl"); requestAnimationFrame(loop);

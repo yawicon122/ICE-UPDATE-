@@ -59,6 +59,17 @@ export async function createFilm({ canvas, img, logos, brokers, still, onEvent, 
       g.globalAlpha = clamp(e * 1.5, 0, 1) * (front ? 0.78 + 0.22 * z : 0.45); g.save(); g.beginPath(); g.roundRect(x - w / 2, y - h / 2, w, h, r); g.clip(); g.drawImage(c.im, x - w / 2, y - h / 2, w, h); g.fillStyle = `rgba(4,6,12,${front ? 0.12 : 0.5})`; g.fillRect(x - w / 2, y - h / 2, w, h); g.restore(); g.globalAlpha = 1; if (front) ring.push([x - w / 2, y - h / 2, w, h, c.url, z, i]);
     });
   }
+  /* the glow of the light that runs around the phone: one soft shape, painted in the colour of the trade */
+  const GW = 96, GH = 160, glowC = document.createElement("canvas"), glowM = document.createElement("canvas"); glowC.width = glowM.width = GW; glowC.height = glowM.height = GH; {
+    const x = glowM.getContext("2d"), I = x.createImageData(GW, GH), hw = GW * 0.3125, hh = GH * 0.3875, r = 11;                      // the phone is 60 x 124 of the 96 x 160
+    for (let j = 0; j < GH; j++) for (let i = 0; i < GW; i++) { const a = Math.abs(i + 0.5 - GW / 2) - hw + r, b = Math.abs(j + 0.5 - GH / 2) - hh + r, d = Math.hypot(Math.max(a, 0), Math.max(b, 0)) + Math.min(Math.max(a, b), 0) - r, e = Math.min(1, Math.min(i, j, GW - 1 - i, GH - 1 - j) / 9), k = (j * GW + i) * 4; I.data[k] = I.data[k + 1] = I.data[k + 2] = 255; I.data[k + 3] = 255 * e * (0.62 * Math.exp(-Math.abs(d) / 1.9) + 0.30 * Math.exp(-Math.abs(d) / 7)); }
+    x.putImageData(I, 0, 0);
+  }
+  function drawGlow(s, t, a) {
+    const m = mark(), G = s.glow, x = glowC.getContext("2d"), v = (n) => Math.round(255 * Math.min(1, Math.sqrt(G[n]))), cx = X((m.b[0][0] + m.b[1][0] + m.b[2][0] + m.b[3][0]) / 4), cy = Y((m.b[0][1] + m.b[1][1] + m.b[2][1] + m.b[3][1]) / 4), pw = Math.abs(X(m.b[1][0]) - X(m.b[0][0]) + X(m.b[2][0]) - X(m.b[3][0])) / 2, ph = (Y(m.b[3][1]) - Y(m.b[0][1]) + Y(m.b[2][1]) - Y(m.b[1][1])) / 2, w = (pw * GW) / 60, h = (ph * GH) / 124;
+    x.globalCompositeOperation = "copy"; x.drawImage(glowM, 0, 0); x.globalCompositeOperation = "source-in"; x.fillStyle = `rgb(${v(0)},${v(1)},${v(2)})`; x.fillRect(0, 0, GW, GH);
+    g.globalAlpha = Math.min(1, a * (0.8 + 0.12 * Math.sin(t * 2.1) + 0.5 * (s.beat || 0))); g.drawImage(glowC, cx - w / 2, cy - h / 2, w, h); g.globalAlpha = 1;
+  }
   /* the fire: the same simulated flames as in the 3D, drawn around the phone (never over its screen) */
   let boltT = 2, emb = 0, up = 0;
   function drawFire(s, t, dt, a) {
@@ -105,17 +116,17 @@ export async function createFilm({ canvas, img, logos, brokers, still, onEvent, 
       if (alpha > 0 && ok(im)) {
         // the mirror image, broken up by the waves
         const wy = Y(m0.y); if (wy < H - 4 && !still) {
-          const n = 44, hh = Math.min(ph, H - wy), y0 = 2 * wy - (py + ph) - dy, at = (j) => Math.round((y0 + (j / n) * hh) * D) / D, iw = im.naturalWidth, ih = im.naturalHeight, sh = (ih * (hh / ph)) / n;
-          for (let j = 0; j < n; j++) { const f = j / n, a0 = at(j), a1 = at(j + 1); if (a0 > H) break; if (a1 <= a0) continue; const wob = (0.6 + f * 7) * (Math.sin(f * 21 - t * 2.6) + 0.55 * Math.sin(f * 47 + t * 3.7) + 0.35 * Math.sin(f * 90 - t * 6.1)); g.globalAlpha = alpha * 0.36 * (1 - f) ** 1.3; g.save(); g.translate(px + dx + wob, a1); g.scale(1, -1); g.drawImage(im, 0, Math.max(0, ih - (j + 1) * sh), iw, sh, 0, 0, pw, a1 - a0); g.restore(); }
+          const hh = Math.min(ph, H - wy), n = Math.min(110, Math.ceil(hh / 2.5)), y0 = 2 * wy - (py + ph) - dy, at = (j) => Math.round((y0 + (j / n) * hh) * D) / D, iw = im.naturalWidth, ih = im.naturalHeight, sh = (ih * (hh / ph)) / n;
+          for (let j = 0; j < n; j++) { const f = j / n, a0 = at(j), a1 = at(j + 1); if (a0 > H) break; if (a1 <= a0) continue; const wob = (0.5 + f * 6) * (Math.sin(f * 17 - t * 2.6) + 0.5 * Math.sin(f * 38 + t * 3.7)); g.globalAlpha = alpha * 0.36 * (1 - f) ** 1.3; g.save(); g.translate(px + dx + wob, a1); g.scale(1, -1); g.drawImage(im, 0, Math.max(0, ih - (j + 1) * sh), iw, sh, 0, 0, pw, a1 - a0); g.restore(); }
           g.globalAlpha = 1;
         }
       }
-      if (alpha > 0.02 && ok(im) && !still) { g.globalCompositeOperation = "lighter"; bolts.forEach((b) => b.far && drawBolt(b)); g.save(); float(); drawFire(s, t, dt, alpha); g.restore(); g.globalCompositeOperation = "source-over"; }
+      if (alpha > 0.02 && ok(im) && !still) { g.globalCompositeOperation = "lighter"; bolts.forEach((b) => b.far && drawBolt(b)); g.save(); float(); drawFire(s, t, dt, alpha); drawGlow(s, t, alpha); g.restore(); g.globalCompositeOperation = "source-over"; }
       let front = -1; if (s.brokers > 0.01 && ok(im)) { drawCards(s, false); g.globalAlpha = alpha; g.save(); float(); show(); g.restore(); g.globalAlpha = 1; drawCards(s, true); let bz = -9; for (const q of ring) if (q[5] > bz) { bz = q[5]; front = q[6]; } } else { ring = []; if (alpha > 0 && ok(im)) { g.globalAlpha = alpha; g.save(); float(); show(); g.restore(); g.globalAlpha = 1; } }
       // light, coins, sparks, lightning
       g.globalCompositeOperation = "lighter"; flash *= Math.exp(-dt * 9); red *= Math.exp(-dt * 3); if (flash > 0.01) { g.fillStyle = `rgba(120,130,235,${flash * 0.38})`; g.fillRect(0, 0, W, H); } if (red > 0.02) { g.fillStyle = `rgba(150,10,30,${red * 0.22})`; g.fillRect(0, 0, W, H); }
       g.globalCompositeOperation = "source-over"; const cw = coin.naturalHeight || 1;
-      for (let n = coins.length - 1; n >= 0; n--) { const c = coins[n]; c.t += dt; if (c.t > c.d || c.y > H + 60) { coins.splice(n, 1); continue; } if (c.t < 0) continue; c.v += H * 1.5 * dt; c.x += c.u * dt; c.y += c.v * dt; c.r += c.w * dt; c.q += c.k * dt; if (!ok(coin)) continue; const f = Math.cos(c.q), w = Math.max(0.1, Math.abs(f)), k8 = Math.floor(((((c.q / 6.2832) % 1) + 1) % 1) * 8); g.save(); g.translate(c.x, c.y); g.rotate(c.r); g.fillStyle = "#b07a24"; g.beginPath(); g.ellipse(c.s * 0.14 * Math.sin(c.q), 0, c.s * w, c.s, 0, 0, 7); g.fill(); g.drawImage(coin, k8 * cw, 0, cw, cw, -c.s * w, -c.s, c.s * 2 * w, c.s * 2); g.restore(); }
+      for (let n = coins.length - 1; n >= 0; n--) { const c = coins[n]; c.t += dt; if (c.t > c.d || c.y > H + 60) { coins.splice(n, 1); continue; } if (c.t < 0) continue; c.v += H * 1.5 * dt; c.x += c.u * dt; c.y += c.v * dt; c.r += c.w * dt; c.q += c.k * dt; if (!ok(coin)) continue; const f = Math.cos(c.q), w = Math.max(0.1, Math.abs(f)), k8 = Math.floor(((((c.q / 6.2832) % 1) + 1) % 1) * 8); g.save(); g.translate(c.x, c.y); g.rotate(c.r); g.fillStyle = "#8f6118"; g.beginPath(); g.ellipse(c.s * 0.14 * Math.sin(c.q), 0, c.s * w, c.s, 0, 0, 7); g.fill(); g.drawImage(coin, k8 * cw, 0, cw, cw, -c.s * w, -c.s, c.s * 2 * w, c.s * 2); g.restore(); }
       g.globalCompositeOperation = "lighter"; g.lineCap = "round";
       for (let n = sparks.length - 1; n >= 0; n--) { const q = sparks[n]; q.t += dt; if (q.t > q.d) { sparks.splice(n, 1); continue; } const e = Math.exp(-dt * 1.7); q.u *= e; q.v = q.v * e + q.g * dt; q.x += q.u * dt; q.y += q.v * dt; const a = 1 - q.t / q.d; g.strokeStyle = `rgba(${q.c},${a})`; g.lineWidth = q.s; g.beginPath(); g.moveTo(q.x, q.y); g.lineTo(q.x - q.u * 0.018, q.y - q.v * 0.018); g.stroke(); }
       for (let n = bolts.length - 1; n >= 0; n--) { const b = bolts[n]; b.t += dt; if (b.t > b.d) { bolts.splice(n, 1); continue; } if (b.arc && (b.n += dt) > 0.045) { b.n = 0; b.tree = (R() * 40) | 0; b.f = -b.f; } if (!b.far) drawBolt(b); }

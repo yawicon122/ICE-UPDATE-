@@ -14,10 +14,18 @@ export const AT = {
   strike: 0.098,                        // the lightning hits the phone and wakes it
   buzz: 0.125, page: 0.215,             // the message, then the signal opens
   entry: 0.27, stop: 0.32, targets: 0.37,
-  call: 0.43, play: 0.5, done: 0.755,   // the question, the candles, the last target
+  call: 0.43, ask: 0.462, play: 0.5, done: 0.755, win: 0.757,   // the question (the page waits at "ask"), the candles, the last target
   honest: 0.775, brokers: 0.855, join: 0.94
 };
 export const CHAPTERS = [["Start", 0], ["The buzz", AT.buzz + 0.01], ["The signal", AT.entry], ["Your call", AT.call + 0.02], ["Watch it", AT.play + 0.01], ["The truth", AT.honest + 0.02], ["Brokers", AT.brokers + 0.03], ["Join", 1]];
+
+/* How far the visitor scrolls for each part: [screens, place in the story]. The story waits at the question and at the win. Between them nobody has to scroll: the trade plays by itself. */
+export const MAP = [[0, 0], [3.4, AT.ask], [4.4, AT.ask], [4.4, AT.win], [5.0, AT.win], [7.2, 1]], SCREENS = 7.2;
+export const placeOf = (x) => { let p = 0; for (let i = 1; i < MAP.length; i++) { const [a, pa] = MAP[i - 1], [b, pb] = MAP[i]; if (x >= a) p = b > a ? lerp(pa, pb, seg(x, a, b)) : pb; } return p; };
+export const screenOf = (p) => { for (let i = 1; i < MAP.length; i++) { const [a, pa] = MAP[i - 1], [b, pb] = MAP[i]; if (pb > pa && p <= pb + 1e-9) return b > a ? lerp(a, b, seg(p, pa, pb)) : p >= pb ? b + 0.05 : a; } return SCREENS; };
+/* The trade plays by itself: [seconds, candles]. A little slower at the scary moment and at each target. */
+const RUN = [[0, 0], [0.2, 0], [0.95, 0.36], [1.2, 0.44], [1.75, 1.3], [2.05, 1.66], [2.3, 1.85], [2.9, 4.5], [3.1, 4.78], [3.35, 5], [3.95, 6.6], [4.1, 6.72], [4.7, 8]];
+export const RUN_S = 4.7;
 
 /* real gold, 7 January 2025, 5-minute candles (replays.js). The levels are an example drawn on it: entry at the close of candle 15. */
 const day = (typeof replays !== "undefined" ? replays : []).filter((r) => r.sym === "XAUUSD")[0];
@@ -45,6 +53,12 @@ export function candleAt(p) {
   const x = seg(p, AT.play, AT.done);
   for (let i = 1; i < PACE.length; i++) if (x <= PACE[i][0]) return lerp(PACE[i - 1][1], PACE[i][1], seg(x, PACE[i - 1][0], PACE[i][0]));
   return NEXT;
+}
+/* where in the story the trade is, so many seconds after the visitor made the call (from: where it started) */
+export function runAt(t, from = AT.ask) {
+  let q = NEXT; for (let i = 1; i < RUN.length; i++) if (t <= RUN[i][0]) { q = lerp(RUN[i - 1][1], RUN[i][1], seg(t, RUN[i - 1][0], RUN[i][0])); break; }
+  if (t >= RUN_S) return AT.win; if (q <= 0) return lerp(from, AT.play, ease(t / RUN[1][0])); let x = 1; for (let i = 1; i < PACE.length; i++) if (q <= PACE[i][1]) { x = lerp(PACE[i - 1][0], PACE[i][0], seg(q, PACE[i - 1][1], PACE[i][1])); break; }
+  return lerp(AT.play, AT.done, x);
 }
 /* the colour of the light around the phone: ice blue, red when it gets scary, green after a target, gold after the last one */
 const ICE = [0.30, 0.68, 1.0], RED = [1.0, 0.10, 0.14], GREEN = [0.10, 1.0, 0.45], GOLD = [1.0, 0.62, 0.16], blend = (a, b, m) => a.map((v, i) => lerp(v, b[i], m));

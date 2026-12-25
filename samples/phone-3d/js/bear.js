@@ -1,20 +1,21 @@
-/* Ice's polar bear, small, in the corner. He shows up where a friendly word helps: say(text) / hide(). Tap him and he answers. */
-export function createBear({ dir, still }) {
-  const box = document.getElementById("bear"), c = document.getElementById("bearc"), bub = document.getElementById("bub"), D = window.BD;
-  if (!box || !D) return { say() {}, hide() {}, frame() {} };
-  const g = c.getContext("2d"), dpr = Math.min(2, devicePixelRatio || 1); c.width = 84 * dpr; c.height = 118 * dpr;
-  const atlas = [], N = {}; for (const m of ["idle", "happy", "hello"]) { let i = 0; while (D.f[m + i]) i++; N[m] = i; }
-  const need = (i) => { if (!atlas[i]) { const im = new Image(); atlas[i] = { im, ok: false }; im.onload = () => (atlas[i].ok = true); im.src = dir + D.atlas[i]; } return atlas[i]; };
-  let mode = "hello", f = 0, acc = 0, on = false, text = "", last = "";
-  c.addEventListener("click", () => { mode = "happy"; f = 0; bub.textContent = "Join free. I'll see you there!"; });
+/* The polar bear in the story. In the corner he says a word where it helps: say(text) / hide(). At the win he jumps for joy on the button: win(text) / hide(). Tap him and he answers. */
+import { actor, fit, load } from "./bearkit.js";
+
+export function createBear({ still }) {
+  const box = document.getElementById("bear"), c = document.getElementById("bearc"), bub = document.getElementById("bub"), champ = document.getElementById("champ"), yes = document.getElementById("yes"), btn = document.getElementById("share");
+  if (!box || !window.BD) return { say() {}, win() {}, hide() {}, frame() {} };
+  const him = actor(), hero = actor(); let on = "", text = "", t = 0, joy = 0, dip = 0, dv = 0, drawn = 0;
+  c.addEventListener("click", () => { joy = 1.9; bub.textContent = "Join free. I'll see you there!"; });
+  const show = (what, word) => { if (on === what && text === word) return; if (on !== what) { t = 0; drawn = 0; } on = what; text = word; joy = 0; (what === "say" ? bub : yes).textContent = word; box.classList.toggle("on", what === "say"); champ.parentNode.classList.toggle("won", what === "win"); load(what === "win" ? "cheer" : "wave"); load("talk"); };
   return {
-    say(t) { if (on && t === text) return; if (!on) { mode = "hello"; f = 0; } else { mode = "happy"; f = 0; } on = true; text = t; bub.textContent = t; box.classList.add("on"); need(0); need(1); },
-    hide() { if (on) { on = false; box.classList.remove("on"); } },
+    say(word) { show("say", word); }, win(word) { show("win", word); },
+    hide() { if (!on) return; on = ""; box.classList.remove("on"); champ.parentNode.classList.remove("won"); btn.style.transform = ""; },
     frame(dt) {
-      if (!on) return; acc += dt; const fps = mode === "idle" ? 10 : 12;
-      while (acc > 1 / fps) { acc -= 1 / fps; if (still) break; if (++f >= N[mode]) { f = 0; mode = "idle"; } }
-      const key = mode + f, d = D.f[key] || D.f.idle0, a = need(d[0]); if (key === last || !a.ok) return; last = key;
-      const k = (c.height * 0.94) / 160; g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, c.width, c.height); g.translate(c.width / 2, c.height - 2); g.drawImage(a.im, d[1], d[2], d[3], d[4], -d[5] * k, -d[6] * k, d[3] * k, d[4] * k);
+      if (!on) return; t += dt; joy = Math.max(0, joy - dt); if (still && drawn++ > 40) return;
+      if (on === "say") { const [g, w, h] = fit(c); if (still) him(g, "wave", 0.1, w / 2, h - 3, h * 0.80, 9); else if (joy > 0) him(g, "cheer", (1.9 - joy) / 0.95, w / 2, h - 3, h * 0.70, dt); else if (t < 1.7) him(g, "wave", t / 1.7, w / 2, h - 3, h * 0.80, dt); else if (t < 4.4) him(g, "talk", t / 3, w / 2, h - 3, h * 0.80, dt); else him(g, "idle", t / 3.2, w / 2, h - 3, h * 0.80, dt); return; }
+      // the win: he drops in from above, jumps, and the button feels it every time he lands
+      const [g, w, h] = fit(champ), H = h * 0.66, n = Math.floor(t / 0.92), u = t / 0.92 - n, dance = still || n % 7 < 5, inn = Math.min(1, t / 0.34), y = h - 4 - (still ? 0 : (1 - inn * inn) * h * 1.1); dv += (-dip * 420 - dv * 15) * dt; if (dance && !still && u > 0.70 && u - dt / 0.92 <= 0.70) dv += 150; dip += dv * dt; btn.style.transform = Math.abs(dip) > 0.05 ? `translateY(${dip.toFixed(2)}px)` : "";
+      if (still) hero(g, "cheer", 0.44, w / 2, y, H, 9); else if (dance) hero(g, "cheer", u, w / 2, y + dip, H, dt, { flip: n % 2 ? -1 : 1 }); else hero(g, "wave", (t - Math.floor(n / 7) * 0.92 * 7 - 0.92 * 5) / 1.84, w / 2, y + dip, H, dt);
     }
   };
 }

@@ -2,6 +2,7 @@
    and embers and far lightning behind it all. Every part only works while it is on the screen, so the page stays light. */
 import BOLTS from "./bolts-data.js";
 import { bars, NOW, hits, entry, targets } from "./story.js";
+import { MOVE, actor, at, drawBear, fit } from "./bearkit.js";
 
 const $ = (id) => document.getElementById(id), still = P.still, R = Math.random, clamp = (v, a, b) => (v < a ? a : v > b ? b : v), ease = (x) => ((x = clamp(x, 0, 1)), x * x * (3 - 2 * x)), out = (x) => 1 - (1 - clamp(x, 0, 1)) ** 3;
 
@@ -11,19 +12,13 @@ function run(el, fn) { if (!el) return null; const s = { on: false, t: 0, fn }; 
 function tick(now) { raf = 0; const dt = last ? Math.min(0.05, (now - last) / 1000) : 1 / 60; last = now; let any = false; vel += (clamp((scrollY - sy) / Math.max(dt, 0.004), -4000, 4000) - vel) * Math.min(1, dt * 9); sy = scrollY; for (const s of parts) if (s.on) { any = true; s.t += dt; s.fn(dt, s.t); } if (any) raf = requestAnimationFrame(tick); }
 let sy = scrollY, vel = 0;                                          // how fast the page is being scrolled
 
-/* ---------- the polar bear, from his picture sheets ---------- */
-const D = window.BD, DIR = (window.ICE_PAGE || {}).bear || "../../preview/assistant/", sheets = {};
-const sheet = (i) => { if (!sheets[i]) { sheets[i] = new Image(); sheets[i].src = DIR + D.atlas[i]; } return sheets[i]; };
-function bear(g, name, x, y, h) { const d = D && D.f[name]; if (!d) return; const im = sheet(d[0]); if (!im.complete || !im.naturalWidth) return; const k = h / 160 / (name.startsWith("rw") ? D.rwq : 1); g.drawImage(im, d[1], d[2], d[3], d[4], x - d[5] * k, y - d[6] * k, d[3] * k, d[4] * k); }
-function fit(c, most = 3) { const d = Math.min(most, devicePixelRatio || 1), w = c.clientWidth, h = c.clientHeight; if (c.width !== Math.round(w * d) || c.height !== Math.round(h * d)) { c.width = Math.round(w * d); c.height = Math.round(h * d); } const g = c.getContext("2d"); g.setTransform(d, 0, 0, d, 0, 0); g.clearRect(0, 0, w, h); return [g, w, h]; }
-
 /* ---------- the running words; they speed up with your scroll, and the bear walks on top of them ---------- */
 const mq = $("mq"); if (mq) {
   const rows = [...mq.querySelectorAll(".mr")].map((el, i) => { const one = el.innerHTML; el.innerHTML = one; const w = () => { const n = el.children.length; return (el.children[n - 1].offsetLeft + el.children[n - 1].offsetWidth - el.children[0].offsetLeft + parseFloat(getComputedStyle(el).columnGap || 0)); }; let W = w(); for (let k = Math.ceil((innerWidth * 1.2) / W) + 1; k > 0; k--) el.insertAdjacentHTML("beforeend", one); if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => { const n = el.children.length, m = one.split("<span>").length - 1; W = el.children[m].offsetLeft - el.children[0].offsetLeft; }); return { el, x: 0, dir: i ? 1 : -1, get W() { return W; } }; });
   const wk = $("walker"); let bx = -40, ph = 0;
   run(mq, (dt) => {
     for (const r of rows) { r.x = (r.x + r.dir * (46 + Math.abs(vel) * 0.35) * dt) % r.W; if (r.x > 0) r.x -= r.W; r.el.style.transform = `translate3d(${r.x.toFixed(1)}px,0,0)`; }
-    const [g, w, h] = fit(wk), H = h * 0.94, sp = (30 + Math.min(260, Math.abs(vel) * 0.16)) * dt; bx += sp; ph += sp / (68 * (H / 160)); if (bx > w + 60) bx = -60; bear(g, "rw" + (Math.floor((((ph % 1) + 1) % 1) * 32) % 32), still ? w * 0.5 : bx, h - 1, H);
+    const [g, w, h] = fit(wk), H = h * 0.94, sp = (30 + Math.min(260, Math.abs(vel) * 0.16)) * dt; bx += sp; ph += sp / (MOVE.step * H); if (bx > w + 60) bx = -60; drawBear(g, "walk", ph, still ? w * 0.5 : bx, h - 1, H);
   });
 }
 
@@ -49,18 +44,19 @@ const feed = $("feed"); if (feed) {
 
 /* ---------- card 2: a lesson. The bear lifts the price: a green candle. The price falls on him: a red one ---------- */
 const les = $("lesson"); if (les) {
-  const say = $("les"), first = say.textContent, done = []; let up = true, T = 0, v = 0, w0 = 0, vv = 0, n = 0;
+  const say = $("les"), first = say.textContent, done = [], him = actor(), top = MOVE.lift[MOVE.lift.length - 1]; let up = true, T = 0, v = 0, w0 = 0, vv = 0, n = 0;
   const flip = () => { done.unshift({ v: up ? 1 : -1, k: 0 }); if (done.length > 7) done.pop(); up = !up; T = 0; v = 0; vv = 0; n++; say.textContent = up ? "Buyers push the price up: a green candle." : "Sellers push the price down: a red candle."; };
   les.addEventListener("click", flip);
   run(les, (dt, t) => {
-    const [g, w, h] = fit(les), gy = h - 8, H = Math.min(150, h * 0.56), y0 = gy - H * 0.99, len = Math.min(y0 - 12, H * 0.72), cx = w * 0.27, cw = Math.min(46, w * 0.13);
-    T += dt; if (T > 3.6 && !still) flip(); vv += ((up ? 1 : -1) * (up ? ease(T / 1.1) : ease((T - 0.75) / 0.42)) - v) * dt * 150 - vv * dt * 17; v += vv * dt; if (still) v = 1;
+    const [g, w, h] = fit(les), gy = h - 8, H = Math.min(150, h * 0.54), y0 = gy - H * top, len = Math.min(y0 - 14, H * 0.72), cx = w * 0.27, cw = Math.min(46, w * 0.13);
+    T += dt; if (T > 3.6 && !still) flip(); vv += ((up ? 1 : -1) * (up ? ease((T - 0.42) / 0.75) : ease((T - 0.55) / 0.36)) - v) * dt * 150 - vv * dt * 17; v += vv * dt; if (still) v = 1;
     g.strokeStyle = "rgba(255,255,255,.16)"; g.setLineDash([5, 6]); g.lineWidth = 1.2; g.beginPath(); g.moveTo(8, y0); g.lineTo(w - 8, y0); g.stroke(); g.setLineDash([]); g.strokeStyle = "rgba(255,255,255,.2)"; g.beginPath(); g.moveTo(8, gy); g.lineTo(w - 8, gy); g.stroke();
     const candle = (x, q, k, a) => { const L = Math.abs(q) * len * k, ya = q > 0 ? y0 - L : y0, yb = q > 0 ? y0 : y0 + L, ww = cw * k; g.globalAlpha = a; const c = q > 0 ? ["#7ff5c6", "#22c883"] : ["#ff93a2", "#ef4a64"]; g.fillStyle = c[1]; g.fillRect(x - 1.4, ya - 13 * k, 2.8, yb - ya + 26 * k); const gr = g.createLinearGradient(x - ww / 2, 0, x + ww / 2, 0); gr.addColorStop(0, c[1]); gr.addColorStop(0.32, c[0]); gr.addColorStop(1, c[1]); g.fillStyle = gr; g.beginPath(); g.roundRect(x - ww / 2, ya, ww, Math.max(2, yb - ya), 5 * k); g.fill(); g.globalAlpha = 1; };
     // the finished candles line up on the right and make a chart
     const room = Math.floor((w - (cx + cw * 1.9)) / (cw * 0.72)); w0 += (0 - w0) * dt * 6; done.forEach((d, i) => { d.k = Math.min(1, d.k + dt * 2.4); if (i < room) { const e = out(d.k), px = w - cw * 0.5 - i * cw * 0.72; candle(cx + (px - cx) * e, d.v * (0.72 + 0.28 * Math.sin((n - i) * 2.4)), 1 - 0.52 * e, 1 - 0.09 * i); } });
-    let f; if (up) f = T < 0.45 && n ? "fall" + (8 + Math.min(3, Math.floor(T * 9))) : "happy" + (T < 0.7 ? Math.min(4, Math.floor((T - (n ? 0.45 : 0)) * 16)) : 4 + (Math.floor(t * 5) % 2)); else f = T < 0.75 ? "fall" + (Math.floor(T * 9) % 5) : "fall" + Math.min(7, 5 + Math.floor((T - 0.75) * 9));
-    bear(g, f, cx, gy, up && T > 0.7 ? H * 1.02 : H); candle(cx, Math.abs(v) < 0.02 ? 0.02 : v, 1, 1);
+    // green: he crouches, then throws the candle up. Red: it lands on him and squashes him
+    const rise = up ? 1 - (n ? Math.exp(-T * 7) * 0.36 : 0) : 1 - 0.36 * clamp(-v, 0, 1.1) ** 2, wide = 1 / Math.sqrt(rise), u = up ? (still ? 1 : T < 0.42 ? 0.45 * (1 - ease(T / 0.42)) : ease((T - 0.42) / 0.5)) : clamp(-v, 0, 1); let q = v;
+    if (!up) { const L = gy - at(MOVE.down, u) * rise * H - y0; q = -Math.max(0.02, L / len); } him(g, up ? "lift" : "down", u, cx + (up && T > 1.1 ? Math.sin(t * 9) * 0.8 : 0), gy, H, dt, { sx: wide, sy: rise }); candle(cx, Math.abs(q) < 0.02 ? 0.02 : q, 1, 1);
     if (up && T > 0.8) { g.fillStyle = "rgba(53,227,155,.9)"; for (let i = 0; i < 5; i++) { const q = (t * 0.6 + i * 0.2) % 1; g.globalAlpha = (1 - q) * 0.8; g.fillRect(cx - 34 + ((i * 37) % 68), y0 - len * v - 10 - q * 34, 2, 7); } g.globalAlpha = 1; }
     if (T === 0 && !n) say.textContent = first;
   });
@@ -80,11 +76,12 @@ const chat = $("chat"); if (chat) {
 
 /* ---------- the end: the bear pushes the button into its place, and is proud of it ---------- */
 const push = $("push"); if (push) {
-  const c = $("pusher"), b = push.querySelector(".btn"); let x = still ? 1 : 0, T = 0, go = still;
+  const c = $("pusher"), b = push.querySelector(".btn"), him = actor(); let x = still ? 1 : 0, T = 0, go = still;
   if (!still) new IntersectionObserver((e) => { if (e[0].isIntersecting) go = true; }, { threshold: 0.9 }).observe(push);
   run(push, (dt, t) => {
     if (go && x < 1) x = Math.min(1, x + dt / 2.3); T = x >= 1 ? T + dt : 0; const q = x < 1 ? x + Math.sin(x * 19) * 0.012 : 1, off = (1 - ease(q * 0.98 + 0.02)) * -(push.clientWidth * 0.9); b.style.transform = c.style.transform = `translate3d(${off.toFixed(1)}px,0,0)`;
-    const [g, w, h] = fit(c), cyc = T % 6; bear(g, x < 1 ? (x < 0.05 ? "push2" : "push" + (4 + (Math.floor(t * 9) % 5))) : T < 0.35 ? "push10" : T < 1.5 ? "hello" + (3 + (Math.floor((T - 0.35) * 9) % 8)) : cyc > 4.6 ? "hello" + Math.min(10, Math.floor((cyc - 4.6) * 8)) : "idle" + (Math.floor(t * 10) % 32), w * 0.47, h - 3, h * 0.86);
+    const [g, w, h] = fit(c), H = h * 0.68, cyc = T % 7.4, jump = T < 2.76, u = T / 0.92;          // he shoves, jumps three times, then waves now and then
+    if (x < 1) him(g, "push", x * 2.9, w - 14 - MOVE.reach * H, h - 3, H, dt); else if (jump) him(g, "cheer", u, w * 0.5, h - 3, H, dt, { flip: Math.floor(u) % 2 ? -1 : 1 }); else if (cyc < 3.7) him(g, "wave", cyc / 1.85, w * 0.5, h - 3, H, dt); else him(g, "idle", cyc / 3.2, w * 0.5, h - 3, H, dt);
   });
 }
 

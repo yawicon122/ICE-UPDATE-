@@ -44,12 +44,12 @@ export function guessLevel() {
 
 const KEY = "ice3d", VER = 21;
 export function remember(v) {
-  try { localStorage.setItem(KEY, JSON.stringify({ v: VER, ...v })); } catch (e) {}
+  try { localStorage.setItem(KEY, JSON.stringify({ v: VER, t: Date.now(), ...v })); } catch (e) {}
 }
 export function recall(gpu) {
   try {
     const o = JSON.parse(localStorage.getItem(KEY) || "null");
-    return o && o.v === VER && o.g === gpu ? o : null;
+    return o && o.v === VER && o.g === gpu && Date.now() - o.t < 3 * 864e5 ? o : null;                     // after three days it is measured again
   } catch (e) { return null; }
 }
 

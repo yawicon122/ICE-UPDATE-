@@ -108,7 +108,12 @@ let sw = innerWidth; addEventListener("resize", () => { if (innerWidth !== sw ||
 async function start() {
   const args = { canvas: $("gl"), img: IMG, logos: LOGOS, brokers: BROKERS, still, onEvent, pack: CFG.pack };
   if (film) eng = await (await import("./film.js")).createFilm(args); else eng = await (await import("./scene.js")).createScene({ ...args, level: G.level });
-  size(); if (eng.warm) await eng.warm(); if (!film) pace = createPace({ rungs: eng.rungs, set: eng.quality, start: MEM ? MEM.s : FULL || G.forced ? 0 : eng.choose(), pace: MEM && MEM.p ? MEM.p : 1, apple: /iP(hone|ad|od)|Mac/.test(navigator.userAgent), onSettle: (s, p) => remember({ g: G.gpu, s, p }) });
+  size(); if (eng.warm) await eng.warm();
+  if (!film) {
+    const free = !FULL && !G.forced, s0 = MEM ? MEM.s : free ? eng.choose() : 0;
+    if (free && !eng.sharp(s0) && (G.level < 3 || eng.time(1) > 45)) { remember({ g: G.gpu, film: 1 }); eng.dispose(); eng = null; throw new Error("too slow for a sharp live picture, the film looks better here"); }        // a blurry 3D is worse than the sharp film
+    pace = createPace({ rungs: eng.rungs, set: eng.quality, start: s0, pace: MEM && MEM.p ? MEM.p : 1, apple: /iP(hone|ad|od)|Mac/.test(navigator.userAgent), onSettle: (s, p) => remember(eng.sharp(s) || G.level > 2 ? { g: G.gpu, s, p } : { g: G.gpu, film: 1 }) });
+  }
   if (progress() > 0.07) age = 3; root.classList.remove("nogl"); requestAnimationFrame(loop);
 }
 let shown = false;

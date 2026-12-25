@@ -25,7 +25,7 @@ Everything for this page is in this folder. There is **no build step**: change a
 | `js/space.js` | The Earth at night, the sun, the storm clouds |
 | `js/water.js` | The water and what it mirrors |
 | `js/post.js` | The camera look: glow, film colours |
-| `js/film.js`, `js/film-data.js`, `img/film/` | The film for old phones: pictures and two short videos recorded from the real 3D, with lightning, coins and cards drawn on top |
+| `js/film.js`, `js/film-data.js`, `img/film/` | The version for old phones: videos of the world, and the phone cut out for every place in the scroll, all recorded from the real 3D. Fire, lightning, coins, cards and the mirror image are drawn live |
 | `js/quality.js` | Which version each phone gets, and the speed control |
 | `js/sound.js` | Sounds and music, made in code, only when the visitor turns them on |
 | `js/bear.js`, `js/bear-data.js` | The small polar bear in the corner |
@@ -45,6 +45,8 @@ Shared with the rest of the site: `../../studio/vendor/` (GSAP, ScrollTrigger, S
 - the opening blast: `opening()` in `js/scene.js`
 - the strike that wakes the phone, the crack when the price drops, the gold at a target: `wake()`, `lowPoint()`, `hitTarget()` in `js/scene.js`
 - how strong the phone burns in each part: `fire` in `js/story.js`
+- the colour of the light that runs around the phone: `ICE`, `RED`, `GREEN`, `GOLD` and `light()` in `js/story.js`
+- how fast the Earth turns: `space.update(` in `js/scene.js` (the number after `t *`, in degrees a second)
 - the storm behind the phone: `farStrike()` in `js/scene.js`, and `boltT` for how often it strikes
 - the lightning that follows the finger: `trail()` in `js/scene.js`
 - the words on the phone's screen: `drawLock()`, `drawNote()`, `drawPage()` in `js/phone.js`
@@ -66,7 +68,8 @@ Shared with the rest of the site: `../../studio/vendor/` (GSAP, ScrollTrigger, S
 - Professional first: one clear message at a time, dark, real gold and ice.
 - The page says that the signals are free, and explains what Ice Update is.
 - The blast when the page opens, the phone on fire, the lightning that strikes behind it, and the lightning that follows your finger when you scroll.
-- The phone never just sits there: it floats, sways and now and then turns all the way round.
+- Nothing stands still: the phone floats, sways and now and then turns all the way round; the Earth turns, clouds drift, small storms flash, shooting stars pass.
+- It is Ice's own phone design. Do not turn it into a copy of a real brand's phone or put a brand's logo on it.
 - The camera stays still (a moving or shaking camera makes people dizzy). Not too bright, and always smooth.
 - Everyone sees the animation, also people with an old phone.
 - No rain, no black hole, nothing to choose between powers.

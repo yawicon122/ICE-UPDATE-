@@ -1,5 +1,6 @@
-/* The same story for phones that cannot draw the 3D themselves: pictures and two short videos, recorded from the real 3D scene (img/film/).
-   The pictures follow the scroll. Lightning, coins, sparks and the broker cards are drawn live on top, so this version moves and answers too. */
+/* The same story for phones that cannot draw the 3D themselves, recorded from the real 3D scene (img/film/):
+   a video of the world (the Earth turns, the water moves), and on top of it the phone, cut out, one picture for every place in the scroll.
+   The phone floats, and its mirror image in the water, the fire, lightning, coins, sparks and broker cards are drawn live, so nothing ever stands still. */
 import BOLTS from "./bolts-data.js";
 import { clamp, lerp, seg, ease, spring } from "./story.js";
 import { FILM } from "./film-data.js";
@@ -20,7 +21,7 @@ export async function createFilm({ canvas, img, logos, brokers, still, onEvent, 
 
   /* ---------- the two short videos: the blast, then the phone floating ---------- */
   const mk = () => { const v = document.createElement("video"); v.muted = true; v.playsInline = true; v.setAttribute("muted", ""); v.setAttribute("playsinline", ""); v.preload = "auto"; v.className = "vid"; view.insertBefore(v, canvas); return v; };
-  const intro = still ? null : mk(), loop = still ? null : mk(); let started = false, ended = still, said = 0;
+  const intro = still ? null : mk(), loop = still ? null : mk(), world = mk(); world.loop = true; world.style.opacity = 0; let started = false, ended = still, said = 0;
   if (loop) loop.loop = true;
   const play = (v) => { const p = v.play(); if (p && p.catch) p.catch(() => { vidOn = false; ended = true; }); };
   if (intro) {
@@ -32,7 +33,7 @@ export async function createFilm({ canvas, img, logos, brokers, still, onEvent, 
 
   function choose() {
     const n = W / H > 0.6 ? "s" : "t"; if (n === shape) return; shape = n; const Q = FILM[n];
-    F = { w: Q.w, h: Q.h, p: Q.p, m: Q.m, im: [], n: 0 }; if (intro && !started) { intro.src = dir + n + "-intro.mp4"; loop.src = dir + n + "-loop.mp4"; }
+    F = { w: Q.w, h: Q.h, p: Q.p, m: Q.m, im: [], n: 0 }; world.poster = dir + n + "-bg.jpg"; world.src = dir + n + "-bg.mp4"; if (intro && !started) { intro.src = dir + n + "-intro.mp4"; loop.src = dir + n + "-loop.mp4"; }
     // first a few pictures from everywhere, then the ones in between
     const order = []; for (const k of [16, 8, 4, 2, 1]) for (let i = 0; i < F.p.length; i += k) if (!order.includes(i)) order.push(i);
     const mine = F, next = () => { if (mine !== F || !order.length) return; const i = order.shift(), im = pic(box ? "data:image/webp;base64," + box[i] : `${dir}${n}-${String(i).padStart(3, "0")}.webp`); mine.im[i] = im; im.onload = im.onerror = () => { mine.n++; next(); }; };
@@ -58,16 +59,12 @@ export async function createFilm({ canvas, img, logos, brokers, still, onEvent, 
       g.globalAlpha = clamp(e * 1.5, 0, 1) * (front ? 0.78 + 0.22 * z : 0.45); g.save(); g.beginPath(); g.roundRect(x - w / 2, y - h / 2, w, h, r); g.clip(); g.drawImage(c.im, x - w / 2, y - h / 2, w, h); g.fillStyle = `rgba(4,6,12,${front ? 0.12 : 0.5})`; g.fillRect(x - w / 2, y - h / 2, w, h); g.restore(); g.globalAlpha = 1; if (front) ring.push([x - w / 2, y - h / 2, w, h, c.url, z, i]);
     });
   }
-  function phonePath(b) { const P = b.map(([u, v]) => [X(u), Y(v)]), r = 0.19; g.beginPath(); for (let i = 0; i < 4; i++) { const a = P[i], n = P[(i + 1) % 4], m = P[(i + 3) % 4], f = i % 2 ? [r * 0.48, r] : [r, r * 0.48], s = [a[0] + (n[0] - a[0]) * f[0], a[1] + (n[1] - a[1]) * f[0]], t = [a[0] + (m[0] - a[0]) * f[1], a[1] + (m[1] - a[1]) * f[1]]; i ? g.lineTo(t[0], t[1]) : g.moveTo(t[0], t[1]); g.quadraticCurveTo(a[0], a[1], s[0], s[1]); } g.closePath(); }
-
   /* the fire: the same simulated flames as in the 3D, drawn around the phone (never over its screen) */
   let boltT = 2, emb = 0, up = 0;
-  function outside(b) { const P = b.map(([u, v]) => [X(u), Y(v)]); g.beginPath(); g.rect(0, 0, W, H); phoneSub(P); g.clip("evenodd"); return P; }
-  function phoneSub(P) { const r = 0.19; for (let i = 0; i < 4; i++) { const a = P[i], n = P[(i + 1) % 4], m = P[(i + 3) % 4], f = i % 2 ? [r * 0.48, r] : [r, r * 0.48], s = [a[0] + (n[0] - a[0]) * f[0], a[1] + (n[1] - a[1]) * f[0]], q = [a[0] + (m[0] - a[0]) * f[1], a[1] + (m[1] - a[1]) * f[1]]; i ? g.lineTo(q[0], q[1]) : g.moveTo(q[0], q[1]); g.quadraticCurveTo(a[0], a[1], s[0], s[1]); } g.closePath(); }
   function drawFire(s, t, dt, a) {
     if (!ok(blaze)) return; const m = mark(), cx = X((m.b[0][0] + m.b[1][0] + m.b[2][0] + m.b[3][0]) / 4), cy = Y((m.b[0][1] + m.b[1][1] + m.b[2][1] + m.b[3][1]) / 4), pw = (X(m.b[1][0]) - X(m.b[0][0]) + X(m.b[2][0]) - X(m.b[3][0])) / 2, ph = (Y(m.b[3][1]) - Y(m.b[0][1]) + Y(m.b[2][1]) - Y(m.b[1][1])) / 2;
     const w = (pw * 288) / 172, h = (ph * 558) / 356, x = cx - w / 2, y = cy - (ph * 354) / 356, f = (t * 24) % 48, i = Math.floor(f), k = f - i, near = s.close, cell = (n, al) => { g.globalAlpha = al; g.drawImage(blaze, (n % 8) * 138, Math.floor(n / 8) * 268, 138, 268, x, y, w, h); };
-    up = Math.min(1, up + dt); const B = s.fire * up * a * (1 - 0.3 * near); g.save(); outside(m.b); g.globalCompositeOperation = "lighter";
+    up = Math.min(1, up + dt); const B = s.fire * up * a * (1 - 0.3 * near); g.save();                                 // (the flames have see-through edges: the canvas lies over a video)
     const wx = X((m.b[2][0] + m.b[3][0]) / 2), wy = Y(m.b[3][1]) + H * 0.02; const gr = g.createRadialGradient(0, 0, 0, 0, 0, 1); gr.addColorStop(0, `rgba(255,110,25,${0.30 * B})`); gr.addColorStop(1, "rgba(255,90,10,0)"); g.save(); g.translate(wx, wy); g.scale(w * 0.85, H * 0.42); g.fillStyle = gr; g.fillRect(-1, -1, 2, 2); g.restore();
     cell(i, B * (1 - k)); cell((i + 1) % 48, B * k); g.restore();
     g.globalAlpha = 1;
@@ -102,10 +99,19 @@ export async function createFilm({ canvas, img, logos, brokers, still, onEvent, 
       const P = F.p; let i = 0; while (i < P.length - 1 && (P[i] + P[i + 1]) / 2 < s.p) i++; let k = i, d = 0; while (!ok(F.im[k]) && d < P.length) { d++; k = ok(F.im[i - d]) ? i - d : ok(F.im[i + d]) ? i + d : i; } cur = k; for (const j of [k + 1, k + 2, k + 3, k - 1]) if (ok(F.im[j]) && !F.im[j].seen) { F.im[j].seen = true; if (F.im[j].decode) F.im[j].decode().catch(() => {}); }      // the next ones are unpacked before they are needed
       const want = s.p > 0.006 || !vidOn ? 1 : 0; alpha = want ? Math.min(1, alpha + dt * 9) : Math.max(0, alpha - dt * 5); if (loop && vidOn) { if (alpha >= 1 && !loop.paused) loop.pause(); else if (alpha < 1 && ended && loop.paused) play(loop); }
       g.setTransform(D, 0, 0, D, 0, 0); g.globalCompositeOperation = "source-over"; g.clearRect(0, 0, W, H); pulse *= Math.exp(-dt * 5);
-      const im = F.im[k], z = 1.012 + 0.008 * Math.sin(t * 0.5) + pulse * 0.014, dx = Math.sin(t * 0.37) * 1.6, show = () => g.drawImage(im, W / 2 + (ox - W / 2) * z + dx, H / 2 + (oy - H / 2) * z, F.w * sc * z, F.h * sc * z);
-      if (alpha > 0 && ok(im)) { g.globalAlpha = alpha; show(); g.globalAlpha = 1; }
-      if (alpha > 0.02 && ok(im) && !still) { const F2 = bolts.filter((b) => b.far); if (F2.length) { g.save(); outside(mark().b); g.globalCompositeOperation = "lighter"; F2.forEach(drawBolt); g.restore(); } drawFire(s, t, dt, alpha); }
-      let front = -1; if (s.brokers > 0.01 && ok(im)) { drawCards(s, false); g.save(); phonePath(mark().b); g.clip(); show(); g.restore(); drawCards(s, true); let bz = -9; for (const q of ring) if (q[5] > bz) { bz = q[5]; front = q[6]; } } else ring = [];
+      const im = F.im[k], m0 = mark(), near = s.close, amp = still ? 0 : 1 - 0.7 * near, dy = Math.sin(t * 1.44) * 5 * amp, dx = Math.sin(t * 0.72) * 3 * amp, tilt = Math.sin(t * 0.72 + 2) * 0.016 * amp, z = 1 + pulse * 0.014 + 0.004 * Math.sin(t * 0.9) * amp;
+      const cx0 = X((m0.b[0][0] + m0.b[2][0]) / 2), cy0 = Y((m0.b[0][1] + m0.b[2][1]) / 2), px = ox + m0.c[0] * F.w * sc, py = oy + m0.c[1] * F.h * sc, pw = m0.c[2] * F.w * sc, ph = m0.c[3] * F.h * sc, float = () => { g.translate(cx0 + dx, cy0 + dy); g.rotate(tilt); g.scale(z, z); g.translate(-cx0, -cy0); };
+      const show = () => g.drawImage(im, px, py, pw, ph); if (world.paused && alpha > 0 && vidOn && !still) play(world); else if (!world.paused && alpha <= 0) world.pause(); world.style.opacity = alpha;
+      if (alpha > 0 && ok(im)) {
+        // the mirror image, broken up by the waves
+        const wy = Y(m0.y); if (wy < H - 4 && !still) {
+          const n = 44, hh = Math.min(ph, H - wy), y0 = 2 * wy - (py + ph) - dy, at = (j) => Math.round((y0 + (j / n) * hh) * D) / D, iw = im.naturalWidth, ih = im.naturalHeight, sh = (ih * (hh / ph)) / n;
+          for (let j = 0; j < n; j++) { const f = j / n, a0 = at(j), a1 = at(j + 1); if (a0 > H) break; if (a1 <= a0) continue; const wob = (0.6 + f * 7) * (Math.sin(f * 21 - t * 2.6) + 0.55 * Math.sin(f * 47 + t * 3.7) + 0.35 * Math.sin(f * 90 - t * 6.1)); g.globalAlpha = alpha * 0.36 * (1 - f) ** 1.3; g.save(); g.translate(px + dx + wob, a1); g.scale(1, -1); g.drawImage(im, 0, Math.max(0, ih - (j + 1) * sh), iw, sh, 0, 0, pw, a1 - a0); g.restore(); }
+          g.globalAlpha = 1;
+        }
+      }
+      if (alpha > 0.02 && ok(im) && !still) { g.globalCompositeOperation = "lighter"; bolts.forEach((b) => b.far && drawBolt(b)); g.save(); float(); drawFire(s, t, dt, alpha); g.restore(); g.globalCompositeOperation = "source-over"; }
+      let front = -1; if (s.brokers > 0.01 && ok(im)) { drawCards(s, false); g.globalAlpha = alpha; g.save(); float(); show(); g.restore(); g.globalAlpha = 1; drawCards(s, true); let bz = -9; for (const q of ring) if (q[5] > bz) { bz = q[5]; front = q[6]; } } else { ring = []; if (alpha > 0 && ok(im)) { g.globalAlpha = alpha; g.save(); float(); show(); g.restore(); g.globalAlpha = 1; } }
       // light, coins, sparks, lightning
       g.globalCompositeOperation = "lighter"; flash *= Math.exp(-dt * 9); red *= Math.exp(-dt * 3); if (flash > 0.01) { g.fillStyle = `rgba(120,130,235,${flash * 0.38})`; g.fillRect(0, 0, W, H); } if (red > 0.02) { g.fillStyle = `rgba(150,10,30,${red * 0.22})`; g.fillRect(0, 0, W, H); }
       g.globalCompositeOperation = "source-over"; const cw = coin.naturalHeight || 1;

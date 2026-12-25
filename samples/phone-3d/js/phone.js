@@ -67,7 +67,7 @@ export function createPhone({ level, aniso, flake, wall, lensTex }) {
   }; m.customProgramCacheKey = () => "gold"; return m; };
   const metal = goldSkin(new MeshStandardMaterial({ color: 0xaab2bd, metalness: 1, roughness: 0.27, envMapIntensity: 1.15 }));
   const polish = goldSkin(new MeshStandardMaterial({ color: 0xdfe5ec, metalness: 1, roughness: 0.07, envMapIntensity: 1.25 }));
-  const back = level > 1 ? new MeshPhysicalMaterial({ color: 0x87a9c6, roughness: 0.46, metalness: 0.12, clearcoat: 0.4, clearcoatRoughness: 0.22, envMapIntensity: 1.1 }) : new MeshStandardMaterial({ color: 0x87a9c6, roughness: 0.4, metalness: 0.15 });
+  const back = level > 1 ? new MeshPhysicalMaterial({ color: 0x4f7da6, roughness: 0.46, metalness: 0.12, clearcoat: 0.4, clearcoatRoughness: 0.22, envMapIntensity: 1.1 }) : new MeshStandardMaterial({ color: 0x4f7da6, roughness: 0.4, metalness: 0.15 });
   const dark = new MeshStandardMaterial({ color: 0x030405, roughness: 0.32, metalness: 0.2 });
   // frame: polished edge, satin side, polished edge
   const btn = (h, x, y) => { const b = new RoundedBoxGeometry(2.2, h, 5, 3, 1); b.translate(x, y, 0); return b; };

@@ -142,7 +142,7 @@ export async function createScene({ canvas, level, img, logos, brokers, still, o
     // fire around the phone, its light, its sparks
     const want = still || calm || age < T0 + 0.55 ? 0 : s.fire; if (want && !lit0) { lit0 = true; onEvent("fire"); } if (!still) flames.step(t, dt, want, s.close, pg.position, k * Math.max(0.01, sc), (ry + yaw) * DEG, rz * DEG, k); const fl = flames.burn * (0.82 + 0.18 * Math.sin(t * 17) * Math.sin(t * 7.3)), [fx] = onScreen(pg.position); water.U.uWarm.value.set(fx, fl * (level > 1 ? 0.5 : 0.9), 0.16 + 0.09 * sc, 0);
     if (flames.burn > 0.25) { emb += dt * (level > 1 ? 26 : 12) * flames.burn; while (emb > 1) { emb--; const side = R(); C.set((side < 0.6 ? R() - 0.5 : side < 0.8 ? -0.5 : 0.5) * PW, side < 0.6 ? PH * 0.5 : (R() - 0.3) * PH * 0.6, -6); pg.localToWorld(C); gold.sparks(C, 1, { speed: 46, up: 120 + 130 * R(), grav: -70, drag: 0.7, life: [0.8, 2.1], size: [0.45, 1.5] }, k); } }
-    boltT -= dt; if (boltT < 0 && !still && !calm && age > 2.6) { boltT = (1.5 + 3 * R()) * (1 + s.close * 1.1); farStrike(); }
+    boltT -= dt; if (boltT < 0 && !still && !calm && age > 2.6) { boltT = (0.9 + 2 * R()) * (1 + s.close * 0.9); farStrike(); }
     farT -= dt; if (farT < 0 && !still && !film && age > 5) { farT = 8 + R() * 9; if (s.close < 0.3 || R() < 0.4) { const u = R(); doFlash(u, 0.25 + R() * 0.3); onEvent("far"); } }
     // brokers
     ring.visible = s.brokers > 0.01 && !film; let front = -1;

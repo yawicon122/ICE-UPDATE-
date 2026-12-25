@@ -72,7 +72,7 @@ export async function createFilm({ canvas, img, logos, brokers, still, onEvent, 
     cell(i, B * (1 - k)); cell((i + 1) % 48, B * k); g.restore();
     g.globalAlpha = 1;
     emb += dt * 12 * B; while (emb > 1) { emb--; sparks.push({ x: cx + (R() - 0.5) * pw, y: cy - ph * (0.5 - 0.3 * R() * R()), u: (R() - 0.5) * 40, v: -90 - 130 * R(), g: -50, t: 0, d: 0.7 + R(), c: "255,150,60", s: 0.6 + R() }); }
-    boltT -= dt; if (boltT < 0) { boltT = (1.5 + 3 * R()) * (1 + near); const u = R() < 0.5 ? 0.05 + 0.27 * R() : 0.68 + 0.27 * R(); bolts.push({ x0: u * W + (R() - 0.5) * W * 0.5, y0: -20, x1: u * W, y1: Y(m.z - 0.02), w: 1.7, d: 0.7, t: 0, tree: (R() * 8) | 0, f: R() < 0.5 ? -1 : 1, arc: false, a: 0.95, n: 0, far: true }); setTimeout(() => { flash = Math.max(flash, 0.45); onEvent("far"); }, 80); }
+    boltT -= dt; if (boltT < 0) { boltT = (0.9 + 2 * R()) * (1 + near); const u = R() < 0.5 ? 0.05 + 0.27 * R() : 0.68 + 0.27 * R(); bolts.push({ x0: u * W + (R() - 0.5) * W * 0.5, y0: -20, x1: u * W, y1: Y(m.z - 0.02), w: 1.7, d: 0.7, t: 0, tree: (R() * 8) | 0, f: R() < 0.5 ? -1 : 1, arc: false, a: 0.95, n: 0, far: true }); setTimeout(() => { flash = Math.max(flash, 0.45); onEvent("far"); }, 80); }
   }
 
   /* ---------- what the page asks for ---------- */

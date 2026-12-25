@@ -104,7 +104,7 @@ const bear = createBear({ dir: CFG.bear || "../../preview/assistant/", still });
 const bearTalk = (p) => { if (p > AT.honest + 0.02 && p < AT.brokers - 0.012) bear.say("Always use your stop loss."); else if (p > AT.brokers + 0.03 && p < AT.join - 0.03) bear.say("Demo first. Real money later."); else bear.hide(); };
 
 /* ---------- start ---------- */
-const G = guessLevel(), MEM = G.forced ? null : recall(G.gpu); let film = !G.gl2 || !!(MEM && MEM.film) || /[?&]film\b/.test(QS);
+const G = guessLevel(), MEM = G.forced ? null : recall(G.gpu); let film = !G.gl2 || (G.level === 0 && !G.forced) || !!(MEM && MEM.film) || /[?&]film\b/.test(QS);
 let age = 0, lastNow = 0, t = 0, vis = true, bk = -1, pace = null, slowN = 0;
 const size = () => { measureStage(); if (eng) eng.resize(view.clientWidth, view.clientHeight); };
 let sw = innerWidth; addEventListener("resize", () => { if (innerWidth !== sw || Math.abs(view.clientHeight - (size.h || 0)) > 1) { sw = innerWidth; size.h = view.clientHeight; size(); } });

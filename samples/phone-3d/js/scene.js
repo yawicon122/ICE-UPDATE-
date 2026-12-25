@@ -99,7 +99,7 @@ export async function createScene({ canvas, level, img, logos, brokers, still, o
   }
 
   /* ---------- the opening: a phone in a block of ice, then one clean blast ---------- */
-  let step_ = -1; const CR = [0.55, 0.76, 0.93], T0 = 1.1;
+  let step_ = -1, rec = false; const CR = [0.55, 0.76, 0.93], T0 = 1.1;
   function opening(age) {
     if (still) { ice.frost(0); return 1; }
     if (step_ < 0 && age > 2.5) step_ = 4;                         // came back to the middle of the page: no blast
@@ -107,7 +107,7 @@ export async function createScene({ canvas, level, img, logos, brokers, still, o
     if (step_ < 3 && age > CR[step_]) { step_++; doFlash(0.35 + 0.2 * step_, 0.16 + 0.06 * step_); kick(0, -14 * step_); kick(1, 22 * step_ * (step_ % 2 ? 1 : -1)); onEvent("crack"); }
     if (step_ < 4) ice.cracks(step_ ? lerp([0, 0.34, 0.66, 1.15][step_ - 1], [0, 0.34, 0.66, 1.15][step_], ease5(seg(age, CR[step_ - 1], CR[step_ - 1] + 0.12))) : 0);
     if (age > T0 && step_ < 4) {
-      step_ = 4; ice.block.visible = false; pg.getWorldPosition(C); const c = C.clone(), q = k * pose.x[5]; ice.shatter(c, 200, { w: ice.BX * q, h: ice.BY * q, speed: 860, size: [5, 25], up: 110 }, k); ice.burst(c, 660 * k, k);
+      step_ = 4; ice.block.visible = false; pg.getWorldPosition(C); const c = C.clone(), q = k * pose.x[5]; ice.shatter(c, 200, { w: ice.BX * q, h: ice.BY * q, speed: 860, size: [5, 25], up: 110, life: rec ? 0.68 : 1 }, k); ice.burst(c, 660 * k, k);
       gold.sparks(c, level > 1 ? 420 : 160, { speed: 980, life: [0.4, 1.9], size: [0.4, 1.9], cold: 0.8, w: PW * q, h: PH * q }, k); doFlash(0.5, 1.4); shock(...onScreen(c), 0.3); water.ring(0, 0, 1.6); slow(); kick(5, 1.1); kick(1, 240); strike(phoneTop(B, -30), { quiet: true }); onEvent("blast");
     }
     if (age < 2.6) ice.frost(step_ > 3 ? 1.02 * (1 - ease(seg(age, T0 + 0.12, 2.55))) : 1.02); return step_ > 3 ? 1 : 0;
@@ -115,9 +115,9 @@ export async function createScene({ canvas, level, img, logos, brokers, still, o
 
   /* ---------- every picture ---------- */
   let sunV = 0, screen = 0, yaw = 0; const hide = [space.back, space.storm];
-  function frame({ t, dt, age, s, ptr, spin = 0 }) {
+  function frame({ t, dt, age, s, ptr, spin = 0, film = false }) {                // film: used once, to record the pictures for film.js
     if (tsT >= 0) { tsT += dt; ts = tsT < 0.09 ? 1 - ease(tsT / 0.09) * 0.88 : tsT < 0.45 ? 0.12 : lerp(0.12, 1, ease5(seg(tsT, 0.45, 1.25))); if (tsT > 1.25) { tsT = -1; ts = 1; } }
-    const T = target(s, t, ptr); if (!pose.x) pose.x = T.slice(); const lit = opening(age), K = [[10, 0.62], [8.5, 0.66], [10, 0.6], [10, 0.7], [9.5, 0.72], [10, 0.7]]; yaw = spin;
+    rec = film; const T = target(s, t, ptr); if (!pose.x) pose.x = T.slice(); const lit = opening(age), K = [[10, 0.62], [8.5, 0.66], [10, 0.6], [10, 0.7], [9.5, 0.72], [10, 0.7]]; yaw = spin;
     if (still) { pose.x = T.slice(); pose.v.fill(0); } else for (let q = 0; q < 2; q++) for (let i = 0; i < 6; i++) { const h = dt / 2; pose.v[i] += ((T[i] - pose.x[i]) * K[i][0] * K[i][0] - 2 * K[i][1] * K[i][0] * pose.v[i]) * h; pose.x[i] += pose.v[i] * h; }
     const [rx, ry, rz, px, py, sc] = pose.x; pg.position.set(px, py, 0); pg.rotation.set(rx * DEG, (ry + yaw) * DEG, rz * DEG); pg.scale.setScalar(k * Math.max(0.01, sc));
     FY = Math.min(py - PH * k * sc * 0.5 - 30 * k, -0.2 * H); water.place(FY, k); water.horizon();
@@ -130,9 +130,9 @@ export async function createScene({ canvas, level, img, logos, brokers, still, o
     sunV += (clamp(seg(s.p, 0, 1) * 0.62 + s.join * 0.38, 0, 1) - sunV) * (1 - Math.exp(-dt * 3)); sunL.intensity = 0.5 + sunV * 1.7; space.update(t, sunV, 27 + s.p * 16 + t * 0.05);
     scene.environmentRotation.set(0, (still ? 0.6 : 0.6 + Math.sin(t * 0.17) * 0.5) + s.p * 3.4 + ptr.x * 0.7, 0); phone.glassU.uR.value = scene.environmentRotation.y; phone.glassU.uG.value = 1 - 0.7 * s.close;
     if (shockT < 2) { shockT += dt; const sh = post.st.shock; sh.z = shockT * 0.95; sh.w *= Math.exp(-dt * 3.2); if (shockT >= 2) sh.w = 0; }
-    farT -= dt; if (farT < 0 && !still && age > 5) { farT = 8 + R() * 9; if (s.close < 0.3 || R() < 0.4) { const u = R(); doFlash(u, 0.25 + R() * 0.3); onEvent("far"); } }
+    farT -= dt; if (farT < 0 && !still && !film && age > 5) { farT = 8 + R() * 9; if (s.close < 0.3 || R() < 0.4) { const u = R(); doFlash(u, 0.25 + R() * 0.3); onEvent("far"); } }
     // brokers
-    ring.visible = s.brokers > 0.01; let front = -1;
+    ring.visible = s.brokers > 0.01 && !film; let front = -1;
     if (ring.visible) { let bz = -9; const rr = Math.min(W * 0.46, 210 * k); cards.forEach((c, i) => { const a = (i / cards.length) * Math.PI * 2 - s.ring, e = spring(seg(s.brokers, i * 0.05, i * 0.05 + 0.6), 1), z = Math.cos(a); c.position.set(px + Math.sin(a) * rr * e, py - 6 * k + (1 - z) * 26 * k + (still ? 0 : Math.sin(t * 1.1 + i) * 2 * k), z * rr * 1.1 * e); c.rotation.set(-0.05, Math.sin(a) * 0.42, 0); c.scale.setScalar(k * lerp(0.2, 0.74 + 0.42 * Math.max(0, z) ** 3, e)); c.material.opacity = clamp(e * 1.5, 0, 1) * (0.45 + 0.55 * smooth(z)); c.material.emissiveIntensity = 0.10 + 0.34 * smooth(z); c.renderOrder = z > 0 ? 26 : 2; if (z > bz) { bz = z; front = i; } }); }
     const sdt = dt * ts; ice.step(dt, FY, k, ts); bolts.step(dt); gold.step(sdt, FY, k); water.step(t);
     post.st.ex = 1 + flash * 0.18; post.st.glow = 1 + flash * 0.5;
@@ -147,5 +147,7 @@ export async function createScene({ canvas, level, img, logos, brokers, still, o
   }
   const steps = [() => setDpr(Math.min(dpr, 1.5)), () => { water.st.q = 0.3; water.st.every = 3; water.resize(W * dpr, H * dpr); post.setSamples(2); }, () => setDpr(Math.min(dpr, 1.2)), () => { water.st.mirror = false; }, () => { post.st.bloomOn = false; setDpr(1); }];
   function time(n = 3) { const gl = renderer.getContext(), px = new Uint8Array(4), one = () => { water.st.n = 0; water.reflect(hide); post.render(0); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px); }; one(); one(); const a = performance.now(); for (let i = 0; i < n; i++) one(); return (performance.now() - a) / n; }
-  return { renderer, scene, post, space, resize, frame, warm: warm_, tap, trail, wake, lowPoint, hitTarget, strike, steps, setDpr, time, get dpr() { return dpr; }, get k() { return k; }, liftFinger() { last.set(0, 0, 0); travel = 0; }, wet, water, kick, dispose() { renderer.dispose(); renderer.forceContextLoss && renderer.forceContextLoss(); } };
+  /* the same places in the picture, 0..1 from the left and from the bottom (for film.js) */
+  function marks() { const q = (v) => onScreen(v).map((x) => +x.toFixed(4)); pg.updateMatrixWorld(); const c = (x, y) => q(pg.localToWorld(new Vector3(x, y, 7))); return { top: c(0, PH / 2), box: [c(-PW / 2, PH / 2), c(PW / 2, PH / 2), c(PW / 2, -PH / 2), c(-PW / 2, -PH / 2)], at: (v, i) => q(chartPoint(v, i, new Vector3())), sun: space.sunAt(W, H, sunV) }; }
+  return { marks, renderer, scene, post, space, resize, frame, warm: warm_, tap, trail, wake, lowPoint, hitTarget, strike, steps, setDpr, time, get dpr() { return dpr; }, get k() { return k; }, liftFinger() { last.set(0, 0, 0); travel = 0; }, wet, water, kick, dispose() { renderer.dispose(); renderer.forceContextLoss && renderer.forceContextLoss(); } };
 }

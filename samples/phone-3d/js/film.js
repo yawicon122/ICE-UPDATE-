@@ -1,0 +1,103 @@
+/* The same story for phones that cannot draw the 3D themselves: pictures and two short videos, recorded from the real 3D scene (img/film/).
+   The pictures follow the scroll. Lightning, coins, sparks and the broker cards are drawn live on top, so this version moves and answers too. */
+import BOLTS from "./bolts-data.js";
+import { clamp, lerp, seg, ease, spring } from "./story.js";
+import { FILM } from "./film-data.js";
+
+const R = Math.random, GLOW = [[13, 0.05], [8, 0.07], [4.5, 0.12]];
+function parse(data) {                                          // the lightning shapes: [[x, y, when, brightness], ...] per branch
+  const raw = atob(data), by = new Uint8Array(raw.length); for (let i = 0; i < raw.length; i++) by[i] = raw.charCodeAt(i);
+  const d = new DataView(by.buffer); let o = 0; const u = () => { const v = d.getUint16(o, true); o += 2; return v; }, T = [];
+  for (let n = u(); n > 0; n--) { const P = []; for (let k = u(); k > 0; k--) { const m = u(), L = []; let b = 0; for (let i = 0; i < m; i++) { const q = d.getUint8(o + 5) / 255; b = Math.max(b, q); L.push(d.getInt16(o, true) / 20000, d.getInt16(o + 2, true) / 20000); o += 6; } if (b > 0.09) P.push([b, L]); } T.push(P); }
+  return T;
+}
+
+export async function createFilm({ canvas, img, logos, brokers, still, onEvent }) {
+  const g = canvas.getContext("2d"), dir = img + "film/", TREES = parse(BOLTS), view = canvas.parentNode;
+  let W = 360, H = 640, D = 1, shape = null, F = null, ox = 0, oy = 0, sc = 1, cur = -1, alpha = 0, vidOn = !still;
+  const pic = (src) => { const i = new Image(); i.decoding = "async"; i.src = src; return i; }, ok = (i) => i && i.complete && i.naturalWidth > 0;
+  const cards = brokers.map(([, f, url]) => ({ im: pic(logos + f + ".jpg"), url })), coin = pic(dir + "coin.webp");
+
+  /* ---------- the two short videos: the blast, then the phone floating ---------- */
+  const mk = () => { const v = document.createElement("video"); v.muted = true; v.playsInline = true; v.setAttribute("muted", ""); v.setAttribute("playsinline", ""); v.preload = "auto"; v.className = "vid"; view.insertBefore(v, canvas); return v; };
+  const intro = still ? null : mk(), loop = still ? null : mk(); let started = false, ended = still, said = 0;
+  if (loop) loop.loop = true;
+  const play = (v) => { const p = v.play(); if (p && p.catch) p.catch(() => { vidOn = false; ended = true; }); };
+  if (intro) {
+    intro.addEventListener("ended", () => { ended = true; play(loop); });
+    loop.style.visibility = "hidden"; loop.addEventListener("playing", () => { loop.style.visibility = ""; intro.style.visibility = "hidden"; }, { once: true });
+    intro.addEventListener("timeupdate", () => { const t = intro.currentTime; [0.25, 0.46, 0.63].forEach((a, i) => { if (t >= a && said === i) { said++; onEvent("crack"); } }); if (t >= 0.8 && said < 4) { said = 4; onEvent("strike"); onEvent("blast"); } });
+    addEventListener("touchend", () => { if (!vidOn && cur <= 0) { vidOn = true; play(ended ? loop : intro); } }, { once: true, passive: true });
+  }
+
+  function choose() {
+    const n = W / H > 0.6 ? "s" : "t"; if (n === shape) return; shape = n; const Q = FILM[n];
+    F = { w: Q.w, h: Q.h, p: Q.p, m: Q.m, im: [], n: 0 }; if (intro && !started) { intro.src = dir + n + "-intro.mp4"; loop.src = dir + n + "-loop.mp4"; }
+    // first a few pictures from everywhere, then the ones in between
+    const order = []; for (const k of [16, 8, 4, 2, 1]) for (let i = 0; i < F.p.length; i += k) if (!order.includes(i)) order.push(i);
+    const mine = F, next = () => { if (mine !== F || !order.length) return; const i = order.shift(), im = pic(`${dir}${n}-${String(i).padStart(3, "0")}.webp`); mine.im[i] = im; im.onload = im.onerror = () => { mine.n++; next(); }; };
+    for (let i = 0; i < 4; i++) next();
+  }
+  const X = (u) => ox + u * F.w * sc, Y = (v) => oy + (1 - v) * F.h * sc;                 // a place in the picture (0..1) to a place on the screen
+
+  /* ---------- drawn on top ---------- */
+  const bolts = [], coins = [], sparks = []; let flash = 0, pulse = 0, red = 0, last = null, travel = 0, ring = [];
+  const strike = (x1, y1, x0 = x1 + (R() - 0.5) * W * 0.4, y0 = -20, o = {}) => bolts.push({ x0, y0, x1, y1, w: o.w || 2.6, d: o.d || 0.55, t: 0, tree: (R() * 8) | 0, f: R() < 0.5 ? -1 : 1, arc: !!o.arc, a: o.a || 1, n: 0 });
+  function burst(x, y, n, sp, cold) { for (let i = 0; i < n; i++) { const a = R() * 6.28, v = sp * (0.2 + 0.8 * R()); sparks.push({ x, y, u: Math.cos(a) * v, v: Math.sin(a) * v - sp * 0.25, t: 0, d: 0.35 + R() * 0.9, c: R() < cold ? "190,225,255" : "255,196,96", s: 0.7 + R() * 1.4 }); } if (sparks.length > 160) sparks.splice(0, sparks.length - 160); }
+  const toss = (x, y, n) => { for (let i = 0; i < n; i++) coins.push({ x: x + (R() - 0.5) * 50, y, u: (R() - 0.5) * W * 1.1, v: -H * (0.55 + 0.75 * R()), r: R() * 6.28, w: (R() - 0.5) * 9, q: R() * 6.28, k: 5 + R() * 9, s: W * (0.028 + 0.022 * R()), t: -R() * 0.12, d: 2.2 }); };
+  function drawBolt(b) {
+    const P = b.arc ? TREES[8 + (b.tree % (TREES.length - 8))] : TREES[b.tree], dx = b.x1 - b.x0, dy = b.y1 - b.y0, l = Math.hypot(dx, dy) || 1, sx = (-dy / l) * l * b.f, sy = (dx / l) * l * b.f, x = b.t / b.d, on = b.arc ? (1 - x) * (0.55 + 0.45 * R()) : b.t < 0.07 ? 0.12 : Math.max(0.05, Math.min(1, Math.exp(-(b.t - 0.07) * 9) + (b.t > 0.17 ? 0.9 * Math.exp(-(b.t - 0.17) * 11) : 0) + (b.t > 0.3 ? 0.6 * Math.exp(-(b.t - 0.3) * 16) : 0))) * Math.min(1, (1 - x) * 4);
+    g.lineCap = "round"; g.lineJoin = "round";
+    for (const [q, L] of P) { const k = q * q; if (on * q < 0.05) continue; g.beginPath(); for (let i = 0; i < L.length; i += 2) { const px = b.x0 + dx * L[i + 1] + sx * L[i], py = b.y0 + dy * L[i + 1] + sy * L[i]; i ? g.lineTo(px, py) : g.moveTo(px, py); }
+      if (q > 0.25) for (const [m, c] of GLOW) { g.strokeStyle = `rgba(110,125,255,${c * on * k * b.a})`; g.lineWidth = b.w * q * m; g.stroke(); } g.strokeStyle = `rgba(${lerp(195, 255, on) | 0},${lerp(205, 250, on) | 0},255,${Math.min(1, on * (0.45 + 1.1 * q)) * b.a})`; g.lineWidth = Math.max(0.6, b.w * (q * 0.8 + 0.05)); g.stroke(); }
+  }
+  function drawCards(s, front) {
+    const q = F.m[cur], cx = X((q.b[0][0] + q.b[2][0]) / 2), cy = Y((q.b[0][1] + q.b[2][1]) / 2), rr = Math.min(W * 0.46, 210), kk = Math.min(W / 390, H / 800, 1.55); if (!front) ring = [];
+    cards.forEach((c, i) => {
+      const a = (i / cards.length) * Math.PI * 2 - s.ring, z = Math.cos(a); if (z > 0.05 !== front || !ok(c.im)) return; const e = spring(seg(s.brokers, i * 0.05, i * 0.05 + 0.6), 1), k = (1 + z * 0.16) * lerp(0.2, 0.74 + 0.42 * Math.max(0, z) ** 3, e) * kk, w = 100 * k * Math.max(0.25, Math.cos(Math.sin(a) * 0.5)), h = 60 * k, x = cx + Math.sin(a) * rr * e * (1 + z * 0.1), y = cy - z * 12 * kk, r = 9 * k;
+      g.globalAlpha = clamp(e * 1.5, 0, 1) * (front ? 0.78 + 0.22 * z : 0.45); g.save(); g.beginPath(); g.roundRect(x - w / 2, y - h / 2, w, h, r); g.clip(); g.drawImage(c.im, x - w / 2, y - h / 2, w, h); g.fillStyle = `rgba(4,6,12,${front ? 0.12 : 0.5})`; g.fillRect(x - w / 2, y - h / 2, w, h); g.restore(); g.globalAlpha = 1; if (front) ring.push([x - w / 2, y - h / 2, w, h, c.url, z, i]);
+    });
+  }
+  function phonePath(b) { const P = b.map(([u, v]) => [X(u), Y(v)]), r = 0.19; g.beginPath(); for (let i = 0; i < 4; i++) { const a = P[i], n = P[(i + 1) % 4], m = P[(i + 3) % 4], f = i % 2 ? [r * 0.48, r] : [r, r * 0.48], s = [a[0] + (n[0] - a[0]) * f[0], a[1] + (n[1] - a[1]) * f[0]], t = [a[0] + (m[0] - a[0]) * f[1], a[1] + (m[1] - a[1]) * f[1]]; i ? g.lineTo(t[0], t[1]) : g.moveTo(t[0], t[1]); g.quadraticCurveTo(a[0], a[1], s[0], s[1]); } g.closePath(); }
+
+  /* ---------- what the page asks for ---------- */
+  const mark = () => F.m[Math.max(0, cur)];
+  return {
+    steps: [], setDpr() {}, kick() {}, dispose() {},
+    resize(w, h) { W = w; H = h; D = Math.min(devicePixelRatio || 1, 2); canvas.width = Math.round(w * D); canvas.height = Math.round(h * D); choose(); sc = Math.max(W / F.w, H / F.h); ox = (W - F.w * sc) / 2; oy = (H - F.h * sc) / 2; },
+    async warm() {                                              // ready when the blast can play, or when the first picture is there
+      const t0 = performance.now(), wait = (f) => new Promise((yes) => { const k = () => (f() || performance.now() - t0 > 9000 ? yes() : setTimeout(k, 60)); k(); });
+      if (intro) { intro.load(); await wait(() => intro.readyState >= 3 || !vidOn); } await wait(() => ok(F.im[0]) || (intro && intro.readyState >= 3));
+    },
+    liftFinger() { last = null; travel = 0; },
+    wake() { const m = mark(), x = X(m.t[0]), y = Y(m.t[1]); strike(x, y); setTimeout(() => { flash = 0.9; pulse = 1; burst(x, y, 34, 260, 0.75); onEvent("strike"); }, 70); },
+    lowPoint() { const m = mark(); red = 1; pulse = -0.8; const x = X(m.l[0]), y = Y(m.l[1]); burst(x, y, 22, 150, 1); for (let i = 0; i < 3; i++) { const a = R() * 6.28; strike(x + Math.cos(a) * 60, y + Math.sin(a) * 60, x, y, { arc: true, w: 1.3, d: 0.3 }); } onEvent("crack"); },
+    hitTarget(n) { const m = mark(), x = X(m.h[n][0]), y = Y(m.h[n][1]); pulse = n === 2 ? 1.4 : 0.6; burst(x, y, n === 2 ? 70 : 30, n === 2 ? 340 : 210, 0.1); toss(x, y, n === 2 ? 26 : 4 + n * 2); if (n === 2) strike(X(m.t[0]) + 20, Y(m.t[1])); onEvent("target", n); },
+    trail(u, v, du, dv, dt) {
+      if (still || dt <= 0) return; const a = W / H, sp = Math.hypot(du * a, dv) / dt; if (sp < 0.28) { travel *= 0.9; return; } const x = u * W, y = (1 - v) * H; travel += Math.hypot(du * a, dv);
+      if (travel > 0.075) { if (last && Math.hypot(x - last[0], y - last[1]) < H * 0.5) { strike(x, y, last[0], last[1], { arc: true, w: 1.9, d: 0.26 }); burst(x, y, 3, 90, 0.9); flash = Math.max(flash, 0.1); onEvent("zap"); } last = [x, y]; travel = 0; }
+    },
+    tap(u, v) {
+      const x = u * W, y = (1 - v) * H; const c = ring.slice().sort((a, b) => b[5] - a[5]).find((q) => x > q[0] && x < q[0] + q[2] && y > q[1] && y < q[1] + q[3]); if (c) return { url: c[4] }; if (still) return null;
+      burst(x, y, 24, 200, 0.8); for (let i = 0; i < 3; i++) { const a = R() * 6.28, l = 40 + R() * 50; strike(x + Math.cos(a) * l, y + Math.sin(a) * l, x, y, { arc: true, w: 1.4, d: 0.24 }); } pulse = -0.5; onEvent("crack"); return { phone: true };
+    },
+    frame({ t, dt, s }) {
+      if (intro && !started && intro.readyState >= 2) { started = true; if (s.p > 0.02) { ended = true; intro.style.visibility = "hidden"; } else play(intro); }
+      // the picture that belongs to this place in the scroll
+      const P = F.p; let i = 0; while (i < P.length - 1 && (P[i] + P[i + 1]) / 2 < s.p) i++; let k = i, d = 0; while (!ok(F.im[k]) && d < P.length) { d++; k = ok(F.im[i - d]) ? i - d : ok(F.im[i + d]) ? i + d : i; } cur = k; for (const j of [k + 1, k + 2, k + 3, k - 1]) if (ok(F.im[j]) && !F.im[j].seen) { F.im[j].seen = true; if (F.im[j].decode) F.im[j].decode().catch(() => {}); }      // the next ones are unpacked before they are needed
+      const want = s.p > 0.006 || !vidOn ? 1 : 0; alpha = want ? Math.min(1, alpha + dt * 9) : Math.max(0, alpha - dt * 5); if (loop && vidOn) { if (alpha >= 1 && !loop.paused) loop.pause(); else if (alpha < 1 && ended && loop.paused) play(loop); }
+      g.setTransform(D, 0, 0, D, 0, 0); g.globalCompositeOperation = "source-over"; g.clearRect(0, 0, W, H); pulse *= Math.exp(-dt * 5);
+      const im = F.im[k], z = 1.012 + 0.008 * Math.sin(t * 0.5) + pulse * 0.014, dx = Math.sin(t * 0.37) * 1.6, show = () => g.drawImage(im, W / 2 + (ox - W / 2) * z + dx, H / 2 + (oy - H / 2) * z, F.w * sc * z, F.h * sc * z);
+      if (alpha > 0 && ok(im)) { g.globalAlpha = alpha; show(); g.globalAlpha = 1; }
+      let front = -1; if (s.brokers > 0.01 && ok(im)) { drawCards(s, false); g.save(); phonePath(mark().b); g.clip(); show(); g.restore(); drawCards(s, true); let bz = -9; for (const q of ring) if (q[5] > bz) { bz = q[5]; front = q[6]; } } else ring = [];
+      // light, coins, sparks, lightning
+      g.globalCompositeOperation = "lighter"; flash *= Math.exp(-dt * 9); red *= Math.exp(-dt * 3); if (flash > 0.01) { g.fillStyle = `rgba(120,130,235,${flash * 0.38})`; g.fillRect(0, 0, W, H); } if (red > 0.02) { g.fillStyle = `rgba(150,10,30,${red * 0.22})`; g.fillRect(0, 0, W, H); }
+      g.globalCompositeOperation = "source-over"; const cw = coin.naturalHeight || 1;
+      for (let n = coins.length - 1; n >= 0; n--) { const c = coins[n]; c.t += dt; if (c.t > c.d || c.y > H + 60) { coins.splice(n, 1); continue; } if (c.t < 0) continue; c.v += H * 1.5 * dt; c.x += c.u * dt; c.y += c.v * dt; c.r += c.w * dt; c.q += c.k * dt; if (!ok(coin)) continue; const f = Math.cos(c.q), w = Math.max(0.1, Math.abs(f)), k8 = Math.floor(((((c.q / 6.2832) % 1) + 1) % 1) * 8); g.save(); g.translate(c.x, c.y); g.rotate(c.r); g.fillStyle = "#b07a24"; g.beginPath(); g.ellipse(c.s * 0.14 * Math.sin(c.q), 0, c.s * w, c.s, 0, 0, 7); g.fill(); g.drawImage(coin, k8 * cw, 0, cw, cw, -c.s * w, -c.s, c.s * 2 * w, c.s * 2); g.restore(); }
+      g.globalCompositeOperation = "lighter"; g.lineCap = "round";
+      for (let n = sparks.length - 1; n >= 0; n--) { const q = sparks[n]; q.t += dt; if (q.t > q.d) { sparks.splice(n, 1); continue; } const e = Math.exp(-dt * 1.7); q.u *= e; q.v = q.v * e + 420 * dt; q.x += q.u * dt; q.y += q.v * dt; const a = 1 - q.t / q.d; g.strokeStyle = `rgba(${q.c},${a})`; g.lineWidth = q.s; g.beginPath(); g.moveTo(q.x, q.y); g.lineTo(q.x - q.u * 0.018, q.y - q.v * 0.018); g.stroke(); }
+      for (let n = bolts.length - 1; n >= 0; n--) { const b = bolts[n]; b.t += dt; if (b.t > b.d) { bolts.splice(n, 1); continue; } if (b.arc && (b.n += dt) > 0.045) { b.n = 0; b.tree = (R() * 40) | 0; b.f = -b.f; } drawBolt(b); }
+      g.globalCompositeOperation = "source-over"; return { front };
+    }
+  };
+}

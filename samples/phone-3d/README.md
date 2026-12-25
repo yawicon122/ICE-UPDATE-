@@ -24,6 +24,7 @@ Everything for this page is in this folder. There is **no build step**: change a
 | `js/space.js` | The Earth at night, the sun, the storm clouds |
 | `js/water.js` | The water and what it mirrors |
 | `js/post.js` | The camera look: glow, film colours |
+| `js/film.js`, `js/film-data.js`, `img/film/` | The film for old phones: pictures and two short videos recorded from the real 3D, with lightning, coins and cards drawn on top |
 | `js/quality.js` | Which version each phone gets, and the speed control |
 | `js/sound.js` | Sounds and music, made in code, only when the visitor turns them on |
 | `js/bear.js`, `js/bear-data.js` | The small polar bear in the corner |
@@ -49,8 +50,10 @@ Shared with the rest of the site: `../../studio/vendor/` (GSAP, ScrollTrigger, S
 
 ## It has to be smooth on every phone
 
-- `js/quality.js` picks a version from 0 (light) to 3 (everything), measures itself, and steps down when a phone is slow.
-- Add `?q=0`, `?q=1`, `?q=2` or `?q=3` to the address to see each version. `?full` keeps the best one, whatever the speed.
+- `js/quality.js` picks a version for each phone. Old ones (an iPhone 7) get the film, the others the live 3D (1 small, 2 good, 3 everything).
+  The page measures itself, steps down when a phone is slow, and switches to the film when even that is not enough.
+- Add `?film`, `?q=1`, `?q=2` or `?q=3` to the address to see each version. `?full` keeps the best one, whatever the speed.
+- The film shows the 3D as it was when it was recorded. After a visible change to the 3D it has to be recorded again (Ice's helper does that), or old phones keep seeing the look from before.
 - Write JavaScript that iOS 15 can read (an iPhone 7): no `static { }` blocks, no newer array helpers.
 - Never use `lenis.stop()` on this page: it locks the page and the picture scrolls away.
 - If something breaks, the page shows `img/hero.jpg` and all the words instead of a black screen (`nogl` in `style.css`).

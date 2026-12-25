@@ -46,6 +46,8 @@ nav .join { padding: 11px 17px; border-radius: 99px; background: rgba(255, 255, 
 .view { position: -webkit-sticky; position: sticky; top: 0; height: 100vh; height: 100svh; overflow: hidden; background: #000; -webkit-user-select: none; user-select: none; -webkit-tap-highlight-color: transparent; touch-action: pan-y; }
 #poster, .gl { position: absolute; top: 0; left: 0; width: 100%; height: 100%; display: block; }
 #poster { object-fit: cover; }
+.vid { position: absolute; top: 0; left: 0; width: 100%; height: 100%; object-fit: cover; opacity: 0; }
+.on3d .vid { opacity: 1; }
 .gl { opacity: 0; transition: opacity 0.5s; }
 .on3d .gl { opacity: 1; }
 /* a soft dark edge so the words stay readable over any picture */

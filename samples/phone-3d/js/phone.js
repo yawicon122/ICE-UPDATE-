@@ -62,7 +62,8 @@ export function createPhone({ level, aniso, flake, wall, lensTex }) {
     s.uniforms.uGold = gold; s.vertexShader = s.vertexShader.replace("#include <common>", "#include <common>\nvarying vec3 vGp;").replace("#include <begin_vertex>", "#include <begin_vertex>\nvGp=position;");
     s.fragmentShader = s.fragmentShader.replace("#include <common>", "#include <common>\nuniform float uGold;varying vec3 vGp;")
       .replace("#include <metalnessmap_fragment>", "#include <metalnessmap_fragment>\nfloat gE=(vGp.y+178.)/356.+sin(vGp.x*.09+vGp.y*.05)*.03;float gA=smoothstep(uGold*1.16,uGold*1.16-.10,gE)*step(.001,uGold);diffuseColor.rgb=mix(diffuseColor.rgb,vec3(1.,.64,.20),gA);metalnessFactor=mix(metalnessFactor,1.,gA);roughnessFactor=mix(roughnessFactor,.17,gA);")
-      .replace("#include <emissivemap_fragment>", "#include <emissivemap_fragment>\ntotalEmissiveRadiance+=vec3(1.,.55,.14)*exp(-pow((gE-uGold*1.16+.05)/.035,2.))*1.6*step(.001,uGold)*step(uGold,.999);");
+      .replace("#include <emissivemap_fragment>", "#include <emissivemap_fragment>\ntotalEmissiveRadiance+=vec3(1.,.55,.14)*exp(-pow((gE-uGold*1.16+.05)/.035,2.))*1.6*step(.001,uGold)*step(uGold,.999);")
+      .replace("#include <opaque_fragment>", "#include <opaque_fragment>\ngl_FragColor.rgb=min(gl_FragColor.rgb,vec3(2.));");     // a blinding edge would look jagged
   }; m.customProgramCacheKey = () => "gold"; return m; };
   const metal = goldSkin(new MeshStandardMaterial({ color: 0xaab2bd, metalness: 1, roughness: 0.27, envMapIntensity: 1.15 }));
   const polish = goldSkin(new MeshStandardMaterial({ color: 0xdfe5ec, metalness: 1, roughness: 0.07, envMapIntensity: 1.25 }));
@@ -98,15 +99,16 @@ export function createPhone({ level, aniso, flake, wall, lensTex }) {
   const tx = (c, mip = true) => { const t = new CanvasTexture(c); t.colorSpace = SRGBColorSpace; t.anisotropy = aniso; if (!mip) { t.generateMipmaps = false; t.minFilter = LinearFilter; } return t; };
   const font = (x, w, s) => (x.font = `${w} ${s}px ${FONT}`), rr = (x, a, b, w, h, r) => { x.beginPath(); x.roundRect(a, b, w, h, r); };
   const snow = (x, cx2, cy2, r, col) => { x.save(); x.strokeStyle = col; x.lineWidth = r * 0.2; x.lineCap = "round"; for (let i = 0; i < 6; i++) { x.save(); x.translate(cx2, cy2); x.rotate((i * Math.PI) / 3); x.beginPath(); x.moveTo(0, 0); x.lineTo(0, -r); x.moveTo(-r * 0.32, -r * 0.8); x.lineTo(0, -r * 0.5); x.lineTo(r * 0.32, -r * 0.8); x.stroke(); x.restore(); } x.restore(); };
-  const status = (x) => { x.fillStyle = "#fff"; x.textBaseline = "middle"; font(x, 600, 7.6); const d = new Date(); x.textAlign = "left"; x.fillText(d.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", hour12: false }), 17, 15); for (let i = 0; i < 4; i++) { rr(x, 121 + i * 3.3, 17.6 - 2 - i * 1.3, 2.2, 2 + i * 1.3, 0.5); x.globalAlpha = i < 3 ? 1 : 0.4; x.fill(); } x.globalAlpha = 1; x.strokeStyle = "rgba(255,255,255,.55)"; x.lineWidth = 0.7; rr(x, 137, 12, 11.5, 6, 1.8); x.stroke(); rr(x, 138.2, 13.2, 7.4, 3.6, 0.9); x.fill(); };
+  const clock = () => window.ICE_CLOCK || [new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", hour12: false }), new Date().toLocaleDateString("en", { weekday: "long", month: "long", day: "numeric" })];
+  const status = (x) => { x.fillStyle = "#fff"; x.textBaseline = "middle"; font(x, 600, 7.6); x.textAlign = "left"; x.fillText(clock()[0], 17, 15); for (let i = 0; i < 4; i++) { rr(x, 121 + i * 3.3, 17.6 - 2 - i * 1.3, 2.2, 2 + i * 1.3, 0.5); x.globalAlpha = i < 3 ? 1 : 0.4; x.fill(); } x.globalAlpha = 1; x.strokeStyle = "rgba(255,255,255,.55)"; x.lineWidth = 0.7; rr(x, 137, 12, 11.5, 6, 1.8); x.stroke(); rr(x, 138.2, 13.2, 7.4, 3.6, 0.9); x.fill(); };
   const S = { lock: cv(SW, SH), page: cv(SW, SH), note: cv(150, 50), next: cv(150, 50), rows: cv(149, 100), tags: cv(64, 64), num: cv(120, 14) };
   const T = {}; for (const n in S) T[n] = tx(S[n][0], n !== "num");
   const IMG = flake.image, WALL = wall && wall.image;
   function drawLock() {
     const [c, x] = S.lock; x.fillStyle = "#081226"; x.fillRect(0, 0, SW, SH); if (WALL && WALL.width) { x.imageSmoothingQuality = "high"; x.drawImage(WALL, 0, 0, SW, SH); }
     const gr = x.createLinearGradient(0, 0, 0, 120); gr.addColorStop(0, "rgba(4,8,20,.42)"); gr.addColorStop(1, "rgba(4,8,20,0)"); x.fillStyle = gr; x.fillRect(0, 0, SW, 120);
-    status(x); const d = new Date(); x.textAlign = "center"; x.textBaseline = "alphabetic"; x.fillStyle = "rgba(255,255,255,.85)"; font(x, 600, 9.5); x.fillText(d.toLocaleDateString("en", { weekday: "long", month: "long", day: "numeric" }), SW / 2, 53);
-    x.fillStyle = "#fff"; font(x, 600, 41); x.fillText(d.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", hour12: false }), SW / 2, 91); x.fillStyle = "rgba(255,255,255,.8)"; rr(x, SW / 2 - 24, SH - 9, 48, 2.2, 1.1); x.fill(); T.lock.needsUpdate = true;
+    status(x); x.textAlign = "center"; x.textBaseline = "alphabetic"; x.fillStyle = "rgba(255,255,255,.85)"; font(x, 600, 9.5); x.fillText(clock()[1], SW / 2, 53);
+    x.fillStyle = "#fff"; font(x, 600, 41); x.fillText(clock()[0], SW / 2, 91); x.fillStyle = "rgba(255,255,255,.8)"; rr(x, SW / 2 - 24, SH - 9, 48, 2.2, 1.1); x.fill(); T.lock.needsUpdate = true;
   }
   function drawNote(n, title, line) {
     const [c, x] = S[n]; x.clearRect(0, 0, 150, 50); rr(x, 0.5, 0.5, 149, 49, 13); x.fillStyle = "rgba(236,243,255,.94)"; x.fill();

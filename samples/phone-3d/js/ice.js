@@ -29,12 +29,12 @@ export function createIce({ scene, phone, tex, space, water, level, aniso }) {
   const KIND = [splinter(5, 1.9, 0.22), splinter(4, 2.6, 0.16), splinter(6, 1.2, 0.42), splinter(5, 1.5, 0.3)], PER = level > 2 ? 34 : level > 1 ? 22 : 12, S = [], O = new Object3D();
   const sets = KIND.map((g) => { const m = new InstancedMesh(g, mat, PER); m.instanceMatrix.setUsage(DynamicDrawUsage); m.frustumCulled = false; m.renderOrder = 30; m.visible = false; scene.add(m); for (let i = 0; i < PER; i++) S.push({ m, i, p: new Vector3(), v: new Vector3(), r: new Vector3(), w: new Vector3(), s: 1, t: 9, d: 0, wet: false, on: false }); return m; });
   let head = 0, live = false;
-  function shatter(c, n, { w = 0, h = 0, speed = 500, size = [4, 14], up = 60, z = 0.8 } = {}, k = 1) {
+  function shatter(c, n, { w = 0, h = 0, speed = 500, size = [4, 14], up = 60, z = 0.8, life = 1 } = {}, k = 1) {
     live = true; sets.forEach((m) => (m.visible = true));
     for (let q = 0; q < Math.min(n, S.length); q++) {
       const s = S[(head = (head + 7) % S.length)], a = R() * 6.283, u = R() * 2 - 1, e = Math.sqrt(1 - u * u); s.p.set(c.x + (R() - 0.5) * w, c.y + (R() - 0.5) * h, c.z + (R() - 0.3) * 18 * k);
       s.v.set(e * Math.cos(a) + (w ? ((s.p.x - c.x) / w) * 2.2 : 0), u * 0.75 + (h ? ((s.p.y - c.y) / h) * 1.7 : 0), e * Math.sin(a) * z + 0.35).normalize().multiplyScalar(speed * k * (0.25 + 0.9 * R() * R())); s.v.y += up * k;
-      s.r.set(R() * 6.3, R() * 6.3, R() * 6.3); s.w.set((R() - 0.5) * 11, (R() - 0.5) * 11, (R() - 0.5) * 9); s.s = (size[0] + (size[1] - size[0]) * Math.pow(R(), 2.4)) * k; s.t = 0; s.d = 2.6 + R() * 1.6; s.wet = false; s.on = true;
+      s.r.set(R() * 6.3, R() * 6.3, R() * 6.3); s.w.set((R() - 0.5) * 11, (R() - 0.5) * 11, (R() - 0.5) * 9); s.s = (size[0] + (size[1] - size[0]) * Math.pow(R(), 2.4)) * k; s.t = 0; s.d = (2.6 + R() * 1.6) * life; s.wet = false; s.on = true;
     }
   }
   function stepShards(dt, FY, k) {

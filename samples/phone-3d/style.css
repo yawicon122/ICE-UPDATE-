@@ -24,6 +24,8 @@ h2 i.r { color: var(--red); }
 
 /* ---------- top bar ---------- */
 nav { position: fixed; z-index: 30; top: 0; left: 0; right: 0; display: flex; align-items: center; gap: 10px; padding: calc(10px + env(safe-area-inset-top)) clamp(16px, 4vw, 40px) 10px; }
+nav::before { content: ""; position: absolute; z-index: -1; top: 0; left: 0; right: 0; bottom: -16px; background: linear-gradient(var(--bg) 72%, rgba(4, 6, 12, 0)); opacity: 0; transition: opacity 0.25s; pointer-events: none; }
+.past nav::before { opacity: 1; }                      /* under the story the bar gets a dark back, so words never run through it */
 .brand { display: flex; align-items: center; gap: 8px; margin-right: auto; font: 600 15px/1 Sora, Inter, sans-serif; letter-spacing: -0.01em; text-decoration: none; }
 .flake { width: 20px; height: 20px; color: var(--ice); }
 #snd { display: grid; place-items: center; width: 40px; height: 40px; border-radius: 50%; color: var(--dim); }

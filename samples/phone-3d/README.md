@@ -17,14 +17,17 @@ Everything for this page is in this folder. There is **no build step**: change a
 | `js/story.js` | **The story**: when each part starts (`AT`), the gold candles, the entry, the stop loss and the targets |
 | `js/main.js` | The page around the 3D: words, buttons, the answer, "Challenge a friend", finger and mouse, sounds |
 | `js/scene.js` | The 3D scene: where the phone stands in each part (`target()`), the opening, the strikes, the brokers |
-| `js/phone.js` | The phone itself and what is on its screen (lock screen, message, signal page, chart) |
+| `js/phone.js` | The phone's screen and what is on it (lock screen, message, signal page, chart), and the light that runs around the edge |
+| `js/body.js` | The body of the phone: matte metal frame, frosted glass back, the Ice crystal camera, the snowflake and the name |
+| `js/studio.js` | Three soft lamps that move slowly, so light keeps sliding over the metal and the glass. This is what makes the phone look real |
+| `js/shapes.js` | Small helpers that build the smooth shapes |
 | `js/ice.js` | The block of ice, the flying pieces, the cold burst, frost and cracks on the glass |
 | `js/fire.js` | The flames around the phone (a real gas simulation, `img/fire*.webp`) |
 | `js/bolts.js`, `js/bolts-data.js` | Lightning, and its grown shapes |
 | `js/gold.js` | Ice's gold coins and the sparks |
 | `js/space.js` | The Earth at night, the sun, the storm clouds |
 | `js/water.js` | The water and what it mirrors |
-| `js/post.js` | The camera look: glow, film colours |
+| `js/post.js` | The camera look: glow, film colours, a little sharpening |
 | `js/film.js`, `js/film-data.js`, `img/film/` | The version for old phones: videos of the world, and the phone cut out for every place in the scroll, all recorded from the real 3D. Fire, lightning, coins, cards and the mirror image are drawn live |
 | `js/quality.js` | Which version each phone gets, and the speed control |
 | `js/sound.js` | Sounds and music, made in code, only when the visitor turns them on |
@@ -44,6 +47,9 @@ Shared with the rest of the site: `../../studio/vendor/` (GSAP, ScrollTrigger, S
 - how big the phone is and how it stands: `target()` in `js/scene.js`
 - the opening blast: `opening()` in `js/scene.js`
 - the strike that wakes the phone, the crack when the price drops, the gold at a target: `wake()`, `lowPoint()`, `hitTarget()` in `js/scene.js`
+- the colour of the phone: `metal` (the frame) and `back` (the glass, two colours: bottom and top) in `js/body.js`
+- when the phone turns to show its back: `spinT` (seconds between two turns) in `js/scene.js`
+- the lock-screen picture: `img/wall.webp` (900 x 1906, keep it sharp and dark at the top, where the clock is)
 - how strong the phone burns in each part: `fire` in `js/story.js`
 - the colour of the light that runs around the phone: `ICE`, `RED`, `GREEN`, `GOLD` and `light()` in `js/story.js`
 - how fast the Earth turns: `space.update(` in `js/scene.js` (the number after `t *`, in degrees a second)
@@ -57,6 +63,7 @@ Shared with the rest of the site: `../../studio/vendor/` (GSAP, ScrollTrigger, S
 
 - `js/quality.js` picks a version for each phone. Old ones (an iPhone 7) get the film, the others the live 3D (1 small, 2 good, 3 everything).
   The page measures itself, steps down when a phone is slow, and switches to the film when even that is not enough.
+- How sharp the picture is: `RUNGS` in `js/scene.js` (dots per css pixel, best first). Strong phones draw at their full resolution. Never lower the first number: Ice wants it sharp, not blurry.
 - Add `?film`, `?q=1`, `?q=2` or `?q=3` to the address to see each version. `?full` keeps the best one, whatever the speed.
 - The film shows the 3D as it was when it was recorded. After a visible change to the 3D it has to be recorded again (Ice's helper does that), or old phones keep seeing the look from before.
 - Write JavaScript that iOS 15 can read (an iPhone 7): no `static { }` blocks, no newer array helpers.
@@ -69,7 +76,7 @@ Shared with the rest of the site: `../../studio/vendor/` (GSAP, ScrollTrigger, S
 - The page says that the signals are free, and explains what Ice Update is.
 - The blast when the page opens, the phone on fire, the lightning that strikes behind it, and the lightning that follows your finger when you scroll.
 - Nothing stands still: the phone floats, sways and now and then turns all the way round; the Earth turns, clouds drift, small storms flash, shooting stars pass.
-- It is Ice's own phone design. Do not turn it into a copy of a real brand's phone or put a brand's logo on it.
+- It is Ice's own phone design (one big lens in a cut ice crystal, the snowflake on the back). Do not turn it into a copy of a real brand's phone or put a brand's logo on it.
 - The camera stays still (a moving or shaking camera makes people dizzy). Not too bright, and always smooth.
 - Everyone sees the animation, also people with an old phone.
 - No rain, no black hole, nothing to choose between powers.

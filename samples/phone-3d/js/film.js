@@ -32,12 +32,12 @@ export async function createFilm({ canvas, img, logos, brokers, still, onEvent, 
   }
 
   function choose() {
-    const n = W / H > 0.6 ? "s" : "t"; if (n === shape) return; shape = n; const Q = FILM[n];
-    F = { w: Q.w, h: Q.h, p: Q.p, m: Q.m, im: [], n: 0 }; world.poster = dir + n + "-bg.jpg"; world.src = dir + n + "-bg.mp4"; if (intro && !started) { intro.src = dir + n + "-intro.mp4"; loop.src = dir + n + "-loop.mp4"; }
+    const n = W / H > 0.6 ? "s" : "t"; if (n === shape) return; shape = n; const Q = FILM[n], mine = (F = { w: Q.w, h: Q.h, p: Q.p, m: Q.m, im: [], n: 0 }); world.poster = dir + n + "-bg.jpg";
     // first a few pictures from everywhere, then the ones in between
     const order = []; for (const k of [16, 8, 4, 2, 1]) for (let i = 0; i < F.p.length; i += k) if (!order.includes(i)) order.push(i);
-    const mine = F, next = () => { if (mine !== F || !order.length) return; const i = order.shift(), im = pic(box ? "data:image/webp;base64," + box[i] : `${dir}${n}-${String(i).padStart(3, "0")}.webp`); mine.im[i] = im; im.onload = im.onerror = () => { mine.n++; next(); }; };
-    let box = null; const go = () => { for (let i = 0; i < 4; i++) next(); }; if (pack) fetch(dir + n + ".json").then((r) => r.json()).then((j) => { box = j; go(); }); else go();
+    let box = null, on = false; const next = () => { if (mine !== F || !order.length) return; const i = order.shift(), im = pic(box ? "data:image/webp;base64," + box[i] : `${dir}${n}-${String(i).padStart(3, "0")}.webp`); mine.im[i] = im; im.onload = im.onerror = () => { mine.n++; next(); }; };
+    const go = () => { for (let i = 0; i < 4; i++) next(); }, rest = () => { if (on || mine !== F) return; on = true; if (loop && !loop.src) loop.src = dir + n + "-loop.mp4"; world.src = dir + n + "-bg.mp4"; if (pack) fetch(dir + n + ".json").then((r) => r.json()).then((j) => { box = j; go(); }); else go(); };
+    if (intro && !started) { intro.src = dir + n + "-intro.mp4"; intro.addEventListener("canplaythrough", rest, { once: true }); setTimeout(rest, 1800); } else rest();              // the blast gets the line for itself first, then the rest comes
   }
   const X = (u) => ox + u * F.w * sc, Y = (v) => oy + (1 - v) * F.h * sc;                 // a place in the picture (0..1) to a place on the screen
 
@@ -74,7 +74,7 @@ export async function createFilm({ canvas, img, logos, brokers, still, onEvent, 
   let boltT = 2, emb = 0, up = 0;
   function drawFire(s, t, dt, a) {
     if (!ok(blaze)) return; const m = mark(), cx = X((m.b[0][0] + m.b[1][0] + m.b[2][0] + m.b[3][0]) / 4), cy = Y((m.b[0][1] + m.b[1][1] + m.b[2][1] + m.b[3][1]) / 4), pw = (X(m.b[1][0]) - X(m.b[0][0]) + X(m.b[2][0]) - X(m.b[3][0])) / 2, ph = (Y(m.b[3][1]) - Y(m.b[0][1]) + Y(m.b[2][1]) - Y(m.b[1][1])) / 2;
-    const w = (pw * 288) / 172, h = (ph * 558) / 356, x = cx - w / 2, y = cy - (ph * 354) / 356, f = (t * 24) % 48, i = Math.floor(f), k = f - i, near = s.close, cell = (n, al) => { g.globalAlpha = al; g.drawImage(blaze, (n % 8) * 138, Math.floor(n / 8) * 268, 138, 268, x, y, w, h); };
+    const w = (pw * 288) / 172, h = (ph * 558) / 356, x = cx - w / 2, y = cy - (ph * 354) / 356, f = (t * 24) % 48, i = Math.floor(f), k = f - i, near = s.close, cell = (n, al) => { g.globalAlpha = al; g.drawImage(blaze, (n % 8) * 184, Math.floor(n / 8) * 358, 184, 358, x, y, w, h); };
     up = Math.min(1, up + dt); const B = s.fire * up * a * (1 - 0.3 * near); g.save();                                 // (the flames have see-through edges: the canvas lies over a video)
     const wx = X((m.b[2][0] + m.b[3][0]) / 2), wy = Y(m.b[3][1]) + H * 0.02; const gr = g.createRadialGradient(0, 0, 0, 0, 0, 1); gr.addColorStop(0, `rgba(255,110,25,${0.30 * B})`); gr.addColorStop(1, "rgba(255,90,10,0)"); g.save(); g.translate(wx, wy); g.scale(w * 0.85, H * 0.42); g.fillStyle = gr; g.fillRect(-1, -1, 2, 2); g.restore();
     cell(i, B * (1 - k)); cell((i + 1) % 48, B * k); g.restore();
@@ -86,7 +86,7 @@ export async function createFilm({ canvas, img, logos, brokers, still, onEvent, 
   /* ---------- what the page asks for ---------- */
   const mark = () => F.m[Math.max(0, cur)];
   return {
-    steps: [], setDpr() {}, kick() {}, dispose() {},
+    kick() {}, dispose() {},
     resize(w, h) { W = w; H = h; D = Math.min(devicePixelRatio || 1, 2); canvas.width = Math.round(w * D); canvas.height = Math.round(h * D); choose(); sc = Math.max(W / F.w, H / F.h); ox = (W - F.w * sc) / 2; oy = (H - F.h * sc) / 2; },
     async warm() {                                              // ready when the blast can play, or when the first picture is there
       const t0 = performance.now(), wait = (f) => new Promise((yes) => { const k = () => (f() || performance.now() - t0 > 9000 ? yes() : setTimeout(k, 60)); k(); });

@@ -1,10 +1,13 @@
 /* The phone: metal frame, glass, cameras, and what is on its screen (lock screen, the message, the signal page with its chart).
    Everything is built once in its own small units (172 wide, 356 high) and then only moved and scaled. */
 import {
-  Group, Mesh, InstancedMesh, Object3D, BufferGeometry, Float32BufferAttribute, PlaneGeometry, BoxGeometry, CircleGeometry, RoundedBoxGeometry,
-  MeshStandardMaterial, MeshPhysicalMaterial, MeshBasicMaterial, ShaderMaterial, CanvasTexture, Color, SRGBColorSpace, LinearFilter,
+  Group, Mesh, InstancedMesh, Object3D, BufferGeometry, Float32BufferAttribute, PlaneGeometry, BoxGeometry, CircleGeometry,
+  MeshStandardMaterial, MeshBasicMaterial, ShaderMaterial, CanvasTexture, Color, SRGBColorSpace, LinearFilter,
   CustomBlending, OneFactor, OneMinusSrcColorFactor, DynamicDrawUsage
 } from "./three.min.js";
+import { outline, sweep, cap } from "./shapes.js";
+import { LAMPS } from "./studio.js";
+import { createBody } from "./body.js";
 import { bars, NOW, NEXT, entry, stop, targets, inside, clamp, lerp, ease } from "./story.js";
 
 export const PW = 172, PH = 356, D = 15;
@@ -13,96 +16,23 @@ const OUT = "\n#include <tonemapping_fragment>\n#include <colorspace_fragment>\n
 const FONT = "Inter, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif";
 export const GREEN = "#35e39b", RED = "#ff5d74", WHITE = "#eef2ff";
 
-/* ---------- shapes ---------- */
-/* a rounded rectangle with soft corners (they bend in slowly, like on a real phone) */
-function outline(w, h, r, n = 18) {
-  const P = [], m = 2 / 2.5, x0 = w / 2 - r, y0 = h / 2 - r;
-  for (let q = 0; q < 4; q++) {
-    const [sx, sy, sw] = [[1, 1, 0], [-1, 1, 1], [-1, -1, 0], [1, -1, 1]][q];
-    for (let i = 0; i <= n; i++) {
-      const t = ((sw ? n - i : i) / n) * Math.PI * 0.5, c = Math.max(0, Math.cos(t)), s = Math.max(0, Math.sin(t));
-      const nx = Math.pow(c, 2 - m), ny = Math.pow(s, 2 - m), l = Math.hypot(nx, ny);
-      P.push({ x: sx * (x0 + r * Math.pow(c, m)), y: sy * (y0 + r * Math.pow(s, m)), nx: (sx * nx) / l, ny: (sy * ny) / l });
-    }
-  }
-  P.push({ ...P[0] }); let L = 0; P.forEach((p, i) => { if (i) L += Math.hypot(p.x - P[i - 1].x, p.y - P[i - 1].y); p.l = L; });
-  return P;
-}
-const geo = (pos, nor, uv, idx) => { const g = new BufferGeometry(); g.setAttribute("position", new Float32BufferAttribute(pos, 3)); g.setAttribute("normal", new Float32BufferAttribute(nor, 3)); g.setAttribute("uv", new Float32BufferAttribute(uv, 2)); g.setIndex(idx); return g; };
-/* run a cross-section [inset, z] around the outline; edges between strips stay sharp, inside a strip they are smooth */
-function sweep(path, strips) {
-  const pos = [], nor = [], uv = [], idx = [];
-  strips.forEach((S) => {
-    const base = pos.length / 3, m = S.length;
-    path.forEach((p) => S.forEach(([i, z], j) => {
-      const a = S[Math.max(0, j - 1)], b = S[Math.min(m - 1, j + 1)], no = -(b[1] - a[1]), nz = -(b[0] - a[0]), l = Math.hypot(no, nz) || 1;
-      pos.push(p.x - p.nx * i, p.y - p.ny * i, z); nor.push((p.nx * no) / l, (p.ny * no) / l, nz / l); uv.push(p.l, z);
-    }));
-    for (let i = 0; i < path.length - 1; i++) for (let j = 0; j < m - 1; j++) { const a = base + i * m + j, d = a + m; idx.push(a, a + 1, d + 1, a, d + 1, d); }
-  });
-  return geo(pos, nor, uv, idx);
-}
-function cap(path, inset, z, dir, w, h) {
-  const pos = [0, 0, z], nor = [0, 0, dir], uv = [0.5, 0.5], idx = [];
-  path.forEach((p, i) => { const x = p.x - p.nx * inset, y = p.y - p.ny * inset; pos.push(x, y, z); nor.push(0, 0, dir); uv.push(x / w + 0.5, y / h + 0.5); if (i) dir > 0 ? idx.push(0, i, i + 1) : idx.push(0, i + 1, i); });
-  return geo(pos, nor, uv, idx);
-}
-function merge(list) {
-  const pos = [], nor = [], uv = [], idx = [];
-  list.forEach((g) => { const o = pos.length / 3, a = g.attributes; for (const x of a.position.array) pos.push(x); for (const x of a.normal.array) nor.push(x); if (a.uv) for (const x of a.uv.array) uv.push(x); else for (let i = 0; i < a.position.count; i++) uv.push(0, 0); if (g.index) for (const i of g.index.array) idx.push(i + o); else for (let i = 0; i < a.position.count; i++) idx.push(i + o); });
-  return geo(pos, nor, uv, idx);
-}
-
-export function createPhone({ level, aniso, flake, wall, lensTex }) {
+export function createPhone({ level, aniso, flake, wall, lensTex, studio }) {
   const g = new Group(), body = new Group(), scr = new Group(); g.add(body, scr); scr.position.z = ZF;
   const gold = { value: 0 }, path = outline(PW, PH, 35, level > 1 ? 18 : 12);
 
-  /* ---------- metal and glass ---------- */
-  const goldSkin = (m) => { m.onBeforeCompile = (s) => {
-    s.uniforms.uGold = gold; s.vertexShader = s.vertexShader.replace("#include <common>", "#include <common>\nvarying vec3 vGp;").replace("#include <begin_vertex>", "#include <begin_vertex>\nvGp=position;");
-    s.fragmentShader = s.fragmentShader.replace("#include <common>", "#include <common>\nuniform float uGold;varying vec3 vGp;")
-      .replace("#include <metalnessmap_fragment>", "#include <metalnessmap_fragment>\nfloat gE=(vGp.y+178.)/356.+sin(vGp.x*.09+vGp.y*.05)*.03;float gA=smoothstep(uGold*1.16,uGold*1.16-.10,gE)*step(.001,uGold);diffuseColor.rgb=mix(diffuseColor.rgb,vec3(1.,.64,.20),gA);metalnessFactor=mix(metalnessFactor,1.,gA);roughnessFactor=mix(roughnessFactor,.17,gA);")
-      .replace("#include <emissivemap_fragment>", "#include <emissivemap_fragment>\ntotalEmissiveRadiance+=vec3(1.,.55,.14)*exp(-pow((gE-uGold*1.16+.05)/.035,2.))*1.6*step(.001,uGold)*step(uGold,.999);")
-      .replace("#include <opaque_fragment>", "#include <opaque_fragment>\ngl_FragColor.rgb=min(gl_FragColor.rgb,vec3(2.));");     // a blinding edge would look jagged
-  }; m.customProgramCacheKey = () => "gold"; return m; };
-  const metal = goldSkin(new MeshStandardMaterial({ color: 0xaab2bd, metalness: 1, roughness: 0.27, envMapIntensity: 1.15 }));
-  const polish = goldSkin(new MeshStandardMaterial({ color: 0xdfe5ec, metalness: 1, roughness: 0.07, envMapIntensity: 1.25 }));
-  const back = level > 1 ? new MeshPhysicalMaterial({ color: 0x4f7da6, roughness: 0.46, metalness: 0.12, clearcoat: 0.4, clearcoatRoughness: 0.22, envMapIntensity: 1.1 }) : new MeshStandardMaterial({ color: 0x4f7da6, roughness: 0.4, metalness: 0.15 });
-  const dark = new MeshStandardMaterial({ color: 0x030405, roughness: 0.32, metalness: 0.2 });
-  // frame: polished edge, satin side, polished edge
-  const btn = (h, x, y) => { const b = new RoundedBoxGeometry(2.2, h, 5, 3, 1); b.translate(x, y, 0); return b; };
-  body.add(new Mesh(merge([sweep(path, [[[0.28, 6.3], [0.04, 5.6], [0, 4.6], [0, -4.6], [0.04, -5.6], [0.28, -6.3]]]), btn(34, PW / 2 + 0.3, 58), btn(23, -PW / 2 - 0.3, 88), btn(23, -PW / 2 - 0.3, 58)]), metal));
-  body.add(new Mesh(sweep(path, [[[1.3, 7.15], [0.8, 6.95], [0.28, 6.3]], [[0.28, -6.3], [0.8, -6.95], [1.3, -7.15]]]), polish));
-  body.add(new Mesh(merge([sweep(path, [[[4.2, ZF], [2.4, ZF - 0.04], [1.6, ZF - 0.16], [1.3, 7.15]]]), sweep(path, [[[9, ZF], [4.2, ZF]]])]), dark));          // the black glass around the screen (the screen itself covers the middle)
-  body.add(new Mesh(merge([sweep(path, [[[1.3, -7.15], [1.7, -7.36], [2.8, -ZF], [4.6, -ZF - 0.02]]]), cap(path, 4.6, -ZF - 0.02, -1, PW, PH)]), back));
+  const shell = createBody({ level, aniso, flake, path, gold, studio, PW, PH, D }), logo = shell.logo; body.add(shell.group);
   /* the light line: a thin light that runs around the edge of the phone, its colour follows the trade (see glow in story.js) */
   const lineU2 = { uC: { value: new Color(0.35, 0.72, 1) }, uT: { value: 0 }, uP: { value: 1 }, uL: { value: path[path.length - 1].l } };
   const glowLine = new ShaderMaterial({ uniforms: lineU2, vertexShader: "varying vec2 vUv;void main(){vUv=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}",
-    fragmentShader: `varying vec2 vUv;uniform vec3 uC;uniform float uT;uniform float uP;uniform float uL;void main(){float s=fract(vUv.x/uL-uT*.17),q=fract(vUv.x/uL*2.+uT*.11);float run=pow(s,9.)*1.7+pow(1.-abs(q*2.-1.),6.)*.35;vec3 c=uC*(.62+run*1.6)+vec3(1.)*pow(s,26.)*1.3;gl_FragColor=vec4(c*uP,1.);${OUT}}` });
+    fragmentShader: `varying vec2 vUv;uniform vec3 uC;uniform float uT;uniform float uP;uniform float uL;void main(){float s=fract(vUv.x/uL-uT*.17),q=fract(vUv.x/uL*2.+uT*.11);float run=pow(s,9.)*1.7+pow(1.-abs(q*2.-1.),6.)*.35;vec3 c=uC*(.62+run*1.6)+vec3(1.)*pow(s,26.)*1.3;gl_FragColor=vec4(min(c*uP,vec3(2.4)),1.);${OUT}}` });
   body.add(new Mesh(sweep(path, [[[2.1, ZF + 0.02], [1.45, ZF - 0.1], [1.15, 7.1]]]), glowLine));
   const seam = new Mesh(sweep(path, [[[-0.05, -0.55], [-0.05, 0.55]]].map((S) => S.slice().reverse())), glowLine); body.add(seam);
-  // cameras: a raised glass island with three lenses
-  const cx = PW / 2 - 36, cy = PH / 2 - 66, isl = outline(38, 98, 19, 14).map((p) => ({ ...p, x: p.x, y: p.y }));
-  const at = (geom, x, y, z = 0) => { geom.translate(x, y, z); return geom; };
-  body.add(new Mesh(at(merge([sweep(isl, [[[0, -ZF], [0, -ZF - 1.5]], [[0, -ZF - 1.5], [0.35, -ZF - 2.0], [1.1, -ZF - 2.25]]]), cap(isl, 1.1, -ZF - 2.25, -1, 38, 98)]), cx, cy), back));
-  const ringG = [], eyeG = [], LY = [31, 0, -31];
-  LY.forEach((y) => { const c = outline(26, 26, 13, 12); ringG.push(at(sweep(c, [[[0, -ZF - 2.2], [0, -ZF - 4.1]], [[0, -ZF - 4.1], [0.4, -ZF - 4.6], [1, -ZF - 4.75], [1.8, -ZF - 4.6]], [[1.8, -ZF - 4.6], [2.3, -ZF - 3.6]]]), cx, cy + y)); eyeG.push(at(cap(c, 2.2, -ZF - 3.7, -1, 26, 26), cx, cy + y)); });
-  body.add(new Mesh(merge(ringG), polish));
-  const lens = new ShaderMaterial({ uniforms: { uS: { value: lensTex } }, vertexShader: "varying vec2 vP;varying vec3 vE;varying vec3 vR;void main(){vP=(uv-.5)*2.;vec4 m=modelViewMatrix*vec4(position,1.);mat3 n=mat3(normalMatrix);vec3 V=normalize(-m.xyz);vE=vec3(dot(V,normalize(n*vec3(1.,0.,0.))),dot(V,normalize(n*vec3(0.,1.,0.))),dot(V,normalize(n*vec3(0.,0.,-1.))));vR=mat3(modelMatrix)*reflect(-vE*vec3(1.,1.,-1.),vec3(0.,0.,-1.));gl_Position=projectionMatrix*m;}",
-    fragmentShader: `varying vec2 vP;varying vec3 vE;varying vec3 vR;uniform sampler2D uS;
-      float ring(float r,float a,float w){return smoothstep(w,0.,abs(r-a));}
-      void main(){vec2 o=vE.xy/max(vE.z,.25);float r0=length(vP),r1=length(vP+o*.10),r2=length(vP+o*.24),r3=length(vP+o*.42);
-        vec3 c=vec3(.004,.005,.007)+vec3(.05)*ring(r0,.90,.03)+vec3(.022,.024,.03)*smoothstep(.86,.62,r1)*smoothstep(.40,.62,r1)+vec3(.09,.10,.12)*ring(r1,.62,.02)+vec3(.05,.05,.06)*ring(r2,.44,.018);
-        c+=vec3(.05,.02,.13)*smoothstep(.44,.0,r2)+vec3(.0,.05,.10)*ring(r3,.20,.05)+vec3(.02,.07,.05)*ring(r2,.30,.09);c*=.6+.4*vE.z;
-        vec3 R=normalize(vR);vec2 e=vec2(atan(R.z,R.x)/6.28318+.5,asin(clamp(R.y,-1.,1.))/3.14159+.5);vec3 s=texture2D(uS,e).rgb;s=(exp2(s*8.59)-1.)/24.;float f=.05+.95*pow(1.-clamp(vE.z,0.,1.),5.);
-        c+=s*mix(vec3(.55,.35,1.),vec3(.35,1.,.75),smoothstep(-.4,.5,vP.x+vP.y))*(f+.045)*smoothstep(1.,.96,r0);gl_FragColor=vec4(c,1.);${OUT}}` });
-  body.add(new Mesh(merge(eyeG), lens));
-  const fl = new Mesh(new CircleGeometry(4.2, 20), new MeshStandardMaterial({ color: 0xfff1d6, roughness: 0.35, emissive: 0x3a2c14 })); fl.rotation.y = Math.PI; fl.position.set(cx - 32, cy + 31, -ZF - 0.2); body.add(fl);
-  const logo = new Mesh(new PlaneGeometry(46, 46), new MeshStandardMaterial({ color: 0xf2f7ff, metalness: 1, roughness: 0.12, envMapIntensity: 1.3, map: flake, alphaTest: 0.5 })); logo.rotation.y = Math.PI; logo.position.set(0, -6, -ZF - 0.12); body.add(logo);
-  logo.material.emissive.setRGB(0.35, 0.72, 1); logo.material.emissiveIntensity = 0.55;
+  // the same light runs in a ring around the big lens
+  const ringLine = new ShaderMaterial({ uniforms: { ...lineU2, uL: { value: Math.PI * 47 } }, vertexShader: glowLine.vertexShader, fragmentShader: glowLine.fragmentShader });
+  shell.cam.add(new Mesh(sweep(shell.circ(23.7), [[[1.5, 4.75], [0.75, 4.95], [0, 4.75], [0, 4.4]]]), ringLine));
 
   /* ---------- what is on the screen ---------- */
-  const Q = level > 2 ? 4.4 : 3.2, cv = (w, h) => { const c = document.createElement("canvas"); c.width = Math.round(w * Q); c.height = Math.round(h * Q); const x = c.getContext("2d"); x.scale(Q, Q); return [c, x]; };
+  const Q = level > 2 ? 5.4 : 3.6, cv = (w, h) => { const c = document.createElement("canvas"); c.width = Math.round(w * Q); c.height = Math.round(h * Q); const x = c.getContext("2d"); x.scale(Q, Q); return [c, x]; };
   const tx = (c, mip = true) => { const t = new CanvasTexture(c); t.colorSpace = SRGBColorSpace; t.anisotropy = aniso; if (!mip) { t.generateMipmaps = false; t.minFilter = LinearFilter; } return t; };
   const font = (x, w, s) => (x.font = `${w} ${s}px ${FONT}`), rr = (x, a, b, w, h, r) => { x.beginPath(); x.roundRect(a, b, w, h, r); };
   const snow = (x, cx2, cy2, r, col) => { x.save(); x.strokeStyle = col; x.lineWidth = r * 0.2; x.lineCap = "round"; for (let i = 0; i < 6; i++) { x.save(); x.translate(cx2, cy2); x.rotate((i * Math.PI) / 3); x.beginPath(); x.moveTo(0, 0); x.lineTo(0, -r); x.moveTo(-r * 0.32, -r * 0.8); x.lineTo(0, -r * 0.5); x.lineTo(r * 0.32, -r * 0.8); x.stroke(); x.restore(); } x.restore(); };
@@ -208,10 +138,10 @@ export function createPhone({ level, aniso, flake, wall, lensTex }) {
       fragmentShader: `varying vec2 vUv;varying float vO;varying float vK;varying float vH;uniform sampler2D t;uniform sampler2D k;uniform float uOn;void main(){vec4 c;if(vK<.5){c=texture2D(t,vUv);c.rgb+=vec3(.02,.35,.16)*vH*.35;c.a=max(c.a,vH*.14);c.a*=vO;}else{c=texture2D(k,vUv);c.a*=vH;}if(c.a<.004)discard;gl_FragColor=vec4(c.rgb*uOn,c.a);${OUT}}` })); m.position.z = 0.35; m.renderOrder = 4; m.visible = false; scr.add(m); rowU.mesh = m; }
 
   /* ---------- glass over everything: it mirrors the room; frost and cracks sit on it ---------- */
-  const glassU = { tE: { value: lensTex }, uR: { value: 0 }, uG: { value: 1 } };
+  const glassU = { uG: { value: 1 }, ...studio.U };
   const glass = new Mesh(cap(path, 1.6, 0, 1, SW, SH), new ShaderMaterial({ transparent: true, depthWrite: false, blending: CustomBlending, blendSrc: OneFactor, blendDst: OneMinusSrcColorFactor, uniforms: glassU,
-    vertexShader: "varying vec3 vR;varying float vC;uniform float uR;void main(){vec4 p=modelMatrix*vec4(position,1.);vec3 N=normalize(mat3(modelMatrix)*vec3(0.,0.,1.)),V=normalize(cameraPosition-p.xyz);vC=dot(N,V);vec3 r=reflect(-V,N);float c=cos(uR),s=sin(uR);r.xz=mat2(c,-s,s,c)*r.xz;vR=r;gl_Position=projectionMatrix*viewMatrix*p;}",
-    fragmentShader: `varying vec3 vR;varying float vC;uniform sampler2D tE;uniform float uG;void main(){vec3 d=normalize(vR);vec2 e=vec2(atan(d.z,d.x)/6.28318+.5,asin(clamp(d.y,-1.,1.))/3.14159+.5);vec3 c=(exp2(texture2D(tE,e,.5).rgb*8.59)-1.)/24.;c*=.0042*uG+.95*pow(1.-clamp(vC,0.,1.),5.);c/=1.+c*4.;gl_FragColor=vec4(c,1.);${OUT}}` }));      // a lamp mirrored in the glass may shine a little, but never hide the screen
+    vertexShader: "varying vec3 vW;varying vec3 vN;void main(){vec4 p=modelMatrix*vec4(position,1.);vW=p.xyz;vN=mat3(modelMatrix)*vec3(0.,0.,1.);gl_Position=projectionMatrix*viewMatrix*p;}",
+    fragmentShader: `varying vec3 vW;varying vec3 vN;uniform float uG;${LAMPS}void main(){vec3 N=normalize(vN),V=normalize(cameraPosition-vW);float n=clamp(dot(N,V),0.,1.);vec3 c=lamps(vW,reflect(-V,N),.012)*(.030*uG+.9*pow(1.-n,5.));c/=1.+c*4.;gl_FragColor=vec4(c,1.);${OUT}}` }));      // a lamp mirrored in the glass may shine a little, but never hide the screen
   glass.position.z = 3.2; glass.renderOrder = 12; scr.add(glass);
   const cam = new Mesh(new CircleGeometry(3.1, 24), new MeshBasicMaterial({ color: 0x010102 })); { const [x, y] = V(SW / 2, 14.5); cam.position.set(x, y, 0.5); } cam.renderOrder = 6; scr.add(cam);
   const camDot = new Mesh(new CircleGeometry(1.1, 16), new MeshBasicMaterial({ color: 0x0c1830 })); camDot.position.copy(cam.position); camDot.position.z = 0.55; camDot.renderOrder = 7; scr.add(camDot);
@@ -219,7 +149,7 @@ export function createPhone({ level, aniso, flake, wall, lensTex }) {
   if (document.fonts && document.fonts.load) Promise.all([600, 700, 800, 500].map((w) => document.fonts.load(`${w} 20px Inter`))).then(redraw, () => {});
   let minute = new Date().getMinutes();
   return {
-    glassU, group: g, body, scr, pages, glass, gold, on, inner, T, V, SW, SH, CH, metal, X, Y, redraw, textures: Object.values(T),
+    glassU, group: g, body, scr, pages, glass, gold, on, inner, T, V, SW, SH, CH, metal: shell.metal, X, Y, redraw, textures: [...Object.values(T), ...shell.textures],
     /* s = the story's numbers, k = small extras */
     update(s, t, on_) {
       lineU2.uT.value = t; const G = s.glow, e = 0.12; lineU2.uC.value.r += (G[0] - lineU2.uC.value.r) * e; lineU2.uC.value.g += (G[1] - lineU2.uC.value.g) * e; lineU2.uC.value.b += (G[2] - lineU2.uC.value.b) * e; lineU2.uP.value = (0.25 + 0.75 * on_) * (0.85 + 0.15 * Math.sin(t * 2.1) + s.beat); logo.material.emissive.copy(lineU2.uC.value);

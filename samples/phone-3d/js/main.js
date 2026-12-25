@@ -1,6 +1,6 @@
 /* The page around the 3D: which version this phone gets, the words, the buttons, the finger, the sounds.
    The story itself (what happens when) is in story.js. The 3D is in scene.js, the film for old phones in film.js. */
-import { guessLevel, remember, recall, createPace } from "./quality.js";
+import { guessLevel, remember, recall, createPace, FULL } from "./quality.js";
 import { AT, CHAPTERS, NOW, bars, targets, hits, state, clamp, seg, ease } from "./story.js";
 import { createSound } from "./sound.js";
 import { createBear } from "./bear.js";
@@ -13,6 +13,7 @@ const BROKERS = [...document.querySelectorAll("#bgrid a")].map((a) => [a.getAttr
 P.smooth(); let stageTop = 0, stageLen = 1;
 const measureStage = () => { stageTop = stage.offsetTop; stageLen = Math.max(1, stage.offsetHeight - innerHeight); };
 measureStage();
+addEventListener("scroll", () => document.documentElement.classList.toggle("past", scrollY > stageTop + stageLen + innerHeight * 0.8), { passive: true });
 const yOf = (p) => stageTop + p * stageLen, progress = () => clamp((scrollY - stageTop) / stageLen, 0, 1);
 let auto = null;
 function glide(y, secs, easing = (x) => x, done) {              // move the page by itself; any touch stops it
@@ -112,7 +113,7 @@ let sw = innerWidth; addEventListener("resize", () => { if (innerWidth !== sw ||
 async function start() {
   const args = { canvas: $("gl"), img: IMG, logos: LOGOS, brokers: BROKERS, still, onEvent, pack: CFG.pack };
   if (film) eng = await (await import("./film.js")).createFilm(args); else eng = await (await import("./scene.js")).createScene({ ...args, level: G.level });
-  size(); if (eng.warm) await eng.warm(); if (!film) pace = createPace({ steps: eng.steps, start: MEM ? MEM.s : 0, pace: MEM && MEM.p ? MEM.p : 1, apple: /iP(hone|ad|od)|Mac/.test(navigator.userAgent), onSettle: (s, p) => remember({ g: G.gpu, s, p }) });
+  size(); if (eng.warm) await eng.warm(); if (!film) pace = createPace({ rungs: eng.rungs, set: eng.quality, start: MEM ? MEM.s : FULL || G.forced ? 0 : eng.choose(), pace: MEM && MEM.p ? MEM.p : 1, apple: /iP(hone|ad|od)|Mac/.test(navigator.userAgent), onSettle: (s, p) => remember({ g: G.gpu, s, p }) });
   if (progress() > 0.07) age = 3; root.classList.remove("nogl"); requestAnimationFrame(loop);
 }
 let shown = false;
@@ -126,7 +127,7 @@ function loop(now) {
   moments(p, s0.q, age); s0.ring = ringA; const r = eng.frame({ t, dt, age, s: s0, ptr: { x: P.ptr.x, y: -P.ptr.y }, spin }); bear.frame(dt); sound.level(0.12 + 0.2 * s0.close);
   if (r && r.front >= 0 && r.front !== bk && s0.brokers > 0.5) { bk = r.front; const n = $("bkn"); n.textContent = BROKERS[bk][0]; $("bk").href = BROKERS[bk][2]; if (window.gsap && !still) gsap.fromTo(n, { opacity: 0, y: 8 }, { opacity: 1, y: 0, duration: 0.3 }); }
   if (!shown) { shown = true; root.classList.add("on3d"); }
-  if (pace && age > 3.4 && raw < 0.5) { pace.measure(raw); if (pace.step >= eng.steps.length && G.level < 2 && !G.forced) { slowN = raw > 0.05 ? slowN + 1 : Math.max(0, slowN - 1); if (slowN > 70) { remember({ g: G.gpu, film: 1 }); location.reload(); } } }
+  if (pace && age > 3.4 && raw < 0.5) { pace.measure(raw); if (pace.lowest && G.level < 2 && !G.forced) { slowN = raw > 0.05 ? slowN + 1 : Math.max(0, slowN - 1); if (slowN > 70) { remember({ g: G.gpu, film: 1 }); location.reload(); } } }
 }
 words(progress(), 0);
 start().catch((e) => { console.warn(e); if (!film) { film = true; pace = null; const c = canvas.cloneNode(); canvas.replaceWith(c); start().catch(() => window.ICE_STILL()); } else window.ICE_STILL(); });

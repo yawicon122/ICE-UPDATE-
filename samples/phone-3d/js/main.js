@@ -1,8 +1,7 @@
-/* The page around the 3D: which version this phone gets, the words, the buttons, the finger, the sounds.
+/* The page around the 3D: which version this phone gets, the words, the buttons, the finger. (The advert under the story is in advert.js.)
    The story itself (what happens when) is in story.js. The 3D is in scene.js, the film for old phones in film.js. */
 import { guessLevel, remember, recall, createPace, FULL } from "./quality.js";
 import { AT, CHAPTERS, NOW, bars, targets, hits, state, clamp, seg, ease } from "./story.js";
-import { createSound } from "./sound.js";
 import { createBear } from "./bear.js";
 
 const $ = (id) => document.getElementById(id), root = document.documentElement, still = P.still, QS = location.search;
@@ -13,7 +12,7 @@ const BROKERS = [...document.querySelectorAll("#bgrid a")].map((a) => [a.getAttr
 P.smooth(); let stageTop = 0, stageLen = 1;
 const measureStage = () => { stageTop = stage.offsetTop; stageLen = Math.max(1, stage.offsetHeight - innerHeight); };
 measureStage();
-addEventListener("scroll", () => document.documentElement.classList.toggle("past", scrollY > stageTop + stageLen + innerHeight * 0.8), { passive: true });
+addEventListener("scroll", () => root.classList.toggle("past", stage.getBoundingClientRect().bottom < innerHeight * 0.2), { passive: true });       // the story is above us: the bar gets a dark back, the button at the bottom comes
 const yOf = (p) => stageTop + p * stageLen, progress = () => clamp((scrollY - stageTop) / stageLen, 0, 1);
 let auto = null;
 function glide(y, secs, easing = (x) => x, done) {              // move the page by itself; any touch stops it
@@ -31,7 +30,7 @@ const RESULT = { target: "You called it. Can a friend do it too?", stop: "You sa
 const setResult = () => { $("r-sub").textContent = RESULT[answer || ""]; document.querySelectorAll("#ask button").forEach((b) => b.classList.toggle("on", b.dataset.a === answer)); };
 setResult();
 $("ask").addEventListener("click", (e) => {
-  const b = e.target.closest("button"); if (!b) return; answer = b.dataset.a; try { sessionStorage.setItem("iceCall", answer); } catch (x) {} setResult(); sound.play("pick"); buzz(12);
+  const b = e.target.closest("button"); if (!b) return; answer = b.dataset.a; try { sessionStorage.setItem("iceCall", answer); } catch (x) {} setResult(); buzz(12);
   setTimeout(() => glide(yOf(0.753), 12), 420);
 });
 if (/[?&]c\b/.test(QS)) { $("h-sub").textContent = "A friend dares you: can you call this gold signal?"; }
@@ -64,11 +63,8 @@ function words(p, q) {
   $("prog").style.transform = `scaleX(${p.toFixed(4)})`;
 }
 
-/* ---------- sound, only when switched on ---------- */
-const sound = createSound(); $("snd").addEventListener("click", () => { const on = sound.toggle(); $("snd").classList.toggle("on", on); $("snd").setAttribute("aria-pressed", on); if (on) sound.play("ding"); });
-document.addEventListener("visibilitychange", () => sound.hide(document.hidden));
-const FXN = { strike: "thunder", blast: "boom", crack: "crack", zap: "zap", far: "far", splash: "splash", fire: "fire" };
-const onEvent = (n, i) => { if (n === "target") { sound.play(i === 2 ? "chime" : "ding"); buzz(i === 2 ? [30, 40, 60] : 20); } else { sound.play(FXN[n], n === "zap" ? 0.14 : 0.05); if (n === "blast") { sound.play("tinkle"); buzz(40); } } };
+/* ---------- the visitor's own phone buzzes a little at the big moments (only phones that can, and only after a first touch) ---------- */
+const onEvent = (n, i) => { if (n === "target") buzz(i === 2 ? [30, 40, 60] : 20); else if (n === "blast") buzz(40); };
 
 /* ---------- things that happen once when the story passes them ---------- */
 let eng = null, lp = -1, lq = 0, lastT = {};
@@ -76,9 +72,8 @@ const once = (k, fn) => { const n = performance.now(); if (n - (lastT[k] || -9e3
 function moments(p, q, age) {
   if (lp >= 0 && Math.abs(p - lp) < 0.12 && age > 2.2) {
     const up = (a) => lp < a && p >= a, uq = (a) => lq < a && q >= a;
-    if (up(AT.strike)) once("w", () => eng.wake()); if (up(AT.buzz)) once("b", () => { sound.play("ding"); buzz([22, 50, 22]); }); if (up(AT.page)) once("p", () => sound.play("whoosh"));
-    if (up(AT.entry) || up(AT.stop) || up(AT.targets)) once("e" + p.toFixed(1), () => sound.play("pick"));
-    if (uq(0.36)) once("l", () => eng.lowPoint(bars[NOW + 1][2], NOW + 1)); hits.forEach((x, n) => { if (uq(x)) once("t" + n, () => eng.hitTarget(n, targets[n], NOW + 1 + Math.floor(x))); }); if (up(AT.join + 0.01)) once("j", () => sound.play("ding"));
+    if (up(AT.strike)) once("w", () => eng.wake()); if (up(AT.buzz)) once("b", () => buzz([22, 50, 22]));
+    if (uq(0.36)) once("l", () => eng.lowPoint(bars[NOW + 1][2], NOW + 1)); hits.forEach((x, n) => { if (uq(x)) once("t" + n, () => eng.hitTarget(n, targets[n], NOW + 1 + Math.floor(x))); });
   }
   lp = p; lq = q;
 }
@@ -124,16 +119,10 @@ function loop(now) {
   const raw = lastNow ? (now - lastNow) / 1000 : 1 / 60, dt = Math.min(raw, 1 / 20); lastNow = now; t += dt; if (shown) age += dt;
   P.ptr.x += (P.ptr.tx - P.ptr.x) * 0.06; P.ptr.y += (P.ptr.ty - P.ptr.y) * 0.06;
   if (!(F && F.dir === 1) && !(M && moved)) { const goal = Math.round((spin + sv * 0.22) / 360) * 360; sv += ((goal - spin) * 26 - sv * 7.5) * dt; spin += sv * dt; if (Math.abs(goal - spin) < 0.05 && Math.abs(sv) < 0.5) { spin = 0; sv = 0; } ringV *= Math.exp(-dt * 2.2); ringA += (still ? 0 : 0.32 + ringV) * dt; }
-  moments(p, s0.q, age); s0.ring = ringA; const r = eng.frame({ t, dt, age, s: s0, ptr: { x: P.ptr.x, y: -P.ptr.y }, spin }); bear.frame(dt); sound.level(0.12 + 0.2 * s0.close);
+  moments(p, s0.q, age); s0.ring = ringA; const r = eng.frame({ t, dt, age, s: s0, ptr: { x: P.ptr.x, y: -P.ptr.y }, spin }); bear.frame(dt);
   if (r && r.front >= 0 && r.front !== bk && s0.brokers > 0.5) { bk = r.front; const n = $("bkn"); n.textContent = BROKERS[bk][0]; $("bk").href = BROKERS[bk][2]; if (window.gsap && !still) gsap.fromTo(n, { opacity: 0, y: 8 }, { opacity: 1, y: 0, duration: 0.3 }); }
   if (!shown) { shown = true; root.classList.add("on3d"); }
   if (pace && age > 3.4 && raw < 0.5) { pace.measure(raw); if (pace.lowest && G.level < 2 && !G.forced) { slowN = raw > 0.05 ? slowN + 1 : Math.max(0, slowN - 1); if (slowN > 70) { remember({ g: G.gpu, film: 1 }); location.reload(); } } }
 }
 words(progress(), 0);
 start().catch((e) => { console.warn(e); if (!film) { film = true; pace = null; const c = canvas.cloneNode(); canvas.replaceWith(c); start().catch(() => window.ICE_STILL()); } else window.ICE_STILL(); });
-
-/* ---------- the plain part of the page: things slide in once ---------- */
-if (window.gsap && window.ScrollTrigger && !still) {
-  gsap.utils.toArray(".band h2, .band > p, .item, .step, .bgrid a, .faq details").forEach((el) => gsap.from(el, { y: 26, opacity: 0, duration: 0.7, ease: "power2.out", scrollTrigger: { trigger: el, start: "top 92%", once: true } }));
-  ScrollTrigger.create({ trigger: ".sig", start: "top 80%", once: true, onEnter: () => document.querySelector(".sig").classList.add("go") });
-} else document.querySelectorAll(".sig").forEach((s) => s.classList.add("go"));

@@ -68,7 +68,7 @@ export async function createFilm({ canvas, img, logos, brokers, still, onEvent, 
   function drawGlow(s, t, a) {
     const m = mark(), G = s.glow, x = glowC.getContext("2d"), v = (n) => Math.round(255 * Math.min(1, Math.sqrt(G[n]))), cx = X((m.b[0][0] + m.b[1][0] + m.b[2][0] + m.b[3][0]) / 4), cy = Y((m.b[0][1] + m.b[1][1] + m.b[2][1] + m.b[3][1]) / 4), pw = Math.abs(X(m.b[1][0]) - X(m.b[0][0]) + X(m.b[2][0]) - X(m.b[3][0])) / 2, ph = (Y(m.b[3][1]) - Y(m.b[0][1]) + Y(m.b[2][1]) - Y(m.b[1][1])) / 2, w = (pw * GW) / 60, h = (ph * GH) / 124;
     x.globalCompositeOperation = "copy"; x.drawImage(glowM, 0, 0); x.globalCompositeOperation = "source-in"; x.fillStyle = `rgb(${v(0)},${v(1)},${v(2)})`; x.fillRect(0, 0, GW, GH);
-    g.globalAlpha = Math.min(1, a * (0.8 + 0.12 * Math.sin(t * 2.1) + 0.5 * (s.beat || 0))); g.drawImage(glowC, cx - w / 2, cy - h / 2, w, h); g.globalAlpha = 1;
+    g.globalAlpha = Math.min(1, a * ((0.42 + 0.44 * clamp(Math.abs(G[0] - 0.3) * 3, 0, 1)) * (1 + 0.14 * Math.sin(t * 2.1)) + 0.4 * (s.beat || 0))); g.drawImage(glowC, cx - w / 2, cy - h / 2, w, h); g.globalAlpha = 1;
   }
   /* the fire: the same simulated flames as in the 3D, drawn around the phone (never over its screen) */
   let boltT = 2, emb = 0, up = 0;

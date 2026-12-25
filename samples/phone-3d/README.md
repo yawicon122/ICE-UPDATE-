@@ -2,8 +2,10 @@
 
 Live at https://iceupdate.com/samples/phone-3d/
 
-The visitor lives one free gold signal: the phone breaks out of the ice, a signal lands, they call it (target or stop loss),
-real gold candles play it out, and then they can join. Clean and professional, with a few strong moments instead of many.
+This page is an advert. The message: **Ice Update teaches forex and gives live signals, both free.**
+First the visitor lives one gold signal: the phone breaks out of the ice, a signal lands, they call it (target or stop loss),
+real gold candles play it out. Under that story comes the rest of the advert: guessing against a plan, the cards, the price (0), the honest answer about the catch, how to start.
+Fun, moving and professional.
 
 Everything for this page is in this folder. There is **no build step**: change a file, push it, and the page updates
 (browsers can keep the old files for about 10 minutes). `main` is live, so work on a branch and let Ice see it first.
@@ -15,7 +17,8 @@ Everything for this page is in this folder. There is **no build step**: change a
 | `index.html` | All the words. In the story, `data-a` and `data-b` say where in the scroll (0 to 1) a text is shown |
 | `style.css` | Colours, text sizes, buttons, the layout on phones and on wide screens |
 | `js/story.js` | **The story**: when each part starts (`AT`), the gold candles, the entry, the stop loss and the targets |
-| `js/main.js` | The page around the 3D: words, buttons, the answer, "Challenge a friend", finger and mouse, sounds |
+| `js/main.js` | The page around the 3D: words, buttons, the answer, "Challenge a friend", finger and mouse |
+| `js/advert.js` | **The advert under the story**: running words with the walking bear, the chart you drag, the six cards, the bear who pushes the button, the embers and far lightning behind it |
 | `js/scene.js` | The 3D scene: where the phone stands in each part (`target()`), the opening, the strikes, the brokers |
 | `js/phone.js` | The phone's screen and what is on it (lock screen, message, signal page, chart), and the light that runs around the edge |
 | `js/body.js` | The body of the phone: matte metal frame, frosted glass back, the Ice crystal camera, the snowflake and the name |
@@ -30,7 +33,6 @@ Everything for this page is in this folder. There is **no build step**: change a
 | `js/post.js` | The camera look: glow, film colours, a little sharpening |
 | `js/film.js`, `js/film-data.js`, `img/film/` | The version for old phones: videos of the world, and the phone cut out for every place in the scroll, all recorded from the real 3D. Fire, lightning, coins, cards and the mirror image are drawn live |
 | `js/quality.js` | Which version each phone gets, and the speed control |
-| `js/sound.js` | Sounds and music, made in code, only when the visitor turns them on |
 | `js/bear.js`, `js/bear-data.js` | The small polar bear in the corner |
 | `js/base.js` | Small helpers (and things older phones do not know yet) |
 | `js/three.min.js` | three.js r188, **only the parts used here**. Do not edit. A part that is missing has to be added to it first |
@@ -56,7 +58,7 @@ Shared with the rest of the site: `../../studio/vendor/` (GSAP, ScrollTrigger, S
 - the storm behind the phone: `farStrike()` in `js/scene.js`, and `boltT` for how often it strikes
 - the lightning that follows the finger: `trail()` in `js/scene.js`
 - the words on the phone's screen: `drawLock()`, `drawNote()`, `drawPage()` in `js/phone.js`
-- what the bear says: `bearTalk` in `js/main.js`
+- what the bear says: `bearTalk` in `js/main.js`; his small lesson, the messages and the questions on the cards: `js/advert.js`
 - the picture people see when the link is shared: `img/share.jpg` (1200 x 630)
 
 ## It has to be smooth on every phone
@@ -72,8 +74,9 @@ Shared with the rest of the site: `../../studio/vendor/` (GSAP, ScrollTrigger, S
 
 ## What Ice wants kept
 
-- Professional first: one clear message at a time, dark, real gold and ice.
-- The page says that the signals are free, and explains what Ice Update is.
+- It has to sell: teach forex + live signals, free. Short words that everybody understands, one clear message at a time.
+- Fun but professional: dark, real gold and ice, always something moving, nothing boring.
+- No sound.
 - The blast when the page opens, the phone on fire, the lightning that strikes behind it, and the lightning that follows your finger when you scroll.
 - Nothing stands still: the phone floats, sways and now and then turns all the way round; the Earth turns, clouds drift, small storms flash, shooting stars pass.
 - It is Ice's own phone design (one big lens in a cut ice crystal, the snowflake on the back). Do not turn it into a copy of a real brand's phone or put a brand's logo on it.
@@ -81,6 +84,8 @@ Shared with the rest of the site: `../../studio/vendor/` (GSAP, ScrollTrigger, S
 - Everyone sees the animation, also people with an old phone.
 - No rain, no black hole, nothing to choose between powers.
 - His polar bear is the only character. No flag emojis.
+- Only true claims. These are true and can be used: free, no card, no trial; every target and stop loss that is hit is posted; all results of the week every Sunday, wins and losses;
+  a warning about 15 minutes before big news; never more than 8 signals a day; 3 PDF guides; 8 brokers; Ice may earn a commission from the broker links. No win rates, no invented members or reviews.
 - Honest: gold prices are real (`replays.js`), the example is called an example, and the page says that not every trade wins.
   Never invent prices, results or win rates.
 

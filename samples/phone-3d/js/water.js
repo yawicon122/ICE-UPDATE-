@@ -3,16 +3,16 @@
 import { WebGLRenderTarget, Mesh, PlaneGeometry, ShaderMaterial, Vector2, Vector3, Vector4, Matrix4, HalfFloatType, LinearMipmapLinearFilter, LinearFilter } from "./three.min.js";
 
 export function createWater({ renderer, scene, camera, sea, space, level }) {
-  const U = { tN: { value: sea }, tS: { value: space.tex }, tR: { value: null }, uRS: { value: new Vector2(8, 8) }, uT: { value: 0 }, uH: { value: 0.5 }, uRO: { value: 0 }, uFl: { value: new Vector4(0.5, 0, 0, 0) }, uRp: { value: Array.from({ length: 6 }, () => new Vector4(0, 0, -9, 0)) }, uNR: { value: 0 }, uK: { value: 1 }, uSun: { value: new Vector3(1, 0.7, 0) }, uWarm: { value: new Vector4(0.5, 0, 0.2, 0) } };
+  const U = { tN: { value: sea }, tS: space.texU, tR: { value: null }, uRS: { value: new Vector2(8, 8) }, uT: { value: 0 }, uH: { value: 0.5 }, uRO: { value: 0 }, uFl: { value: new Vector4(0.5, 0, 0, 0) }, uRp: { value: Array.from({ length: 6 }, () => new Vector4(0, 0, -9, 0)) }, uNR: { value: 0 }, uK: { value: 1 }, uSun: { value: new Vector3(1, 0.7, 0) }, uWarm: { value: new Vector4(0.5, 0, 0.2, 0) } };
   const m = new Mesh(new PlaneGeometry(30000, 9000), new ShaderMaterial({ uniforms: U, defines: { TAPS: level > 2 ? 5 : level > 1 ? 3 : 1, FINE: level > 1 ? 1 : 0 },
     vertexShader: "varying vec3 vW;void main(){vec4 w=modelMatrix*vec4(position,1.);vW=w.xyz;gl_Position=projectionMatrix*viewMatrix*w;}",
     fragmentShader: `varying vec3 vW;uniform sampler2D tN;uniform sampler2D tS;uniform sampler2D tR;uniform vec2 uRS;uniform float uT;uniform float uH;uniform float uRO;uniform vec4 uFl;uniform vec4 uRp[6];uniform int uNR;uniform float uK;uniform vec3 uSun;uniform vec4 uWarm;
       void main(){vec2 P=vW.xz/uK;vec3 V=cameraPosition-vW;float D=length(V);V/=D;D/=uK;float nearf=exp(-D/2600.);
-        vec2 n=(texture2D(tN,P*.00135+uT*vec2(.0075,.0045)).rg-.5)*1.15+(texture2D(tN,P.yx*.0036+uT*vec2(-.0100,.0130)).rg-.5)*.85;
+        vec2 n=(texture2D(tN,P*.00135+uT*vec2(.0135,.0080)).rg-.5)*1.15+(texture2D(tN,P.yx*.0036+uT*vec2(-.0170,.0220)).rg-.5)*.85;
         #if FINE
         n+=(texture2D(tN,P*.0105+uT*vec2(.021,-.017)).rg-.5)*.40*nearf;
         #endif
-        n*=.30;
+        n*=.30;n+=.026*nearf*vec2(sin(P.y*.0125+uT*1.15)+.6*sin(P.x*.0071-uT*.8),cos(P.x*.0098-uT*.95)+.6*sin((P.x+P.y)*.0062+uT*.7));
         float ring=0.;for(int i=0;i<6;i++){if(i>=uNR)break;float age=uT-uRp[i].z;if(age>0.&&age<3.2){vec2 q=P-uRp[i].xy;float l=length(q),s=120.+90.*uRp[i].w,x=(l-age*s)/(15.+age*13.),e=exp(-x*x)*(1.-age/3.2)*uRp[i].w/(1.+l*.0035);n+=q/max(l,1.)*sin(x*3.4)*e*.42;ring+=e;}}
         vec3 N=normalize(vec3(-n.x,1.,-n.y));float c=clamp(dot(N,V),0.,1.);float f=.02+.98*pow(1.-c,5.);
         vec2 uv=gl_FragCoord.xy/uRS;float below=max(uH-uv.y,0.);vec2 mv=vec2(uv.x,2.*uH-uv.y);vec2 o=vec2(n.x*.16,(abs(n.y)*.7+n.y*.5)*.55)*(.12+below*1.6);float bl=1.2+3.2*nearf*below;

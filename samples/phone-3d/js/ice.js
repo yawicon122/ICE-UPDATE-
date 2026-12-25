@@ -18,7 +18,7 @@ function splinter(n, long, thick) {
 
 export function createIce({ scene, phone, tex, space, water, level, aniso }) {
   /* ---- the flying pieces ---- */
-  const U = { tS: { value: space.tex }, tE: { value: tex.studio }, uRS: water.U.uRS, uL: { value: new Vector4(0.6, 0.75, 1, 0) } };
+  const U = { tS: space.texU, tE: { value: tex.studio }, uRS: water.U.uRS, uL: { value: new Vector4(0.6, 0.75, 1, 0) } };
   const mat = new ShaderMaterial({ transparent: true, depthWrite: false, uniforms: U, vertexShader: "varying vec3 vV;varying vec3 vN;varying vec3 vP;varying float vI;void main(){mat4 w=modelMatrix*instanceMatrix;vec4 p=w*vec4(position,1.);vN=normalize(mat3(w)*normal);vV=cameraPosition-p.xyz;vP=position;vI=fract(float(gl_InstanceID)*.618);gl_Position=projectionMatrix*viewMatrix*p;}",
     fragmentShader: `varying vec3 vV;varying vec3 vN;varying vec3 vP;varying float vI;uniform sampler2D tS;uniform sampler2D tE;uniform vec2 uRS;uniform vec4 uL;${STUDIO}
       float h2(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}float vn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h2(i),h2(i+vec2(1,0)),f.x),mix(h2(i+vec2(0,1)),h2(i+1.),f.x),f.y);}

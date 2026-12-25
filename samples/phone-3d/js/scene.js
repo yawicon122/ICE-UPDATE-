@@ -29,8 +29,8 @@ export async function createScene({ canvas, level, img, logos, brokers, still, o
     if (i.naturalWidth) { t.image = i; t.needsUpdate = true; } return t;
   };
   const [night, clouds, storm, stormA, studio, sea, flake, frost, crack, boom, move, day, coinA, coinB, wall, fire, fireFront, fireMove] = await Promise.all([
-    load("earth-night.jpg", { srgb: true }), load("earth-clouds.jpg"), load("storm.jpg", { repeat: true }), load("storm-a.jpg", { repeat: true }), load("studio.jpg"), load("sea.jpg", { repeat: true }), load("flake.webp"), load("frost.jpg"), load("crack.jpg"),
-    load("boom.webp"), load("boom-move.png", { mip: false }), load("earth-day.jpg", { srgb: true }), load("coin-a.jpg"), load("coin-b.jpg"), load("wall.jpg", { srgb: true, mip: false }), load("fire.webp", { mip: false }), load("fire-front.webp", { mip: false }), load("fire-move.png", { mip: false })]);
+    load("earth-night.jpg", { srgb: true, repeat: true }), load("earth-clouds.jpg", { repeat: true }), load("storm.jpg", { repeat: true }), load("storm-a.jpg", { repeat: true }), load("studio.jpg"), load("sea.jpg", { repeat: true }), load("flake.webp"), load("frost.jpg"), load("crack.jpg"),
+    load("boom.webp"), load("boom-move.png", { mip: false }), load("earth-day.jpg", { srgb: true, repeat: true }), load("coin-a.jpg"), load("coin-b.jpg"), load("wall.jpg", { srgb: true, mip: false }), load("fire.webp", { mip: false }), load("fire-front.webp", { mip: false }), load("fire-move.png", { mip: false })]);
   const tex = { night, day, clouds, storm, stormA, studio, sea, flake, frost, crack, boom, move, coinA, coinB, fire, fireFront, fireMove }; studio.wrapS = RepeatWrapping;
 
   const scene = new Scene(), camera = new PerspectiveCamera(FOV, 1, 5, 40000);
@@ -41,7 +41,7 @@ export async function createScene({ canvas, level, img, logos, brokers, still, o
   scene.environment = pm.fromScene(env, 0, 0.1, 200, { size: level > 1 ? 256 : 128 }).texture; env.children[0].geometry.dispose();
   const key = new DirectionalLight(0xdfeaff, 0.55), flashL = new DirectionalLight(0x9fb0ff, 0), goldL = new PointLight(0xffb84a, 0, 0, 0), sunL = new DirectionalLight(0xffd9a8, 0.5); key.position.set(-300, 500, 700); sunL.position.set(700, 260, -160); flashL.position.set(-100, 900, 200); scene.add(key, flashL, goldL, sunL);
 
-  const space = createSpace({ renderer, tex, level }), water = createWater({ renderer, scene, camera, sea, space, level }); scene.add(space.back, space.storm);
+  const space = createSpace({ renderer, tex, level }), water = createWater({ renderer, scene, camera, sea, space, level }); scene.add(space.back, space.storm, space.fly);
   const phone = createPhone({ level, aniso: ANI, flake, wall, lensTex: studio }), pg = phone.group; pg.rotation.order = "YXZ"; scene.add(pg);
   const ice = createIce({ scene, phone, tex, space, water, level }), bolts = createBolts({ scene, data: BOLTS }), gold = createGold({ scene, tex, water, level }), flames = createFire({ scene, tex, level });
   const post = createPost({ renderer, scene, camera, level });
@@ -121,7 +121,7 @@ export async function createScene({ canvas, level, img, logos, brokers, still, o
   }
 
   /* ---------- every picture ---------- */
-  let sunV = 0, screen = 0, yaw = 0; const hide = [space.back, space.storm];
+  let sunV = 0, screen = 0, yaw = 0; const hide = [space.back, space.storm, space.fly];
   function frame({ t, dt, age, s, ptr, spin = 0, film = false, calm = false }) {    // film, calm: only used to record the pictures for film.js
     if (tsT >= 0) { tsT += dt; ts = tsT < 0.09 ? 1 - ease(tsT / 0.09) * 0.88 : tsT < 0.45 ? 0.12 : lerp(0.12, 1, ease5(seg(tsT, 0.45, 1.25))); if (tsT > 1.25) { tsT = -1; ts = 1; } }
     rec = film; const T = target(s, t, ptr); if (!pose.x) pose.x = T.slice(); const lit = opening(age), K = [[10, 0.62], [8.5, 0.66], [10, 0.6], [10, 0.7], [9.5, 0.72], [10, 0.7]]; yaw = spin;
@@ -136,7 +136,7 @@ export async function createScene({ canvas, level, img, logos, brokers, still, o
     // light
     flash *= Math.exp(-dt * (7 + 7 * R())); if (flash < 0.004) flash = 0; space.flash.set(flashU, 0.93, flash, 0); water.U.uFl.value.set(flashU, 0, flash, 0); flashL.intensity = flash * 5.5; flashL.position.set((flashU - 0.5) * 1600, 900, 260); ice.light(Math.min(1, flash));
     warm = Math.max(0, warm - dt * 0.8); goldL.intensity = warm * 2.2 + s.gold * 0.8 + flames.burn * (1.5 + 0.35 * Math.sin(t * 17) * Math.sin(t * 7.3)); goldL.color.setHex(warm > 0.2 ? 0xffb84a : 0xff8a3a); goldL.position.set(40 * k, py - (1 - Math.min(1, warm)) * 150 * k, 230 * k);
-    sunV += (clamp(seg(s.p, 0, 1) * 0.62 + s.join * 0.38, 0, 1) - sunV) * (1 - Math.exp(-dt * 3)); sunL.intensity = 0.5 + sunV * 1.7; space.update(t, sunV, 27 + s.p * 16 + t * 0.05);
+    sunV += (clamp(seg(s.p, 0, 1) * 0.62 + s.join * 0.38, 0, 1) - sunV) * (1 - Math.exp(-dt * 3)); sunL.intensity = 0.5 + sunV * 1.7; space.update(t, sunV, 24 + s.p * 40 + (still ? 0 : t * 3.2));
     scene.environmentRotation.set(0, (still ? 0.6 : 0.6 + Math.sin(t * 0.17) * 0.5) + s.p * 3.4 + ptr.x * 0.7, 0); phone.glassU.uR.value = scene.environmentRotation.y; phone.glassU.uG.value = 1 - 0.7 * s.close;
     if (shockT < 2) { shockT += dt; const sh = post.st.shock; sh.z = shockT * 0.95; sh.w *= Math.exp(-dt * 3.2); if (shockT >= 2) sh.w = 0; }
     // fire around the phone, its light, its sparks

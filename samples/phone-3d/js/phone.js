@@ -75,6 +75,12 @@ export function createPhone({ level, aniso, flake, wall, lensTex }) {
   body.add(new Mesh(sweep(path, [[[1.3, 7.15], [0.8, 6.95], [0.28, 6.3]], [[0.28, -6.3], [0.8, -6.95], [1.3, -7.15]]]), polish));
   body.add(new Mesh(merge([sweep(path, [[[4.2, ZF], [2.4, ZF - 0.04], [1.6, ZF - 0.16], [1.3, 7.15]]]), sweep(path, [[[9, ZF], [4.2, ZF]]])]), dark));          // the black glass around the screen (the screen itself covers the middle)
   body.add(new Mesh(merge([sweep(path, [[[1.3, -7.15], [1.7, -7.36], [2.8, -ZF], [4.6, -ZF - 0.02]]]), cap(path, 4.6, -ZF - 0.02, -1, PW, PH)]), back));
+  /* the light line: a thin light that runs around the edge of the phone, its colour follows the trade (see glow in story.js) */
+  const lineU2 = { uC: { value: new Color(0.35, 0.72, 1) }, uT: { value: 0 }, uP: { value: 1 }, uL: { value: path[path.length - 1].l } };
+  const glowLine = new ShaderMaterial({ uniforms: lineU2, vertexShader: "varying vec2 vUv;void main(){vUv=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}",
+    fragmentShader: `varying vec2 vUv;uniform vec3 uC;uniform float uT;uniform float uP;uniform float uL;void main(){float s=fract(vUv.x/uL-uT*.17),q=fract(vUv.x/uL*2.+uT*.11);float run=pow(s,9.)*1.7+pow(1.-abs(q*2.-1.),6.)*.35;vec3 c=uC*(.62+run*1.6)+vec3(1.)*pow(s,26.)*1.3;gl_FragColor=vec4(c*uP,1.);${OUT}}` });
+  body.add(new Mesh(sweep(path, [[[2.1, ZF + 0.02], [1.45, ZF - 0.1], [1.15, 7.1]]]), glowLine));
+  const seam = new Mesh(sweep(path, [[[-0.05, -0.55], [-0.05, 0.55]]].map((S) => S.slice().reverse())), glowLine); body.add(seam);
   // cameras: a raised glass island with three lenses
   const cx = PW / 2 - 36, cy = PH / 2 - 66, isl = outline(38, 98, 19, 14).map((p) => ({ ...p, x: p.x, y: p.y }));
   const at = (geom, x, y, z = 0) => { geom.translate(x, y, z); return geom; };
@@ -93,6 +99,7 @@ export function createPhone({ level, aniso, flake, wall, lensTex }) {
   body.add(new Mesh(merge(eyeG), lens));
   const fl = new Mesh(new CircleGeometry(4.2, 20), new MeshStandardMaterial({ color: 0xfff1d6, roughness: 0.35, emissive: 0x3a2c14 })); fl.rotation.y = Math.PI; fl.position.set(cx - 32, cy + 31, -ZF - 0.2); body.add(fl);
   const logo = new Mesh(new PlaneGeometry(46, 46), new MeshStandardMaterial({ color: 0xf2f7ff, metalness: 1, roughness: 0.12, envMapIntensity: 1.3, map: flake, alphaTest: 0.5 })); logo.rotation.y = Math.PI; logo.position.set(0, -6, -ZF - 0.12); body.add(logo);
+  logo.material.emissive.setRGB(0.35, 0.72, 1); logo.material.emissiveIntensity = 0.55;
 
   /* ---------- what is on the screen ---------- */
   const Q = level > 2 ? 4.4 : 3.2, cv = (w, h) => { const c = document.createElement("canvas"); c.width = Math.round(w * Q); c.height = Math.round(h * Q); const x = c.getContext("2d"); x.scale(Q, Q); return [c, x]; };
@@ -215,6 +222,7 @@ export function createPhone({ level, aniso, flake, wall, lensTex }) {
     glassU, group: g, body, scr, pages, glass, gold, on, inner, T, V, SW, SH, CH, metal, X, Y, redraw, textures: Object.values(T),
     /* s = the story's numbers, k = small extras */
     update(s, t, on_) {
+      lineU2.uT.value = t; const G = s.glow, e = 0.12; lineU2.uC.value.r += (G[0] - lineU2.uC.value.r) * e; lineU2.uC.value.g += (G[1] - lineU2.uC.value.g) * e; lineU2.uC.value.b += (G[2] - lineU2.uC.value.b) * e; lineU2.uP.value = (0.25 + 0.75 * on_) * (0.85 + 0.15 * Math.sin(t * 2.1) + s.beat); logo.material.emissive.copy(lineU2.uC.value);
       on.value = on_; const m = new Date().getMinutes(); if (m !== minute) { minute = m; drawLock(); drawPage(); }
       pageU.m.value = s.page; pageU.red.value = s.fear * (0.75 + 0.25 * Math.sin(t * 7));
       note.visible = s.note > 0.01 && s.page < 0.98; if (note.visible) { const nt = s.join > 0.01 ? T.next : T.note; if (note.material.map !== nt) note.material.map = nt; const n = clamp(s.note, 0, 1.1), [x, y] = V(SW / 2, lerp(-30, 136, n) - s.page * 60); note.position.x = x; note.position.y = y; note.scale.setScalar(lerp(0.7, 1, n) * (1 + s.page * 0.12)); note.material.opacity = clamp(n * 1.6, 0, 1) * (1 - ease(s.page * 1.6)) * on_; }

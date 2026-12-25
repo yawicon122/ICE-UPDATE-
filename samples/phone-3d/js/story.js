@@ -46,13 +46,21 @@ export function candleAt(p) {
   for (let i = 1; i < PACE.length; i++) if (x <= PACE[i][0]) return lerp(PACE[i - 1][1], PACE[i][1], seg(x, PACE[i - 1][0], PACE[i][0]));
   return NEXT;
 }
+/* the colour of the light around the phone: ice blue, red when it gets scary, green after a target, gold after the last one */
+const ICE = [0.30, 0.68, 1.0], RED = [1.0, 0.10, 0.14], GREEN = [0.10, 1.0, 0.45], GOLD = [1.0, 0.62, 0.16], blend = (a, b, m) => a.map((v, i) => lerp(v, b[i], m));
+function light(q, p, fear) {
+  let c = blend(ICE, RED, fear); const n = hits.filter((h) => q > 0 && q >= h).length; if (n) c = blend(c, n === 3 ? GOLD : GREEN, n === 3 ? 1 : 0.9);
+  if (p > AT.honest) c = blend(c, ICE, ease(seg(p, AT.honest, AT.honest + 0.03))); return p > AT.join - 0.02 ? blend(c, GOLD, ease(seg(p, AT.join - 0.02, AT.join + 0.02))) : c;
+}
 /* everything the pictures need to know at p */
 export function state(p) {
   const q = candleAt(p), i = Math.min(NEXT - 1, Math.floor(q)), now = q <= 0 ? { price: entry, hi: entry, lo: entry } : q >= NEXT ? { price: bars[bars.length - 1][3] } : inside(bars[NOW + 1 + i], q - i);
   const close = ease5(seg(p, 0.1, 0.165)) * (1 - ease5(seg(p, AT.honest - 0.02, AT.honest + 0.025)));
   const honest = win(p, AT.honest - 0.01, AT.brokers + 0.01, 0.03), brokers = ease(seg(p, AT.brokers, AT.brokers + 0.04)) * (1 - ease(seg(p, AT.join - 0.04, AT.join - 0.005))), join = ease(seg(p, AT.join - 0.015, AT.join + 0.025));
   const fear = q > 0 && q < 1.2 ? ease(seg(q, 0.04, 0.34)) * (1 - ease(seg(q, 0.5, 1.05))) : 0;
+  const buzz = seg(p, AT.buzz - 0.004, AT.buzz + 0.05);
   return {
+    glow: light(q, p, fear), beat: buzz > 0 && buzz < 1 ? Math.sin(buzz * Math.PI * 6) ** 2 * (1 - buzz) * 1.4 : 0,
     p, q, price: now.price, close, honest, brokers, join, fear,
     fire: clamp(1 - 0.45 * close * (1 - ease(seg(q, hits[2] - 0.3, hits[2] + 0.6))) - 0.55 * honest - 0.35 * brokers + 0.35 * fear, 0.2, 1),      // how strong the phone burns
     note: p > AT.brokers ? spring(seg(p, AT.join + 0.012, AT.join + 0.034), 1.1) : spring(seg(p, AT.buzz, AT.buzz + 0.018), 1.1), page: ease5(seg(p, AT.page, AT.page + 0.032)) * (1 - ease5(seg(p, AT.join - 0.02, AT.join + 0.008))),   // at the end the lock screen is back, with the next message

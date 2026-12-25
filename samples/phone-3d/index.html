@@ -98,7 +98,8 @@
 </section>
 
 <section class="band" id="get">
-  <h2>Lessons and live signals. <i>All free.</i></h2>
+  <div class="stagebox"><div class="show" id="show"><img src="img/phone.webp" width="760" height="1318" alt="Ice's phone with three messages: a live gold signal, a news alarm and a forex lesson"><i class="sweep" aria-hidden="true"></i></div></div>
+  <h2>Lessons, news, live signals. <i>All free.</i></h2>
   <div class="stack">
     <article class="card" style="--c:#35e39b"><div class="in">
       <div class="ct"><h3>Live signals</h3><p>Gold and forex, sent the moment they come. You hear it when a target is hit, and when a stop loss is hit.</p></div>
@@ -127,13 +128,13 @@
     </div></article>
     <article class="card" style="--c:#9bd4ff"><div class="in">
       <div class="ct"><h3>Ask Ice, day or night</h3><p>Stuck on a word? Ask the bear on <a href="https://iceupdate.com/">iceupdate.com</a>.</p></div>
-      <div class="cv chat" id="chat" aria-hidden="true"><p class="me"></p><p class="ice"></p></div>
+      <div class="cv chat" id="chat" aria-hidden="true"><p class="me"></p><p class="ice"></p><canvas id="askbear"></canvas></div>
     </div></article>
   </div>
 </section>
 
 <section class="band" id="price">
-  <div class="zero"><b id="zero">0</b><div><h2>That's the price.</h2><p>No card. No trial. Nothing to cancel.</p></div></div>
+  <div class="zero"><canvas id="zero" role="img" aria-label="0"></canvas><div class="zt"><h2>That's the price.</h2><p>No card. No trial. Nothing to cancel.</p></div></div>
   <div class="catch"><h3>So what's the catch?</h3><p>None that we hide. If you open a broker account with Ice's link, the broker may pay him. You never have to. The lessons and the signals stay free.</p></div>
 </section>
 
@@ -165,8 +166,9 @@
 </section>
 
 <section class="band last" id="last">
-  <h2>The next signal goes out with you, <i>or without you.</i></h2>
-  <div class="push" id="push"><canvas id="pusher" aria-hidden="true"></canvas><a class="btn gold" href="https://t.me/iceupdate100" target="_blank" rel="noopener">Join free on Telegram</a></div>
+  <div class="earth" aria-hidden="true"><div><picture><source media="(min-aspect-ratio: 1/1)" srcset="img/end-wide.webp"><img src="img/end.webp" alt="" loading="lazy"></picture><i class="sun"></i></div></div><canvas id="rain" aria-hidden="true"></canvas>
+  <div class="sky"><h2>The next signal goes out with you, <i>or without you.</i></h2>
+  <div class="push" id="push"><canvas id="pusher" aria-hidden="true"></canvas><a class="btn gold" href="https://t.me/iceupdate100" target="_blank" rel="noopener">Join free on Telegram</a></div></div>
   <div class="row"><a class="btn glass" href="https://whatsapp.com/channel/0029VbE7s6hDuMRfollXDG0P" target="_blank" rel="noopener">Join on WhatsApp</a></div>
   <div class="follow"><span>Follow Ice</span><div class="fr"><a href="https://www.instagram.com/nanayawasmahannan/" target="_blank" rel="noopener" aria-label="Follow Ice on Instagram"><i class="" style="background:linear-gradient(45deg,#feda75 0%,#fa7e1e 25%,#d62976 50%,#962fbf 75%,#4f5bd5 100%);color:#ffffff"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.4" y="3.4" width="17.2" height="17.2" rx="5.2" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="12" cy="12" r="4" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="17.2" cy="6.8" r="1.2" fill="currentColor"/></svg></i><b>Instagram</b></a><a href="https://www.facebook.com/profile.php?id=61595902044097" target="_blank" rel="noopener" aria-label="Follow Ice on Facebook"><i class="full" style="background:#ffffff;color:#1877f2"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M9.101 23.691v-7.98H6.627v-3.667h2.474v-1.58c0-4.085 1.848-5.978 5.858-5.978.401 0 .955.042 1.468.103a8.68 8.68 0 0 1 1.141.195v3.325a8.623 8.623 0 0 0-.653-.036 26.805 26.805 0 0 0-.733-.009c-.707 0-1.259.096-1.675.309a1.686 1.686 0 0 0-.679.622c-.258.42-.374.995-.374 1.752v1.297h3.919l-.386 2.103-.287 1.564h-3.246v8.245C19.396 23.238 24 18.179 24 12.044c0-6.627-5.373-12-12-12s-12 5.373-12 12c0 5.628 3.874 10.35 9.101 11.647Z"/></svg></i><b>Facebook</b></a><a href="https://www.youtube.com/@nanayawasmahannan" target="_blank" rel="noopener" aria-label="Follow Ice on YouTube"><i class="" style="background:#ff0000;color:#ffffff"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2.6" y="5.6" width="18.8" height="12.8" rx="4" fill="currentColor"/><path fill="#ff0000" d="M10 9.2v5.6l5-2.8z"/></svg></i><b>YouTube</b></a><a href="https://whatsapp.com/channel/0029VbE7s6hDuMRfollXDG0P" target="_blank" rel="noopener" aria-label="Follow Ice on WhatsApp"><i class="" style="background:#25d366;color:#ffffff"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413Z"/></svg></i><b>WhatsApp</b></a><a href="https://t.me/iceupdate100" target="_blank" rel="noopener" aria-label="Follow Ice on Telegram"><i class="full" style="background:#ffffff;color:#26a5e4"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M11.944 0A12 12 0 0 0 0 12a12 12 0 0 0 12 12 12 12 0 0 0 12-12A12 12 0 0 0 12 0a12 12 0 0 0-.056 0zm4.962 7.224c.1-.002.321.023.465.14a.506.506 0 0 1 .171.325c.016.093.036.306.02.472-.18 1.898-.962 6.502-1.36 8.627-.168.9-.499 1.201-.82 1.23-.696.065-1.225-.46-1.9-.902-1.056-.693-1.653-1.124-2.678-1.8-1.185-.78-.417-1.21.258-1.91.177-.184 3.247-2.977 3.307-3.23.007-.032.014-.15-.056-.212s-.174-.041-.249-.024c-.106.024-1.793 1.14-5.061 3.345-.48.33-.913.49-1.302.48-.428-.008-1.252-.241-1.865-.44-.752-.245-1.349-.374-1.297-.789.027-.216.325-.437.893-.663 3.498-1.524 5.83-2.529 6.998-3.014 3.332-1.386 4.025-1.627 4.476-1.635z"/></svg></i><b>Telegram</b></a></div></div>
   <p class="fine">Education only, not financial advice. Trading involves risk of loss. Charts use real gold prices from 2025.</p>

@@ -3,8 +3,9 @@
 import BOLTS from "./bolts-data.js";
 import { bars, NOW, hits, entry, targets } from "./story.js";
 import { MOVE, actor, at, drawBear, fit } from "./bearkit.js";
+import { createMoney } from "./money.js";
 
-const $ = (id) => document.getElementById(id), still = P.still, R = Math.random, clamp = (v, a, b) => (v < a ? a : v > b ? b : v), ease = (x) => ((x = clamp(x, 0, 1)), x * x * (3 - 2 * x)), out = (x) => 1 - (1 - clamp(x, 0, 1)) ** 3;
+const $ = (id) => document.getElementById(id), still = P.still, R = Math.random, clamp = (v, a, b) => (v < a ? a : v > b ? b : v), IMG = (window.ICE_PAGE || {}).img || "img/", ease = (x) => ((x = clamp(x, 0, 1)), x * x * (3 - 2 * x)), out = (x) => 1 - (1 - clamp(x, 0, 1)) ** 3;
 
 /* ---------- one clock for everything; a part sleeps while nobody can see it ---------- */
 const parts = []; let raf = 0, last = 0;
@@ -70,8 +71,19 @@ const al = $("alarm"); if (al) { const ring = $("ring"), cd = $("cd"), sub = $("
 
 /* ---------- card 6: ask the bear ---------- */
 const chat = $("chat"); if (chat) {
-  const QA = [["What is a pip?", "The small step a price moves in. For gold, 0.10 is one pip."], ["What is a stop loss?", "The price where a losing trade closes by itself, so the loss stays small."], ["What does BUY mean?", "You think the price will go up."], ["What is XAU/USD?", "Gold, priced in US dollars. One ounce."]], me = chat.querySelector(".me"), ice = chat.querySelector(".ice"); let k = -1;
-  run(chat, (dt, t) => { const L = 7.4, i = Math.floor(t / L) % QA.length, x = still ? 9 : t % L, [q, a] = QA[i]; if (i !== k) { k = i; me.classList.remove("in"); ice.classList.remove("in"); } const nq = clamp(Math.floor(x * 24), 0, q.length), na = clamp(Math.floor((x - 2.1) * 34), 0, a.length); if (me.textContent.length !== nq) me.textContent = q.slice(0, nq); me.classList.toggle("in", nq > 0 && x < L - 0.4); ice.classList.toggle("in", x > 1.35 && x < L - 0.4); ice.classList.toggle("think", x > 1.35 && x < 2.1); if (x >= 2.1) { const s = a.slice(0, na); if (ice.textContent !== s) ice.textContent = s; } else if (ice.textContent !== "...") ice.textContent = "..."; });
+  const QA = [["What is a pip?", "The small step a price moves in. For gold, 0.10 is one pip."], ["What is a stop loss?", "The price where a losing trade closes by itself, so the loss stays small."], ["What does BUY mean?", "You think the price will go up."], ["What is XAU/USD?", "Gold, priced in US dollars. One ounce."]], me = chat.querySelector(".me"), ice = chat.querySelector(".ice"), bc = $("askbear"), him = actor(); let k = -1;
+  run(chat, (dt, t) => { const L = 7.4, i = Math.floor(t / L) % QA.length, x = still ? 9 : t % L, [q, a] = QA[i]; if (i !== k) { k = i; me.classList.remove("in"); ice.classList.remove("in"); } const nq = clamp(Math.floor(x * 24), 0, q.length), na = clamp(Math.floor((x - 2.1) * 34), 0, a.length); if (me.textContent.length !== nq) me.textContent = q.slice(0, nq); me.classList.toggle("in", nq > 0 && x < L - 0.4); ice.classList.toggle("in", x > 1.35 && x < L - 0.4); ice.classList.toggle("think", x > 1.35 && x < 2.1); if (x >= 2.1) { const s = a.slice(0, na); if (ice.textContent !== s) ice.textContent = s; } else if (ice.textContent !== "...") ice.textContent = "...";
+    const [g, w, h] = fit(bc), H = h * 0.80; him(g, x < 2.1 ? "idle" : na < a.length ? "talk" : x > L - 1.6 ? "wave" : "idle", x < 2.1 ? t / 3.2 : na < a.length ? t / 2.6 : x > L - 1.6 ? (x - L + 1.6) / 1.6 : t / 3.2, w / 2, h - 3, H, dt); });
+}
+
+/* ---------- the price: a real gold 0 that turns, and coins that jump out of it ---------- */
+const zero = $("zero"); if (zero) {
+  const money = createMoney(IMG); let im = null, T = 0;
+  run(zero, (dt, t) => {
+    if (!im) { im = new Image(); im.src = IMG + "zero.webp"; money.load(); } const [g, w, h] = fit(zero); if (!im.naturalWidth) return; T -= dt;
+    const n = 16, a = (0.5 - 0.5 * Math.cos((still ? 2.2 : t) * 0.95)) * (n - 1), i = Math.min(n - 2, Math.floor(a)), m = a - i, cw = im.naturalWidth / 4, ch = im.naturalHeight / 4, z = Math.min(h - 26, (w - 56) * 1.36), x = (z * cw) / ch, y0 = h - z - 14, cell = (q, o) => { g.globalAlpha = o; g.drawImage(im, (q % 4) * cw, Math.floor(q / 4) * ch, cw, ch, w / 2 - x / 2, y0 + (still ? 0 : Math.sin(t * 1.3) * 3), x, z); };
+    g.globalCompositeOperation = "lighter"; cell(i, 1 - m); cell(i + 1, m); g.globalAlpha = 1; g.globalCompositeOperation = "source-over"; if (!still) { if (T < 0) { T = 3.4; money.toss(w / 2, y0 + z * 0.5, 9, w * 1.5, h, { size: 1.05, wide: 0.55, up: 0.95 }); } money.draw(g, dt, w, h); }
+  });
 }
 
 /* ---------- the end: the bear pushes the button into its place, and is proud of it ---------- */
@@ -84,6 +96,9 @@ const push = $("push"); if (push) {
     if (x < 1) him(g, "push", x * 2.9, w - 14 - MOVE.reach * H, h - 3, H, dt); else if (jump) him(g, "cheer", u, w * 0.5, h - 3, H, dt, { flip: Math.floor(u) % 2 ? -1 : 1 }); else if (cyc < 3.7) him(g, "wave", cyc / 1.85, w * 0.5, h - 3, H, dt); else him(g, "idle", cyc / 3.2, w * 0.5, h - 3, H, dt);
   });
 }
+
+/* ---------- over the Earth: money and gold keep falling, slowly ---------- */
+const rain = $("rain"); if (rain) { const money = createMoney(IMG); let W0 = 0; run(rain, (dt) => { const [g, w, h] = fit(rain, 2); if (w !== W0) { W0 = w; money.clear(); const k = clamp(w / 390, 1, 2.6); money.rain(Math.round(10 * k), w, h, { size: 0.86, again: true, slow: 0.42, coins: Math.round(9 * k), spread: 1.2 }); if (still) money.draw(g, 3, w, h); } money.draw(g, still ? 0 : dt, w, h); }); }
 
 /* ---------- far behind: embers rise, and now and then lightning strikes. Under the words, never over them ---------- */
 const sky = $("sky"); if (sky && !still) {
@@ -112,7 +127,9 @@ if (window.gsap && window.ScrollTrigger && !still) {
   gsap.utils.toArray(".band > p, .step, .bgrid a, .faq details, .catch p").forEach((el, i) => gsap.from(el, { y: 30, opacity: 0, duration: 0.7, ease: "power3.out", scrollTrigger: { trigger: el, start: "top 92%", once: true } }));
   const cards = gsap.utils.toArray(".card"); cards.forEach((c, i) => { const inn = c.querySelector(".in"), nx = cards[i + 1]; if (!nx) return; const d = document.createElement("div"); d.className = "dim"; inn.appendChild(d); const tl = gsap.timeline({ defaults: { ease: "none" }, scrollTrigger: { trigger: nx, start: "top 88%", end: "top 16%", scrub: true } }); tl.to(inn, { scale: 0.92 }, 0).to(d, { opacity: 0.72 }, 0); });
   if ($("fan")) gsap.set("#fan img", { xPercent: -50, yPercent: -50, x: 0, y: 40, rotate: 0 }), gsap.to("#fan img", { rotate: (i) => (i - 1) * 13, x: (i) => (i - 1) * 74, y: (i) => Math.abs(i - 1) * 12, ease: "back.out(1.6)", duration: 1, stagger: 0.08, scrollTrigger: { trigger: "#fan", start: "top 82%", toggleActions: "play none none reverse" } });
-  if ($("zero")) gsap.from("#zero", { scale: 0.3, rotate: -18, opacity: 0, duration: 1.1, ease: "elastic.out(1,.55)", scrollTrigger: { trigger: "#zero", start: "top 86%", once: true } });
+  if ($("zero")) gsap.from("#zero", { scale: 0.3, opacity: 0, duration: 1.1, ease: "elastic.out(1,.55)", scrollTrigger: { trigger: "#zero", start: "top 86%", once: true } });
+  if ($("show")) gsap.fromTo("#show", { y: 90, rotate: 9, scale: 0.9 }, { y: -30, rotate: -3, scale: 1, ease: "none", scrollTrigger: { trigger: "#show", start: "top 100%", end: "bottom 20%", scrub: 0.5 } });              // the phone comes in while you scroll
+  gsap.fromTo(".earth", { y: 70 }, { y: 0, ease: "none", scrollTrigger: { trigger: "#last", start: "top 100%", end: "bottom 100%", scrub: 0.5 } });
   ScrollTrigger.create({ trigger: "#cmp", start: "top 82%", once: true, onEnter: () => document.querySelector("#cmp .side.b .sig").classList.add("go") });
 } else document.querySelectorAll(".sig").forEach((s) => s.classList.add("go"));
 /* the button at the bottom of the screen: there while you read, gone when a big one is in sight */

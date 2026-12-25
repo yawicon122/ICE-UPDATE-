@@ -1,9 +1,11 @@
 /* The same story for phones that cannot draw the 3D themselves, recorded from the real 3D scene (img/film/):
    a video of the world (the Earth turns, the water moves), and on top of it the phone, cut out, one picture for every place in the scroll.
+   The trade that plays by itself is a video too (trade.mp4), so an old phone shows the real win: the lightning, the coins, the money.
    The phone floats, and its mirror image in the water, the fire, lightning, coins, sparks and broker cards are drawn live, so nothing ever stands still. */
 import BOLTS from "./bolts-data.js";
-import { clamp, lerp, seg, ease, spring } from "./story.js";
+import { AT, clamp, lerp, seg, ease, spring } from "./story.js";
 import { FILM } from "./film-data.js";
+import { createMoney } from "./money.js";
 
 const R = Math.random, GLOW = [[13, 0.05], [8, 0.07], [4.5, 0.12]];
 function parse(data) {                                          // the lightning shapes: [[x, y, when, brightness], ...] per branch
@@ -17,12 +19,12 @@ export async function createFilm({ canvas, img, logos, brokers, still, onEvent, 
   const g = canvas.getContext("2d"), dir = img + "film/", TREES = parse(BOLTS), view = canvas.parentNode;
   let W = 360, H = 640, D = 1, shape = null, F = null, ox = 0, oy = 0, sc = 1, cur = -1, alpha = 0, vidOn = !still;
   const pic = (src) => { const i = new Image(); i.decoding = "async"; i.src = src; return i; }, ok = (i) => i && i.complete && i.naturalWidth > 0;
-  const cards = brokers.map(([, f, url]) => ({ im: pic(logos + f + ".jpg"), url })), coin = pic(dir + "coin.webp"), blaze = pic(dir + "fire.webp");
+  const cards = brokers.map(([, f, url]) => ({ im: pic(logos + f + ".jpg"), url })), money = createMoney(img), blaze = pic(dir + "fire.webp");
 
   /* ---------- the two short videos: the blast, then the phone floating ---------- */
   const mk = () => { const v = document.createElement("video"); v.muted = true; v.playsInline = true; v.setAttribute("muted", ""); v.setAttribute("playsinline", ""); v.preload = "auto"; v.className = "vid"; view.insertBefore(v, canvas); return v; };
-  const intro = still ? null : mk(), loop = still ? null : mk(), world = mk(); world.loop = true; world.style.opacity = 0; let started = false, ended = still, said = 0;
-  if (loop) loop.loop = true;
+  const intro = still ? null : mk(), loop = still ? null : mk(), world = mk(), trade = still ? null : mk(); world.loop = true; world.style.opacity = 0; let started = false, ended = still, said = 0;
+  if (loop) loop.loop = true; if (trade) trade.style.opacity = 0; let tv = 0, tvT = 0, tvA = 0;                   // the trade: 0 off, 1 asked for, 2 on the screen, 3 going away
   const play = (v) => { const p = v.play(); if (p && p.catch) p.catch(() => { vidOn = false; ended = true; }); };
   if (intro) {
     intro.addEventListener("ended", () => { ended = true; play(loop); });
@@ -36,16 +38,15 @@ export async function createFilm({ canvas, img, logos, brokers, still, onEvent, 
     // first a few pictures from everywhere, then the ones in between
     const order = []; for (const k of [16, 8, 4, 2, 1]) for (let i = 0; i < F.p.length; i += k) if (!order.includes(i)) order.push(i);
     let box = null, on = false; const next = () => { if (mine !== F || !order.length) return; const i = order.shift(), im = pic(box ? "data:image/webp;base64," + box[i] : `${dir}${n}-${String(i).padStart(3, "0")}.webp`); mine.im[i] = im; im.onload = im.onerror = () => { mine.n++; next(); }; };
-    const go = () => { for (let i = 0; i < 4; i++) next(); }, rest = () => { if (on || mine !== F) return; on = true; if (loop && !loop.src) loop.src = dir + n + "-loop.mp4"; world.src = dir + n + "-bg.mp4"; if (pack) fetch(dir + n + ".json").then((r) => r.json()).then((j) => { box = j; go(); }); else go(); };
+    const go = () => { for (let i = 0; i < 4; i++) next(); }, rest = () => { if (on || mine !== F) return; on = true; if (loop && !loop.src) loop.src = dir + n + "-loop.mp4"; world.src = dir + n + "-bg.mp4"; if (trade) trade.src = dir + n + "-trade.mp4"; if (pack) fetch(dir + n + ".json").then((r) => r.json()).then((j) => { box = j; go(); }); else go(); };
     if (intro && !started) { intro.src = dir + n + "-intro.mp4"; intro.addEventListener("canplaythrough", rest, { once: true }); setTimeout(rest, 1800); } else rest();              // the blast gets the line for itself first, then the rest comes
   }
   const X = (u) => ox + u * F.w * sc, Y = (v) => oy + (1 - v) * F.h * sc;                 // a place in the picture (0..1) to a place on the screen
 
   /* ---------- drawn on top ---------- */
-  const bolts = [], coins = [], sparks = []; let flash = 0, pulse = 0, red = 0, last = null, travel = 0, ring = [];
+  const bolts = [], sparks = []; let flash = 0, pulse = 0, red = 0, last = null, travel = 0, ring = [];
   const strike = (x1, y1, x0 = x1 + (R() - 0.5) * W * 0.4, y0 = -20, o = {}) => bolts.push({ x0, y0, x1, y1, w: o.w || 2.6, d: o.d || 0.55, t: 0, tree: (R() * 8) | 0, f: R() < 0.5 ? -1 : 1, arc: !!o.arc, a: o.a || 1, n: 0 });
   function burst(x, y, n, sp, cold) { for (let i = 0; i < n; i++) { const a = R() * 6.28, v = sp * (0.2 + 0.8 * R()); sparks.push({ x, y, g: 420, u: Math.cos(a) * v, v: Math.sin(a) * v - sp * 0.25, t: 0, d: 0.35 + R() * 0.9, c: R() < cold ? "190,225,255" : "255,196,96", s: 0.7 + R() * 1.4 }); } if (sparks.length > 160) sparks.splice(0, sparks.length - 160); }
-  const toss = (x, y, n) => { for (let i = 0; i < n; i++) coins.push({ x: x + (R() - 0.5) * 50, y, u: (R() - 0.5) * W * 1.1, v: -H * (0.55 + 0.75 * R()), r: R() * 6.28, w: (R() - 0.5) * 9, q: R() * 6.28, k: 5 + R() * 9, s: W * (0.028 + 0.022 * R()), t: -R() * 0.12, d: 2.2 }); };
   function drawBolt(b) {
     const P = b.arc ? TREES[8 + (b.tree % (TREES.length - 8))] : TREES[b.tree], dx = b.x1 - b.x0, dy = b.y1 - b.y0, l = Math.hypot(dx, dy) || 1, sx = (-dy / l) * l * b.f, sy = (dx / l) * l * b.f, x = b.t / b.d, on = b.arc ? (1 - x) * (0.55 + 0.45 * R()) : b.t < 0.07 ? 0.12 : Math.max(0.05, Math.min(1, Math.exp(-(b.t - 0.07) * 9) + (b.t > 0.17 ? 0.9 * Math.exp(-(b.t - 0.17) * 11) : 0) + (b.t > 0.3 ? 0.6 * Math.exp(-(b.t - 0.3) * 16) : 0))) * Math.min(1, (1 - x) * 4);
     g.lineCap = "round"; g.lineJoin = "round";
@@ -87,6 +88,9 @@ export async function createFilm({ canvas, img, logos, brokers, still, onEvent, 
   const mark = () => F.m[Math.max(0, cur)];
   return {
     kick() {}, dispose() {},
+    /* the visitor made the call: play the trade. clock(): how far it is in seconds (-1: no video, the pictures show it) */
+    play() { if (!trade || !vidOn || !trade.src || trade.readyState < 1) return; tv = 1; tvT = 0; try { trade.currentTime = 0; } catch (e) {} const p = trade.play(); if (p && p.catch) p.catch(() => (tv = 0)); },
+    clock() { return tv === 2 ? trade.currentTime : -1; },
     resize(w, h) { W = w; H = h; D = Math.min(devicePixelRatio || 1, 2); canvas.width = Math.round(w * D); canvas.height = Math.round(h * D); choose(); sc = Math.max(W / F.w, H / F.h); ox = (W - F.w * sc) / 2; oy = (H - F.h * sc) / 2; },
     async warm() {                                              // ready when the blast can play, or when the first picture is there
       const t0 = performance.now(), wait = (f) => new Promise((yes) => { const k = () => (f() || performance.now() - t0 > 9000 ? yes() : setTimeout(k, 60)); k(); });
@@ -94,8 +98,8 @@ export async function createFilm({ canvas, img, logos, brokers, still, onEvent, 
     },
     liftFinger() { last = null; travel = 0; },
     wake() { const m = mark(), x = X(m.t[0]), y = Y(m.t[1]); strike(x, y); setTimeout(() => { flash = 0.9; pulse = 1; burst(x, y, 34, 260, 0.75); onEvent("strike"); }, 70); },
-    lowPoint() { const m = mark(); red = 1; pulse = -0.8; const x = X(m.l[0]), y = Y(m.l[1]); burst(x, y, 22, 150, 1); for (let i = 0; i < 3; i++) { const a = R() * 6.28; strike(x + Math.cos(a) * 60, y + Math.sin(a) * 60, x, y, { arc: true, w: 1.3, d: 0.3 }); } onEvent("crack"); },
-    hitTarget(n) { const m = mark(), x = X(m.h[n][0]), y = Y(m.h[n][1]); pulse = n === 2 ? 1.4 : 0.6; burst(x, y, n === 2 ? 70 : 30, n === 2 ? 340 : 210, 0.1); toss(x, y, n === 2 ? 26 : 4 + n * 2); if (n === 2) strike(X(m.t[0]) + 20, Y(m.t[1])); onEvent("target", n); },
+    lowPoint() { if (tv === 2) { onEvent("crack"); return; } const m = mark(); red = 1; pulse = -0.8; const x = X(m.l[0]), y = Y(m.l[1]); burst(x, y, 22, 150, 1); for (let i = 0; i < 3; i++) { const a = R() * 6.28; strike(x + Math.cos(a) * 60, y + Math.sin(a) * 60, x, y, { arc: true, w: 1.3, d: 0.3 }); } onEvent("crack"); },
+    hitTarget(n) { if (tv === 2) { onEvent("target", n); return; } const m = mark(), x = X(m.h[n][0]), y = Y(m.h[n][1]); pulse = n === 2 ? 1.4 : 0.6; burst(x, y, n === 2 ? 70 : 30, n === 2 ? 340 : 210, 0.1); money.toss(x, y, n === 2 ? 26 : 4 + n * 2, W, H); if (n === 2) money.rain(16, W, H); if (n === 2) strike(X(m.t[0]) + 20, Y(m.t[1])); onEvent("target", n); },
     trail(u, v, du, dv, dt) {
       if (still || dt <= 0) return; const a = W / H, sp = Math.hypot(du * a, dv) / dt; if (sp < 0.28) { travel *= 0.9; return; } const x = u * W, y = (1 - v) * H; travel += Math.hypot(du * a, dv);
       if (travel > 0.075) { if (last && Math.hypot(x - last[0], y - last[1]) < H * 0.5) { strike(x, y, last[0], last[1], { arc: true, w: 1.9, d: 0.26 }); burst(x, y, 3, 90, 0.9); flash = Math.max(flash, 0.1); onEvent("zap"); } last = [x, y]; travel = 0; }
@@ -109,10 +113,16 @@ export async function createFilm({ canvas, img, logos, brokers, still, onEvent, 
       // the picture that belongs to this place in the scroll
       const P = F.p; let i = 0; while (i < P.length - 1 && (P[i] + P[i + 1]) / 2 < s.p) i++; let k = i, d = 0; while (!ok(F.im[k]) && d < P.length) { d++; k = ok(F.im[i - d]) ? i - d : ok(F.im[i + d]) ? i + d : i; } cur = k; for (const j of [k + 1, k + 2, k + 3, k - 1]) if (ok(F.im[j]) && !F.im[j].seen) { F.im[j].seen = true; if (F.im[j].decode) F.im[j].decode().catch(() => {}); }      // the next ones are unpacked before they are needed
       const want = s.p > 0.006 || !vidOn ? 1 : 0; alpha = want ? Math.min(1, alpha + dt * 9) : Math.max(0, alpha - dt * 5); if (loop && vidOn) { if (alpha >= 1 && !loop.paused) loop.pause(); else if (alpha < 1 && ended && loop.paused) play(loop); }
+      if (trade) {                                                // the trade video comes in under the picture of the phone, then the picture goes; at the end the other way round
+        if (!tv && s.p > 0.3 && s.p < AT.win && trade.readyState < 1 && trade.preload !== "metadata") { trade.preload = "metadata"; trade.load(); money.load(); }
+        if (tv) { tvT += dt; if (tv === 1 && trade.readyState > 2 && !trade.paused && trade.currentTime > 0.02) tv = 2; if (tv < 3 && (s.p < AT.ask - 0.01 || s.p > AT.win + 0.004 || trade.ended || (tv === 1 && tvT > 0.8))) tv = 3; if (tv === 3 && tvA <= 0) { tv = 0; trade.pause(); } }
+        tvA = clamp(tvA + (tv === 2 ? dt * 7 : -dt * 3.2), 0, 1.6); trade.style.opacity = Math.min(1, tvA); if (tvA >= 1.6 && !world.paused) world.pause();
+      }
+      const seen = 1 - clamp((tvA - 1) / 0.6, 0, 1);
       g.setTransform(D, 0, 0, D, 0, 0); g.globalCompositeOperation = "source-over"; g.clearRect(0, 0, W, H); pulse *= Math.exp(-dt * 5);
       const im = F.im[k], m0 = mark(), near = s.close, amp = still ? 0 : 1 - 0.7 * near, dy = Math.sin(t * 1.44) * 5 * amp, dx = Math.sin(t * 0.72) * 3 * amp, tilt = Math.sin(t * 0.72 + 2) * 0.016 * amp, z = 1 + pulse * 0.014 + 0.004 * Math.sin(t * 0.9) * amp;
       const cx0 = X((m0.b[0][0] + m0.b[2][0]) / 2), cy0 = Y((m0.b[0][1] + m0.b[2][1]) / 2), px = ox + m0.c[0] * F.w * sc, py = oy + m0.c[1] * F.h * sc, pw = m0.c[2] * F.w * sc, ph = m0.c[3] * F.h * sc, float = () => { g.translate(cx0 + dx, cy0 + dy); g.rotate(tilt); g.scale(z, z); g.translate(-cx0, -cy0); };
-      const show = () => g.drawImage(im, px, py, pw, ph); if (world.paused && alpha > 0 && vidOn && !still) play(world); else if (!world.paused && alpha <= 0) world.pause(); world.style.opacity = alpha;
+      const show = () => g.drawImage(im, px, py, pw, ph), full = alpha; if (world.paused && alpha > 0 && tvA < 1.6 && vidOn && !still) play(world); else if (!world.paused && alpha <= 0) world.pause(); world.style.opacity = alpha; alpha *= seen;
       if (alpha > 0 && ok(im)) {
         // the mirror image, broken up by the waves
         const wy = Y(m0.y); if (wy < H - 4 && !still) {
@@ -123,10 +133,10 @@ export async function createFilm({ canvas, img, logos, brokers, still, onEvent, 
       }
       if (alpha > 0.02 && ok(im) && !still) { g.globalCompositeOperation = "lighter"; bolts.forEach((b) => b.far && drawBolt(b)); g.save(); float(); drawFire(s, t, dt, alpha); drawGlow(s, t, alpha); g.restore(); g.globalCompositeOperation = "source-over"; }
       let front = -1; if (s.brokers > 0.01 && ok(im)) { drawCards(s, false); g.globalAlpha = alpha; g.save(); float(); show(); g.restore(); g.globalAlpha = 1; drawCards(s, true); let bz = -9; for (const q of ring) if (q[5] > bz) { bz = q[5]; front = q[6]; } } else { ring = []; if (alpha > 0 && ok(im)) { g.globalAlpha = alpha; g.save(); float(); show(); g.restore(); g.globalAlpha = 1; } }
+      alpha = full;
       // light, coins, sparks, lightning
       g.globalCompositeOperation = "lighter"; flash *= Math.exp(-dt * 9); red *= Math.exp(-dt * 3); if (flash > 0.01) { g.fillStyle = `rgba(120,130,235,${flash * 0.38})`; g.fillRect(0, 0, W, H); } if (red > 0.02) { g.fillStyle = `rgba(150,10,30,${red * 0.22})`; g.fillRect(0, 0, W, H); }
-      g.globalCompositeOperation = "source-over"; const cw = coin.naturalHeight || 1;
-      for (let n = coins.length - 1; n >= 0; n--) { const c = coins[n]; c.t += dt; if (c.t > c.d || c.y > H + 60) { coins.splice(n, 1); continue; } if (c.t < 0) continue; c.v += H * 1.5 * dt; c.x += c.u * dt; c.y += c.v * dt; c.r += c.w * dt; c.q += c.k * dt; if (!ok(coin)) continue; const f = Math.cos(c.q), w = Math.max(0.1, Math.abs(f)), k8 = Math.floor(((((c.q / 6.2832) % 1) + 1) % 1) * 8); g.save(); g.translate(c.x, c.y); g.rotate(c.r); g.fillStyle = "#8f6118"; g.beginPath(); g.ellipse(c.s * 0.14 * Math.sin(c.q), 0, c.s * w, c.s, 0, 0, 7); g.fill(); g.drawImage(coin, k8 * cw, 0, cw, cw, -c.s * w, -c.s, c.s * 2 * w, c.s * 2); g.restore(); }
+      g.globalCompositeOperation = "source-over"; money.draw(g, dt, W, H);
       g.globalCompositeOperation = "lighter"; g.lineCap = "round";
       for (let n = sparks.length - 1; n >= 0; n--) { const q = sparks[n]; q.t += dt; if (q.t > q.d) { sparks.splice(n, 1); continue; } const e = Math.exp(-dt * 1.7); q.u *= e; q.v = q.v * e + q.g * dt; q.x += q.u * dt; q.y += q.v * dt; const a = 1 - q.t / q.d; g.strokeStyle = `rgba(${q.c},${a})`; g.lineWidth = q.s; g.beginPath(); g.moveTo(q.x, q.y); g.lineTo(q.x - q.u * 0.018, q.y - q.v * 0.018); g.stroke(); }
       for (let n = bolts.length - 1; n >= 0; n--) { const b = bolts[n]; b.t += dt; if (b.t > b.d) { bolts.splice(n, 1); continue; } if (b.arc && (b.n += dt) > 0.045) { b.n = 0; b.tree = (R() * 40) | 0; b.f = -b.f; } if (!b.far) drawBolt(b); }

@@ -3,8 +3,9 @@
 Live at https://iceupdate.com/samples/phone-3d/
 
 This page is an advert. The message: **Ice Update teaches forex and gives live signals, both free.**
-First the visitor lives one gold signal: the phone breaks out of the ice, a signal lands, they call it (target or stop loss),
-real gold candles play it out. Under that story comes the rest of the advert: guessing against a plan, the cards, the price (0), the honest answer about the catch, how to start.
+First the visitor lives one gold signal: the phone breaks out of the ice, money and gold coins fly out and splash into the water, a lesson, a news alarm and a live signal land on the phone,
+they call it (target or stop loss), and the trade plays by itself on real gold candles until the win. Under that story comes the rest of the advert: guessing against a plan, the phone with the three messages,
+the cards, the price (a gold 0), the honest answer about the catch, how to start, and the bear on the water with the button.
 Fun, moving and professional.
 
 Everything for this page is in this folder. There is **no build step**: change a file, push it, and the page updates
@@ -16,9 +17,9 @@ Everything for this page is in this folder. There is **no build step**: change a
 | --- | --- |
 | `index.html` | All the words. In the story, `data-a` and `data-b` say where in the scroll (0 to 1) a text is shown |
 | `style.css` | Colours, text sizes, buttons, the layout on phones and on wide screens |
-| `js/story.js` | **The story**: when each part starts (`AT`), the gold candles, the entry, the stop loss and the targets |
-| `js/main.js` | The page around the 3D: words, buttons, the answer, "Challenge a friend", finger and mouse |
-| `js/advert.js` | **The advert under the story**: running words with the walking bear, the chart you drag, the six cards, the bear who pushes the button, the embers and far lightning behind it |
+| `js/story.js` | **The story**: when each part starts (`AT`), how far people scroll for each part (`MAP`), how fast the trade plays by itself (`RUN`), the gold candles, the entry, the stop loss and the targets |
+| `js/main.js` | The page around the 3D: words, buttons, the stop at the question, the answer, "Keep scrolling", "Challenge a friend", finger and mouse |
+| `js/advert.js` | **The advert under the story**: running words with the walking bear, the chart you drag, the big phone, the six cards, the gold 0, the bear who pushes the button, the money over the Earth, the embers and far lightning behind it |
 | `js/scene.js` | The 3D scene: where the phone stands in each part (`target()`), the opening, the strikes, the brokers |
 | `js/phone.js` | The phone's screen and what is on it (lock screen, message, signal page, chart), and the light that runs around the edge |
 | `js/body.js` | The body of the phone: matte metal frame, frosted glass back, the Ice crystal camera, the snowflake and the name |
@@ -28,24 +29,33 @@ Everything for this page is in this folder. There is **no build step**: change a
 | `js/fire.js` | The flames around the phone (a real gas simulation, `img/fire*.webp`) |
 | `js/bolts.js`, `js/bolts-data.js` | Lightning, and its grown shapes |
 | `js/gold.js` | Ice's gold coins and the sparks |
+| `js/cash.js` | The paper money in the 3D: Ice Update's own notes (`img/note.webp`), out of the blast and from the sky at a win |
+| `js/splash.js` | The splash when glass, coins or money land in the water (`img/splash.webp`, a simulated splash) |
+| `js/money.js` | The same money and coins, drawn flat: for the old-phone version and the advert |
 | `js/space.js` | The Earth at night, the sun, the storm clouds |
 | `js/water.js` | The water and what it mirrors |
 | `js/post.js` | The camera look: glow, film colours, a little sharpening |
-| `js/film.js`, `js/film-data.js`, `img/film/` | The version for old phones: videos of the world, and the phone cut out for every place in the scroll, all recorded from the real 3D. Fire, lightning, coins, cards and the mirror image are drawn live |
+| `js/film.js`, `js/film-data.js`, `img/film/` | The version for old phones: videos of the world, and the phone cut out for every place in the scroll, all recorded from the real 3D. Fire, lightning, coins, cards and the mirror image are drawn live. The trade that plays by itself is a video of the real 3D too (`*-trade.mp4`) |
 | `js/quality.js` | Which version each phone gets, and the speed control |
-| `js/bear.js`, `js/bear-data.js` | The small polar bear in the corner |
+| `js/bearkit.js`, `js/bear-data.js` | The polar bear and his moves: cheer, wave, talk, idle, push, walk, lift, down (`img/bear-*.webp`). He melts from one picture into the next, so he is always smooth |
+| `js/bear.js` | The bear in the story: he says a word in the corner, and jumps on the button at the win |
 | `js/base.js` | Small helpers (and things older phones do not know yet) |
 | `js/three.min.js` | three.js r188, **only the parts used here**. Do not edit. A part that is missing has to be added to it first |
-| `img/` | The pictures: Earth (NASA, public domain), studio light (Poly Haven, CC0), and frost, ice burst, lightning, coin and water made for this page |
+| `img/` | The pictures: Earth (NASA, public domain), studio light (Poly Haven, CC0), and frost, ice burst, lightning, coin, notes, water, the bear, the big phone, the gold 0 and the Earth at the end, all made for this page |
 
 Shared with the rest of the site: `../../studio/vendor/` (GSAP, ScrollTrigger, SplitText, Lenis), `../../preview/replays.js`
-(real gold prices), `../../preview/assistant/` (the bear's pictures), `../logos/` (broker logos).
+(real gold prices), `../../preview/assistant/bear-walk.webp` (the walking bear), `../logos/` (broker logos).
 `../engine/` belongs to the gold coin page, not to this one.
 
 ## Easy changes
 
 - a word: `index.html`
 - when something happens in the scroll: `AT` in `js/story.js` (and the `data-a` / `data-b` of the text that goes with it)
+- how far people scroll for each part: `MAP` in `js/story.js`. If the last number changes, `.stage` in `style.css` has to be that many screens plus one
+- the trade that plays by itself after the answer: `RUN` in `js/story.js` (seconds, candles). The film for old phones has the same timing, so record it again after a change
+- the stop at the question: `hold()` and `follow()` in `js/main.js`. The page is held for a moment, waits about a second, and then lets people scroll on
+- the signs that say "Keep scrolling": `.hint` and `#cue` in `index.html`; `tell()` in `js/main.js` decides when `#cue` shows
+- what the page says at the win: `RESULT` (under the headline) and `CHEER` (the bear) in `js/main.js`
 - how big the phone is and how it stands: `target()` in `js/scene.js`
 - the opening blast: `opening()` in `js/scene.js`
 - the strike that wakes the phone, the crack when the price drops, the gold at a target: `wake()`, `lowPoint()`, `hitTarget()` in `js/scene.js`
@@ -59,6 +69,7 @@ Shared with the rest of the site: `../../studio/vendor/` (GSAP, ScrollTrigger, S
 - the lightning that follows the finger: `trail()` in `js/scene.js`
 - the words on the phone's screen: `drawLock()`, `drawNote()`, `drawPage()` in `js/phone.js`
 - what the bear says: `bearTalk` in `js/main.js`; his small lesson, the messages and the questions on the cards: `js/advert.js`
+- how much money flies out of the blast: `cash.burst(` and `gold.toss(` in `opening()` in `js/scene.js`; at the win: `cash.rain(` in `hitTarget()`
 - the picture people see when the link is shared: `img/share.jpg` (1200 x 630)
 
 ## It has to be smooth on every phone
@@ -76,8 +87,12 @@ Shared with the rest of the site: `../../studio/vendor/` (GSAP, ScrollTrigger, S
 
 - It has to sell: teach forex + live signals, free. Short words that everybody understands, one clear message at a time.
 - Fun but professional: dark, real gold and ice, always something moving, nothing boring.
+- The page stops at the question so nobody flies past it, and after an answer the trade plays by itself, fast. Nobody has to scroll to see it.
+- Everywhere people must see that they can keep scrolling, most of all at the question and after the win.
+- The money is Ice Update's own paper money and Ice's gold coin, never real notes.
+- When something lands in the water, the water answers.
 - No sound.
-- The blast when the page opens, the phone on fire, the lightning that strikes behind it, and the lightning that follows your finger when you scroll.
+- The blast when the page opens (with paper money and gold coins), the phone on fire, the lightning that strikes behind it, and the lightning that follows your finger when you scroll.
 - Nothing stands still: the phone floats, sways and now and then turns all the way round; the Earth turns, clouds drift, small storms flash, shooting stars pass.
 - It is Ice's own phone design (one big lens in a cut ice crystal, the snowflake on the back). Do not turn it into a copy of a real brand's phone or put a brand's logo on it.
 - The camera stays still (a moving or shaking camera makes people dizzy). Not too bright, and always smooth.

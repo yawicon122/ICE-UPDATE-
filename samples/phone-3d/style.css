@@ -87,7 +87,7 @@ nav .join { padding: 11px 17px; border-radius: 99px; background: rgba(255, 255, 
 /* nobody has scrolled for a moment: show that there is more */
 #cue { position: absolute; z-index: 3; left: 0; right: 0; bottom: calc(16px + env(safe-area-inset-bottom)); display: flex; justify-content: center; pointer-events: none; opacity: 0; visibility: hidden; transform: translateY(12px); transition: opacity 0.25s, transform 0.4s var(--out), visibility 0s 0.25s; }
 #cue.on { opacity: 1; visibility: visible; transform: none; transition: opacity 0.4s, transform 0.6s var(--out), visibility 0s; }
-#cue .hint, #ask .hint, #more, .end .hint { padding: 8px 12px 8px 17px; border-radius: 99px; background: rgba(8, 13, 26, 0.82); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.16); color: #eef3fb; font-weight: 600; text-shadow: none; }
+#cue .hint, #ask .hint, #more, .end .hint { padding: 8px 12px 8px 17px; border-radius: 99px; background: rgba(8, 13, 26, 0.92); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.16); color: #eef3fb; font-weight: 600; text-shadow: none; }
 #bk { position: absolute; left: 50%; bottom: calc(60px + env(safe-area-inset-bottom)); width: 240px; margin-left: -120px; padding: 10px 14px; text-align: center; text-decoration: none; opacity: 0; visibility: hidden; transition: opacity 0.25s, visibility 0s 0.25s; }
 #bk.on { opacity: 1; visibility: visible; transition: opacity 0.35s, visibility 0s; }
 #bk b { display: block; font: 700 21px/1.15 Sora, Inter, sans-serif; letter-spacing: -0.02em; }
@@ -168,6 +168,16 @@ nav .join { padding: 11px 17px; border-radius: 99px; background: rgba(255, 255, 
 .sig .qs text:nth-child(2) { font-size: 96px; }
 .sig .qs text:nth-child(n + 3) { font-size: 44px; opacity: 0.32; }
 
+/* Ice's phone, large: a real picture of the 3D, with light that slides over its glass */
+.stagebox { overflow: hidden; margin: -60px calc(max(18px, min(5vw, 40px)) * -1) 0; padding: 60px 0 44px; }
+.show { position: relative; width: min(74vw, 380px); margin: 0 auto; -webkit-filter: drop-shadow(0 34px 44px rgba(0, 0, 0, 0.7)); filter: drop-shadow(0 34px 44px rgba(0, 0, 0, 0.7)); }
+.show:before { content: ""; position: absolute; left: -30%; right: -30%; top: 6%; bottom: 6%; background: radial-gradient(50% 50% at 50% 50%, rgba(58, 118, 255, 0.42), rgba(38, 70, 200, 0.14) 55%, rgba(4, 6, 12, 0)); }
+.show img { position: relative; display: block; width: 100%; height: auto; animation: hover 5.6s ease-in-out infinite; }
+.sweep { position: absolute; top: 0; left: 0; right: 0; bottom: 0; overflow: hidden; -webkit-mask: url(img/phone.webp) 0 0/100% 100% no-repeat; mask: url(img/phone.webp) 0 0/100% 100% no-repeat; animation: hover 5.6s ease-in-out infinite; }
+.sweep:before { content: ""; position: absolute; top: -20%; bottom: -20%; left: 0; width: 46%; background: linear-gradient(100deg, rgba(210, 228, 255, 0), rgba(226, 238, 255, 0.34) 46%, rgba(255, 255, 255, 0.5) 50%, rgba(226, 238, 255, 0.3) 54%, rgba(210, 228, 255, 0)); transform: translateX(-150%) skewX(-18deg); animation: glide 5.6s ease-in-out infinite; }
+@keyframes hover { 50% { transform: translate3d(0, -12px, 0) rotate(1deg); } }
+@keyframes glide { 0%, 30% { transform: translateX(-150%) skewX(-18deg); } 74%, 100% { transform: translateX(330%) skewX(-18deg); } }
+
 /* the cards: each one slides over the one before */
 .stack { margin-top: 34px; }
 .card { position: -webkit-sticky; position: sticky; top: 84px; margin-bottom: 22px; }
@@ -218,23 +228,33 @@ nav .join { padding: 11px 17px; border-radius: 99px; background: rgba(255, 255, 
 .fan img:nth-child(3) { transform: translate(-50%, -50%) translateX(74px) rotate(13deg); }
 .fan img:nth-child(2) { z-index: 2; transform: translate(-50%, -50%); }
 /* 6 ask the bear */
-.chat { display: flex; flex-direction: column; justify-content: center; gap: 12px; }
+.chat { display: flex; flex-direction: column; justify-content: flex-start; gap: 12px; padding-top: 4px; }
+#askbear { top: auto; bottom: -20px; left: -12px; width: 150px; height: 176px; }
 .chat p { max-width: 84%; min-height: 1.4em; margin: 0; padding: 14px 18px; border-radius: 22px; font-size: 18px; font-weight: 600; line-height: 1.35; opacity: 0; transform: translateY(16px) scale(0.94); transition: opacity 0.3s, transform 0.5s cubic-bezier(0.2, 1.3, 0.4, 1); }
 .chat p.in { opacity: 1; transform: none; }
 .chat .me { align-self: flex-end; border-bottom-right-radius: 6px; background: #24477a; }
-.chat .ice { align-self: flex-start; border-bottom-left-radius: 6px; background: #eef3fc; color: #0b1326; }
+.chat .ice { position: absolute; left: 112px; right: 0; bottom: 104px; max-width: none; width: -webkit-fit-content; width: fit-content; border-bottom-left-radius: 6px; background: #eef3fc; color: #0b1326; font-size: 17px; transform-origin: 0 100%; }
 
 /* the price, and the honest answer */
 .zero { display: flex; align-items: center; gap: clamp(16px, 5vw, 48px); }
-.zero b { font: 700 min(50vw, 330px)/0.82 Sora, Inter, sans-serif; margin-right: -0.06em; padding: 0.02em 0.13em 0.04em 0; color: var(--gold); background: linear-gradient(170deg, #fff0c0 8%, #f2c566 42%, #a86d17 78%, #ffdf96); -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent; }
+#zero { flex: none; width: calc(min(44vw, 330px) + 56px); height: calc(min(60vw, 420px) + 40px); margin: -20px -28px; }
 .zero h2 { font-size: clamp(27px, 7vw, 64px); }
 .zero p { margin: 10px 0 0; color: #c0c9d9; font-size: 16px; line-height: 1.4; }
 .catch { margin-top: 44px; padding: 24px 22px; border-radius: 26px; background: rgba(242, 197, 102, 0.1); }
 .catch h3 { margin: 0; font: 700 clamp(24px, 6vw, 38px)/1.1 Sora, Inter, sans-serif; letter-spacing: -0.03em; }
 .catch p { max-width: 36em; margin: 10px 0 0; color: #dde4f0; font-size: 17px; }
 
-/* the end */
-.last { padding-bottom: 84px; }
+/* the end: the Earth again, and the bear on the water with the button */
+.last { --pt: clamp(84px, 13vw, 140px); --s: max(540px, min(72vh, 640px)); --w: max(100vw, 600px); max-width: none; overflow: hidden; padding: var(--pt) max(clamp(18px, 5vw, 40px), calc((100vw - 1000px) / 2)) 84px; }
+.last .sky { display: flex; flex-direction: column; justify-content: space-between; height: var(--s); }
+.last h2 { text-shadow: 0 0 20px rgba(4, 6, 12, 0.95), 0 2px 8px rgba(4, 6, 12, 0.9); }
+.earth { position: absolute; z-index: -1; left: 50%; top: calc(var(--pt) + var(--s) - 24px); width: var(--w); height: 0; margin-left: calc(var(--w) * -0.64); }
+.earth > div { position: absolute; top: 0; left: 0; width: 100%; transform: translateY(-54.1%); -webkit-mask-image: linear-gradient(rgba(0, 0, 0, 0), #000 24%, #000 78%, rgba(0, 0, 0, 0)); mask-image: linear-gradient(rgba(0, 0, 0, 0), #000 24%, #000 78%, rgba(0, 0, 0, 0)); }
+.earth img { display: block; width: 100%; height: auto; }
+.sun { position: absolute; left: 86%; top: 34.6%; width: 60%; padding-top: 60%; margin: -30% 0 0 -30%; background: radial-gradient(50% 50% at 50% 50%, rgba(255, 246, 226, 0.75), rgba(255, 214, 150, 0.2) 26%, rgba(255, 190, 110, 0.06) 55%, rgba(255, 190, 110, 0)); animation: sun 4.6s ease-in-out infinite; }
+@keyframes sun { 0%, 100% { opacity: 0.45; transform: scale(0.86); } 50% { opacity: 1; transform: scale(1.1); } }
+@media (min-aspect-ratio: 1/1) { .earth { margin-left: calc(var(--w) / -2); } .earth > div { transform: translateY(-53%); } .sun { left: 73%; top: 40.4%; width: 34%; padding-top: 34%; margin: -17% 0 0 -17%; } }
+#rain { position: absolute; z-index: -1; top: 0; left: 0; width: 100%; height: 100%; pointer-events: none; }
 .push { display: flex; align-items: flex-end; margin-top: 34px; overflow: hidden; padding: 6px 0; }
 #pusher { flex: none; width: 104px; height: 118px; margin-right: -14px; }
 .push .btn { flex: 1 1 auto; max-width: 420px; min-height: 68px; margin-bottom: 14px; font-size: 18px; }

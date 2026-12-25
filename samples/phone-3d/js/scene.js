@@ -97,7 +97,7 @@ export async function createScene({ canvas, level, img, logos, brokers, still, o
   function lowPoint(v, i) { const [x, y] = phone.V(phone.X(i), phone.Y(v)); ice.crack(x / phone.SW + 0.5, y / phone.SH + 0.5); chartPoint(v, i, B); gold.sparks(B, 26, { speed: 170, cold: 1, life: [0.3, 0.8] }, k); kick(0, -50); kick(5, -0.25); onEvent("crack"); }
   function hitTarget(n, v, i) {
     chartPoint(v, i, B); const at = B.clone(); warm = n === 2 ? 1.4 : 0.8; gold.sparks(at, n === 2 ? 170 : 70, { speed: n === 2 ? 520 : 300, life: [0.4, 1.4], up: 90 }, k); gold.toss(at, n === 2 ? 34 : 4 + n * 2, n === 2 ? { speed: 330, up: 620, size: [8, 13] } : { speed: 170, up: 430, size: [8, 10] }, k); kick(5, n === 2 ? 0.9 : 0.4);
-    if (n === 2) { strike(phoneTop(B, 20), { power: 0.9, quiet: true }); cash.rain(cash.N, { width: W * 1.5, top: H * 0.55, depth: 520 * k }, k); } onEvent("target", n);
+    if (n === 2) { strike(phoneTop(B, 20), { power: 0.9, quiet: true }); cash.rain(cash.N, { width: W * 1.5, top: H * 0.55, depth: 520 * k, hurry: rec ? 1.5 : 1 }, k); } onEvent("target", n);
   }
   function trail(u, v, du, dv, dt) {                             // the lightning that follows a finger while it scrolls
     if (still || dt <= 0) return; const a = W / H, sp = Math.hypot(du * a, dv) / dt; if (sp < 0.28) { travel *= 0.9; return; } world(u, v, B, 34 * k); travel += Math.hypot(du * a, dv);
@@ -123,7 +123,7 @@ export async function createScene({ canvas, level, img, logos, brokers, still, o
     if (age > T0 && step_ < 4) {
       step_ = 4; ice.block.visible = false; pg.getWorldPosition(C); const c = C.clone(), q = k * pose.x[5]; ice.shatter(c, 200, { w: ice.BX * q, h: ice.BY * q, speed: 860, size: [5, 25], up: 110, life: rec ? 0.68 : 1 }, k); ice.burst(c, 660 * k, k);
       gold.sparks(c, level > 1 ? 420 : 160, { speed: 980, life: [0.4, 1.9], size: [0.4, 1.9], cold: 0.8, w: PW * q, h: PH * q }, k); doFlash(0.5, 1.4); shock(...onScreen(c), 0.3); water.ring(0, 0, 1.6); water.U.uChop.value = 1; ice.hurry(rec); setTimeout(() => water.ring(0, 20 * k, 1.5), 260); setTimeout(() => water.ring(0, 0, 1.3), 620); slow(); kick(5, 1.1); kick(1, 240); strike(phoneTop(B, -30), { quiet: true });
-      cash.burst(c, level > 2 ? 36 : level > 1 ? 24 : 14, { w: PW * q, h: PH * q, hurry: rec ? 1.35 : 1 }, k); gold.toss(c, level > 2 ? 30 : level > 1 ? 20 : 12, { speed: 620, up: 560, size: [8, 13], z: 0.8, d: 2.4 }, k); onEvent("blast");       // paper money and gold coins fly out of the ice
+      cash.burst(c, level > 2 ? 36 : level > 1 ? 24 : 14, { w: PW * q, h: PH * q, hurry: rec ? 1.65 : 1 }, k); gold.toss(c, level > 2 ? 30 : level > 1 ? 20 : 12, { speed: 620, up: 560, size: [8, 13], z: 0.8, d: 2.4 }, k); onEvent("blast");       // paper money and gold coins fly out of the ice
     }
     if (age < 2.6) ice.frost(step_ > 3 ? 1.02 * (1 - ease(seg(age, T0 + 0.12, 2.55))) : 1.02); return step_ > 3 ? 1 : 0;
   }
@@ -132,7 +132,7 @@ export async function createScene({ canvas, level, img, logos, brokers, still, o
   let sunV = 0, screen = 0, yaw = 0; const hide = [space.back, space.storm, space.fly];
   function frame({ t, dt, age, s, ptr, spin = 0, film = false, calm = false }) {    // film, calm: only used to record the pictures for film.js
     if (tsT >= 0) { tsT += dt; ts = tsT < 0.09 ? 1 - ease(tsT / 0.09) * 0.88 : tsT < 0.45 ? 0.12 : lerp(0.12, 1, ease5(seg(tsT, 0.45, 1.25))); if (tsT > 1.25) { tsT = -1; ts = 1; } }
-    rec = film; const T = target(s, t, ptr); if (!pose.x) pose.x = T.slice(); const lit = opening(age), K = [[10, 0.62], [8.5, 0.66], [10, 0.6], [10, 0.7], [9.5, 0.72], [10, 0.7]]; yaw = spin;
+    if (film && !rec) spinT = 6.3; rec = film; const T = target(s, t, ptr); if (!pose.x) pose.x = T.slice(); const lit = opening(age), K = [[10, 0.62], [8.5, 0.66], [10, 0.6], [10, 0.7], [9.5, 0.72], [10, 0.7]]; yaw = spin;
     if (still) { pose.x = T.slice(); pose.v.fill(0); } else for (let q = 0; q < 2; q++) for (let i = 0; i < 6; i++) { const h = dt / 2; pose.v[i] += ((T[i] - pose.x[i]) * K[i][0] * K[i][0] - 2 * K[i][1] * K[i][0] * pose.v[i]) * h; pose.x[i] += pose.v[i] * h; }
     const [rx, ry, rz, px, py, sc] = pose.x;
     // now and then it turns round slowly: to its back, a moment there while the light slides over the metal and the lens, and on to the front

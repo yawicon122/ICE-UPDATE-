@@ -4,6 +4,7 @@ import BOLTS from "./bolts-data.js";
 import { bars, NOW, hits, entry, targets } from "./story.js";
 import { MOVE, actor, at, drawBear, fit } from "./bearkit.js";
 import { createMoney } from "./money.js";
+import { pic } from "./pic.js";
 
 const $ = (id) => document.getElementById(id), still = P.still, R = Math.random, clamp = (v, a, b) => (v < a ? a : v > b ? b : v), IMG = (window.ICE_PAGE || {}).img || "img/", ease = (x) => ((x = clamp(x, 0, 1)), x * x * (3 - 2 * x)), out = (x) => 1 - (1 - clamp(x, 0, 1)) ** 3;
 
@@ -80,8 +81,8 @@ const chat = $("chat"); if (chat) {
 const zero = $("zero"); if (zero) {
   const money = createMoney(IMG); let im = null, T = 0;
   run(zero, (dt, t) => {
-    if (!im) { im = new Image(); im.src = IMG + "zero.webp"; money.load(); } const [g, w, h] = fit(zero); if (!im.naturalWidth) return; T -= dt;
-    const n = 16, a = (0.5 - 0.5 * Math.cos((still ? 2.2 : t) * 0.95)) * (n - 1), i = Math.min(n - 2, Math.floor(a)), m = a - i, cw = im.naturalWidth / 4, ch = im.naturalHeight / 4, z = Math.min(h - 26, (w - 56) * 1.36), x = (z * cw) / ch, y0 = h - z - 14, cell = (q, o) => { g.globalAlpha = o; g.drawImage(im, (q % 4) * cw, Math.floor(q / 4) * ch, cw, ch, w / 2 - x / 2, y0 + (still ? 0 : Math.sin(t * 1.3) * 3), x, z); };
+    if (!im) { im = pic(IMG + "zero.webp"); money.load(); } const [g, w, h] = fit(zero); if (!im.bit) return; T -= dt;
+    const n = 16, a = (0.5 - 0.5 * Math.cos((still ? 2.2 : t) * 0.95)) * (n - 1), i = Math.min(n - 2, Math.floor(a)), m = a - i, cw = im.bit.width / 4, ch = im.bit.height / 4, z = Math.min(h - 26, (w - 56) * 1.36), x = (z * cw) / ch, y0 = h - z - 14, cell = (q, o) => { g.globalAlpha = o; g.drawImage(im.bit, (q % 4) * cw, Math.floor(q / 4) * ch, cw, ch, w / 2 - x / 2, y0 + (still ? 0 : Math.sin(t * 1.3) * 3), x, z); };
     g.globalCompositeOperation = "lighter"; cell(i, 1 - m); cell(i + 1, m); g.globalAlpha = 1; g.globalCompositeOperation = "source-over"; if (!still) { if (T < 0) { T = 3.4; money.toss(w / 2, y0 + z * 0.5, 9, w * 1.5, h, { size: 1.05, wide: 0.55, up: 0.95 }); } money.draw(g, dt, w, h); }
   });
 }

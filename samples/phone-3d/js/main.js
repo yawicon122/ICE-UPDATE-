@@ -17,14 +17,14 @@ const jump = (y) => { if (LEN) LEN.scrollTo(y, { immediate: true, force: true })
 
 /* Where the story is (ps). It follows the scroll softly. It waits at the question. After the answer (or when somebody scrolls on) the trade plays by itself, fast, and it waits again at the win. */
 let ps = placeOf(screens()), run = null, waited = 0, asked = still || ps >= AT.ask, direct = false, idle = 0;
-const play = () => { asked = true; direct = false; run = { t: 0, from: Math.min(ps, AT.play) }; if (eng && eng.play) eng.play(); };
+const play = () => { asked = stopped = true; held = 0; direct = false; run = { t: 0, from: Math.min(ps, AT.play) }; if (eng && eng.play) eng.play(); };
 function follow(dt) {
   const goal = placeOf(screens()); idle += dt;
   if (run) { if (goal < AT.ask - 0.004) run = null; else { const c = eng && eng.clock ? eng.clock() : -1, on = goal > AT.win + 0.004; run.t = c > 0 && !on ? Math.max(run.t, c) : run.t + dt * (on ? 2.6 : 1); ps = still ? AT.win : runAt(run.t, run.from); idle = 0; if (still || run.t >= RUN_S) { run = null; ps = AT.win; } return; } }
   let to = goal; if (!direct && goal >= AT.ask && ps <= AT.ask + 1e-4) { to = AT.ask; if (ps > AT.ask - 1e-3) { waited += dt; if (waited > 1.3) asked = true; if (asked && goal > AT.ask + 1e-4) { play(); return; } } }
   const d = to - ps; if (Math.abs(d) < 3e-5) { ps = to; direct = false; } else ps += clamp(d * (1 - Math.exp(-dt * 15)), -1.1 * dt, 1.1 * dt);
 }
-const go = (p) => { direct = asked = true; run = null; jump(yOf(p)); };        // straight to a part of the story, without the stops
+const go = (p) => { direct = asked = true; if (p > AT.ask) stopped = true; run = null; held = 0; jump(yOf(p)); };        // straight to a part of the story, without the stops
 
 /* the stop at the question: the first time somebody arrives, the page is held for a moment, so a fast swipe cannot fly past it */
 let was = null, held = 0, stopped = asked; const touch = matchMedia("(pointer: coarse)").matches;
@@ -136,7 +136,7 @@ async function start() {
 }
 let shown = false, told = -1, cued = false;
 function tell() {                                                 // the words, the bear and the small sign that says "keep scrolling"
-  const p = (cur = ps), s = state(p); if (p !== told) { told = p; words(p, s.q); bearTalk(p, s.q); }
+  const p = (cur = ps), s = state(p); if (p !== told) { if (p > 0.15 && told <= 0.15) bear.ready(); told = p; words(p, s.q); bearTalk(p, s.q); }
   const c = idle > 1.7 && !run && p > 0.09 && p < AT.join && !(p >= AT.call && p < AT.honest); if (c !== cued) { cued = c; $("cue").classList.toggle("on", c); view.classList.toggle("cued", c); } return s;
 }
 function loop(now) {

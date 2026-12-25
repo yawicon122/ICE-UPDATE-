@@ -1,14 +1,16 @@
 /* Ice's polar bear, drawn from his picture sheets (bear-data.js, img/bear-*.webp). He melts from one picture into the next, so every move is smooth.
    Moves: cheer, wave, talk, idle, push, walk (they loop), lift, down (from 0 to 1). */
+import { pic } from "./pic.js";
+
 const D = window.BD, P_ = window.ICE_PAGE || {}, HERE = P_.img || "img/", THERE = P_.bear || "../../preview/assistant/", sheets = [];
-const sheet = (i) => { if (!sheets[i]) { sheets[i] = new Image(); sheets[i].decoding = "async"; sheets[i].src = i < D.atlas.length ? HERE + D.atlas[i] : THERE + D.walk; } return sheets[i]; };
-export const MOVE = D || { n: {}, lift: [1], down: [1], reach: 0.4, step: 0.4 }, load = (name) => D && sheet(D.f[name + 0][0]), ready = (name) => { const s = load(name); return !!s && s.complete && s.naturalWidth > 0; };
+const sheet = (i) => { return sheets[i] || (sheets[i] = pic(i < D.atlas.length ? HERE + D.atlas[i] : THERE + D.walk)); };
+export const MOVE = D || { n: {}, lift: [1], down: [1], reach: 0.4, step: 0.4 }, load = (name) => D && sheet(D.f[name + 0][0]), ready = (name) => { const s = load(name); return !!s && !!s.bit; };
 /* a list of numbers, read between its places */
 export const at = (list, u) => { const a = Math.max(0, Math.min(1, u)) * (list.length - 1), i = Math.min(list.length - 2, Math.floor(a)); return list.length < 2 ? list[0] : list[i] + (list[i + 1] - list[i]) * (a - i); };
 let mix = null;
 /* x, y: where his feet stand, h: how tall he is, u: how far the move is (looping moves: 1 = once round) */
 export function drawBear(g, name, u, x, y, h, { flip = 1, sx = 1, sy = 1, rot = 0, alpha = 1 } = {}) {
-  if (!ready(name)) return false; const n = D.n[name], once = name === "lift" || name === "down", a = once ? Math.max(0, Math.min(1, u)) * (n - 1) : (((u % 1) + 1) % 1) * n, i = Math.min(once ? n - 2 : n - 1, Math.floor(a)), m = a - i, A = D.f[name + i], B = D.f[name + (once ? i + 1 : (i + 1) % n)], im = sheet(A[0]), k = h / D.tall[A[0]];
+  if (!ready(name)) return false; const n = D.n[name], once = name === "lift" || name === "down", a = once ? Math.max(0, Math.min(1, u)) * (n - 1) : (((u % 1) + 1) % 1) * n, i = Math.min(once ? n - 2 : n - 1, Math.floor(a)), m = a - i, A = D.f[name + i], B = D.f[name + (once ? i + 1 : (i + 1) % n)], im = sheet(A[0]).bit, k = h / D.tall[A[0]];
   const one = (c, f, o) => { c.globalAlpha = o; c.drawImage(im, f[1], f[2], f[3], f[4], -f[5] * k, -f[6] * k, f[3] * k, f[4] * k); };
   g.save(); g.translate(x, y); g.rotate(rot); g.scale(flip * sx, sy);
   if (m < 0.04 || m > 0.96) one(g, m < 0.5 ? A : B, alpha);

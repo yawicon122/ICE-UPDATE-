@@ -3,11 +3,12 @@ import { actor, fit, load } from "./bearkit.js";
 
 export function createBear({ still }) {
   const box = document.getElementById("bear"), c = document.getElementById("bearc"), bub = document.getElementById("bub"), champ = document.getElementById("champ"), yes = document.getElementById("yes"), btn = document.getElementById("share");
-  if (!box || !window.BD) return { say() {}, win() {}, hide() {}, frame() {} };
+  if (!box || !window.BD) return { ready() {}, say() {}, win() {}, hide() {}, frame() {} };
   const him = actor(), hero = actor(); let on = "", text = "", t = 0, joy = 0, dip = 0, dv = 0, drawn = 0;
   c.addEventListener("click", () => { joy = 1.9; bub.textContent = "Join free. I'll see you there!"; });
   const show = (what, word) => { if (on === what && text === word) return; if (on !== what) { t = 0; drawn = 0; } on = what; text = word; joy = 0; (what === "say" ? bub : yes).textContent = word; box.classList.toggle("on", what === "say"); champ.parentNode.classList.toggle("won", what === "win"); load(what === "win" ? "cheer" : "wave"); load("talk"); };
   return {
+    ready() { load("cheer"); load("talk"); },                       // fetch his pictures before he is needed
     say(word) { show("say", word); }, win(word) { show("win", word); },
     hide() { if (!on) return; on = ""; box.classList.remove("on"); champ.parentNode.classList.remove("won"); btn.style.transform = ""; },
     frame(dt) {

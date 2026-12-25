@@ -66,7 +66,7 @@ function words(p, q) {
 /* ---------- sound, only when switched on ---------- */
 const sound = createSound(); $("snd").addEventListener("click", () => { const on = sound.toggle(); $("snd").classList.toggle("on", on); $("snd").setAttribute("aria-pressed", on); if (on) sound.play("ding"); });
 document.addEventListener("visibilitychange", () => sound.hide(document.hidden));
-const FXN = { strike: "thunder", blast: "boom", crack: "crack", zap: "zap", far: "far", splash: "splash" };
+const FXN = { strike: "thunder", blast: "boom", crack: "crack", zap: "zap", far: "far", splash: "splash", fire: "fire" };
 const onEvent = (n, i) => { if (n === "target") { sound.play(i === 2 ? "chime" : "ding"); buzz(i === 2 ? [30, 40, 60] : 20); } else { sound.play(FXN[n], n === "zap" ? 0.14 : 0.05); if (n === "blast") { sound.play("tinkle"); buzz(40); } } };
 
 /* ---------- things that happen once when the story passes them ---------- */
@@ -105,10 +105,9 @@ const bearTalk = (p) => { if (p > AT.honest + 0.02 && p < AT.brokers - 0.012) be
 
 /* ---------- start ---------- */
 const G = guessLevel(), MEM = G.forced ? null : recall(G.gpu); let film = !G.gl2 || (G.level === 0 && !G.forced) || !!(MEM && MEM.film) || /[?&]film\b/.test(QS);
-let age = 0, lastNow = 0, t = 0, vis = true, bk = -1, pace = null, slowN = 0;
+let age = 0, lastNow = 0, t = 0, bk = -1, pace = null, slowN = 0;
 const size = () => { measureStage(); if (eng) eng.resize(view.clientWidth, view.clientHeight); };
 let sw = innerWidth; addEventListener("resize", () => { if (innerWidth !== sw || Math.abs(view.clientHeight - (size.h || 0)) > 1) { sw = innerWidth; size.h = view.clientHeight; size(); } });
-new IntersectionObserver((e) => (vis = e[0].isIntersecting), { rootMargin: "10%" }).observe(view);
 
 async function start() {
   const args = { canvas: $("gl"), img: IMG, logos: LOGOS, brokers: BROKERS, still, onEvent };
@@ -118,8 +117,9 @@ async function start() {
 }
 let shown = false;
 function loop(now) {
-  requestAnimationFrame(loop); if (document.hidden) { lastNow = 0; return; } const p = (cur = progress()), s0 = state(p); if (p !== loop.p) { loop.p = p; words(p, s0.q); bearTalk(p); }
-  if (!vis) { lastNow = 0; return; } if (pace && pace.skip(now / 1000)) return;
+  requestAnimationFrame(loop); const p = (cur = progress()), s0 = state(p); if (p !== loop.p) { loop.p = p; words(p, s0.q); bearTalk(p); }
+  if (scrollY > stageTop + stageLen + innerHeight * 1.1) { lastNow = 0; return; }                   // the story is out of sight: rest
+  if (pace && pace.skip(now / 1000)) return;
   const raw = lastNow ? (now - lastNow) / 1000 : 1 / 60, dt = Math.min(raw, 1 / 20); lastNow = now; t += dt; if (shown) age += dt;
   P.ptr.x += (P.ptr.tx - P.ptr.x) * 0.06; P.ptr.y += (P.ptr.ty - P.ptr.y) * 0.06;
   if (!(F && F.dir === 1) && !(M && moved)) { const goal = Math.round((spin + sv * 0.22) / 360) * 360; sv += ((goal - spin) * 26 - sv * 7.5) * dt; spin += sv * dt; if (Math.abs(goal - spin) < 0.05 && Math.abs(sv) < 0.5) { spin = 0; sv = 0; } ringV *= Math.exp(-dt * 2.2); ringA += (still ? 0 : 0.32 + ringV) * dt; }

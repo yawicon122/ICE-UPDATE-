@@ -54,8 +54,9 @@ nav .join { padding: 11px 17px; border-radius: 99px; background: rgba(255, 255, 
 .shade { position: absolute; inset: 0; top: 0; left: 0; right: 0; bottom: 0; pointer-events: none; background: linear-gradient(180deg, rgba(3, 5, 11, 0.62) 0, rgba(3, 5, 11, 0.34) 13%, rgba(3, 5, 11, 0) 27%, rgba(3, 5, 11, 0) 80%, rgba(3, 5, 11, 0.5) 100%); }
 .cap { position: absolute; left: 0; right: 0; top: calc(55px + env(safe-area-inset-top)); padding: 0 20px; text-align: center; pointer-events: none; opacity: 0; visibility: hidden; transform: translateY(-6px); transition: opacity 0.22s, transform 0.22s, visibility 0s 0.22s; }
 .cap.on { opacity: 1; visibility: visible; transform: none; transition: opacity 0.35s, transform 0.5s var(--out), visibility 0s; }
+.cap, .end { text-shadow: 0 0 16px rgba(3, 5, 11, 0.8), 0 1px 3px rgba(3, 5, 11, 0.7); }
 .cap h2 { font-size: min(9.2vw, 5.6vh, 60px); }
-.cap p { max-width: 27em; margin: 7px auto 0; color: #c3ccdb; font-size: 15px; line-height: 1.38; text-wrap: balance; }
+.cap p { max-width: 27em; margin: 7px auto 0; color: #dde4f0; font-size: 15px; line-height: 1.38; text-wrap: balance; }
 .cap.on p { animation: up 0.55s var(--out) 0.12s both; }
 @keyframes up { from { opacity: 0; transform: translateY(8px); } }
 .hero h1 { font-size: min(14vw, 7.6vh, 104px); line-height: 0.96; }

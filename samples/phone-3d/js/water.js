@@ -3,10 +3,10 @@
 import { WebGLRenderTarget, Mesh, PlaneGeometry, ShaderMaterial, Vector2, Vector3, Vector4, Matrix4, HalfFloatType, LinearMipmapLinearFilter, LinearFilter } from "./three.min.js";
 
 export function createWater({ renderer, scene, camera, sea, space, level }) {
-  const U = { tN: { value: sea }, tS: { value: space.tex }, tR: { value: null }, uRS: { value: new Vector2(8, 8) }, uT: { value: 0 }, uH: { value: 0.5 }, uRO: { value: 0 }, uFl: { value: new Vector4(0.5, 0, 0, 0) }, uRp: { value: Array.from({ length: 6 }, () => new Vector4(0, 0, -9, 0)) }, uNR: { value: 0 }, uK: { value: 1 }, uSun: { value: new Vector3(1, 0.7, 0) } };
+  const U = { tN: { value: sea }, tS: { value: space.tex }, tR: { value: null }, uRS: { value: new Vector2(8, 8) }, uT: { value: 0 }, uH: { value: 0.5 }, uRO: { value: 0 }, uFl: { value: new Vector4(0.5, 0, 0, 0) }, uRp: { value: Array.from({ length: 6 }, () => new Vector4(0, 0, -9, 0)) }, uNR: { value: 0 }, uK: { value: 1 }, uSun: { value: new Vector3(1, 0.7, 0) }, uWarm: { value: new Vector4(0.5, 0, 0.2, 0) } };
   const m = new Mesh(new PlaneGeometry(30000, 9000), new ShaderMaterial({ uniforms: U, defines: { TAPS: level > 2 ? 5 : level > 1 ? 3 : 1, FINE: level > 1 ? 1 : 0 },
     vertexShader: "varying vec3 vW;void main(){vec4 w=modelMatrix*vec4(position,1.);vW=w.xyz;gl_Position=projectionMatrix*viewMatrix*w;}",
-    fragmentShader: `varying vec3 vW;uniform sampler2D tN;uniform sampler2D tS;uniform sampler2D tR;uniform vec2 uRS;uniform float uT;uniform float uH;uniform float uRO;uniform vec4 uFl;uniform vec4 uRp[6];uniform int uNR;uniform float uK;uniform vec3 uSun;
+    fragmentShader: `varying vec3 vW;uniform sampler2D tN;uniform sampler2D tS;uniform sampler2D tR;uniform vec2 uRS;uniform float uT;uniform float uH;uniform float uRO;uniform vec4 uFl;uniform vec4 uRp[6];uniform int uNR;uniform float uK;uniform vec3 uSun;uniform vec4 uWarm;
       void main(){vec2 P=vW.xz/uK;vec3 V=cameraPosition-vW;float D=length(V);V/=D;D/=uK;float nearf=exp(-D/2600.);
         vec2 n=(texture2D(tN,P*.00135+uT*vec2(.0075,.0045)).rg-.5)*1.15+(texture2D(tN,P.yx*.0036+uT*vec2(-.0100,.0130)).rg-.5)*.85;
         #if FINE
@@ -19,6 +19,7 @@ export function createWater({ renderer, scene, camera, sea, space, level }) {
         vec3 sky=vec3(0.);float ws=0.;for(int i=0;i<TAPS;i++){float k=float(i)-float(TAPS-1)*.5;float w=exp(-k*k*.35);sky+=min(texture2D(tS,mv+o+vec2(0.,k*(.006+.05*below))+n*vec2(.05,.02)*k,bl).rgb,vec3(9.))*w;ws+=w;}sky/=ws;
         vec4 r=uRO>.5?texture2D(tR,uv*vec2(1.,1.)+o*vec2(.55,.42),bl*.55):vec4(0.);vec3 refl=sky*(1.-min(r.a,1.))+r.rgb;
         vec3 col=vec3(.0011,.0022,.0046)+refl*min(f*1.55,1.)+vec3(.50,.56,1.)*uFl.z*(.010+.10*f+.12*ring)+vec3(.35,.55,.85)*ring*.010;
+        float wx=(uv.x-uWarm.x+n.x*(.35+below*1.6))/uWarm.z;col+=vec3(1.,.36,.075)*uWarm.y*exp(-wx*wx)*(.05+f)*exp(-below*1.9)*(.55+.45*smoothstep(-.05,.12,n.y));                       // the fire's light on the waves
         gl_FragColor=vec4(col,1.);
         #include <tonemapping_fragment>
         #include <colorspace_fragment>

@@ -54,6 +54,7 @@ export function state(p) {
   const fear = q > 0 && q < 1.2 ? ease(seg(q, 0.04, 0.34)) * (1 - ease(seg(q, 0.5, 1.05))) : 0;
   return {
     p, q, price: now.price, close, honest, brokers, join, fear,
+    fire: clamp(1 - 0.45 * close * (1 - ease(seg(q, hits[2] - 0.3, hits[2] + 0.6))) - 0.55 * honest - 0.35 * brokers + 0.35 * fear, 0.2, 1),      // how strong the phone burns
     note: p > AT.brokers ? spring(seg(p, AT.join + 0.012, AT.join + 0.034), 1.1) : spring(seg(p, AT.buzz, AT.buzz + 0.018), 1.1), page: ease5(seg(p, AT.page, AT.page + 0.032)) * (1 - ease5(seg(p, AT.join - 0.02, AT.join + 0.008))),   // at the end the lock screen is back, with the next message
     entry: ease(seg(p, AT.entry, AT.entry + 0.02)), stop: ease(seg(p, AT.stop, AT.stop + 0.02)), targets: [0, 1, 2].map((n) => ease(seg(p, AT.targets + n * 0.012, AT.targets + 0.02 + n * 0.012))),
     hit: hits.map((h) => (q >= h && q > 0 ? 1 : 0)), gold: Math.max(ease(seg(q, hits[2], hits[2] + 0.9)) * (1 - ease(seg(p, AT.honest - 0.01, AT.honest + 0.03))), ease(seg(p, AT.join - 0.01, AT.join + 0.035)))

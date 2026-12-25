@@ -19,6 +19,7 @@ Everything for this page is in this folder. There is **no build step**: change a
 | `js/scene.js` | The 3D scene: where the phone stands in each part (`target()`), the opening, the strikes, the brokers |
 | `js/phone.js` | The phone itself and what is on its screen (lock screen, message, signal page, chart) |
 | `js/ice.js` | The block of ice, the flying pieces, the cold burst, frost and cracks on the glass |
+| `js/fire.js` | The flames around the phone (a real gas simulation, `img/fire*.webp`) |
 | `js/bolts.js`, `js/bolts-data.js` | Lightning, and its grown shapes |
 | `js/gold.js` | Ice's gold coins and the sparks |
 | `js/space.js` | The Earth at night, the sun, the storm clouds |
@@ -43,6 +44,8 @@ Shared with the rest of the site: `../../studio/vendor/` (GSAP, ScrollTrigger, S
 - how big the phone is and how it stands: `target()` in `js/scene.js`
 - the opening blast: `opening()` in `js/scene.js`
 - the strike that wakes the phone, the crack when the price drops, the gold at a target: `wake()`, `lowPoint()`, `hitTarget()` in `js/scene.js`
+- how strong the phone burns in each part: `fire` in `js/story.js`
+- the storm behind the phone: `farStrike()` in `js/scene.js`, and `boltT` for how often it strikes
 - the lightning that follows the finger: `trail()` in `js/scene.js`
 - the words on the phone's screen: `drawLock()`, `drawNote()`, `drawPage()` in `js/phone.js`
 - what the bear says: `bearTalk` in `js/main.js`
@@ -62,7 +65,8 @@ Shared with the rest of the site: `../../studio/vendor/` (GSAP, ScrollTrigger, S
 
 - Professional first: one clear message at a time, dark, real gold and ice.
 - The page says that the signals are free, and explains what Ice Update is.
-- The blast when the page opens, and the lightning that follows your finger when you scroll.
+- The blast when the page opens, the phone on fire, the lightning that strikes behind it, and the lightning that follows your finger when you scroll.
+- The phone never just sits there: it floats, sways and now and then turns all the way round.
 - The camera stays still (a moving or shaking camera makes people dizzy). Not too bright, and always smooth.
 - Everyone sees the animation, also people with an old phone.
 - No rain, no black hole, nothing to choose between powers.

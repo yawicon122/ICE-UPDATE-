@@ -10,6 +10,7 @@ import { createIce } from "./ice.js";
 import { createBolts } from "./bolts.js";
 import BOLTS from "./bolts-data.js";
 import { createGold } from "./gold.js";
+import { createFire } from "./fire.js";
 import { createPost } from "./post.js";
 import { FULL } from "./quality.js";
 import { AT, clamp, lerp, seg, ease, ease5, spring } from "./story.js";
@@ -27,10 +28,10 @@ export async function createScene({ canvas, level, img, logos, brokers, still, o
     const i = new Image(); i.crossOrigin = "anonymous"; i.src = from + f; try { await i.decode(); } catch (e) { await new Promise((ok) => { if (i.complete) ok(); else i.onload = i.onerror = ok; }); }
     if (i.naturalWidth) { t.image = i; t.needsUpdate = true; } return t;
   };
-  const [night, clouds, storm, stormA, studio, sea, flake, frost, crack, boom, move, day, coinA, coinB, wall] = await Promise.all([
+  const [night, clouds, storm, stormA, studio, sea, flake, frost, crack, boom, move, day, coinA, coinB, wall, fire, fireFront, fireMove] = await Promise.all([
     load("earth-night.jpg", { srgb: true }), load("earth-clouds.jpg"), load("storm.jpg", { repeat: true }), load("storm-a.jpg", { repeat: true }), load("studio.jpg"), load("sea.jpg", { repeat: true }), load("flake.webp"), load("frost.jpg"), load("crack.jpg"),
-    load("boom.webp"), load("boom-move.png", { mip: false }), load("earth-day.jpg", { srgb: true }), load("coin-a.jpg"), load("coin-b.jpg"), load("wall.jpg", { srgb: true, mip: false })]);
-  const tex = { night, day, clouds, storm, stormA, studio, sea, flake, frost, crack, boom, move, coinA, coinB }; studio.wrapS = RepeatWrapping;
+    load("boom.webp"), load("boom-move.png", { mip: false }), load("earth-day.jpg", { srgb: true }), load("coin-a.jpg"), load("coin-b.jpg"), load("wall.jpg", { srgb: true, mip: false }), load("fire.webp", { mip: false }), load("fire-front.webp", { mip: false }), load("fire-move.png", { mip: false })]);
+  const tex = { night, day, clouds, storm, stormA, studio, sea, flake, frost, crack, boom, move, coinA, coinB, fire, fireFront, fireMove }; studio.wrapS = RepeatWrapping;
 
   const scene = new Scene(), camera = new PerspectiveCamera(FOV, 1, 5, 40000);
   /* ---------- light: a real photo studio, turned down to night; metal and glass mirror it ---------- */
@@ -42,7 +43,7 @@ export async function createScene({ canvas, level, img, logos, brokers, still, o
 
   const space = createSpace({ renderer, tex, level }), water = createWater({ renderer, scene, camera, sea, space, level }); scene.add(space.back, space.storm);
   const phone = createPhone({ level, aniso: ANI, flake, wall, lensTex: studio }), pg = phone.group; pg.rotation.order = "YXZ"; scene.add(pg);
-  const ice = createIce({ scene, phone, tex, space, water, level }), bolts = createBolts({ scene, data: BOLTS }), gold = createGold({ scene, tex, water, level });
+  const ice = createIce({ scene, phone, tex, space, water, level }), bolts = createBolts({ scene, data: BOLTS }), gold = createGold({ scene, tex, water, level }), flames = createFire({ scene, tex, level });
   const post = createPost({ renderer, scene, camera, level });
 
   /* ---------- the brokers: real cards in a slow ring around the phone ---------- */
@@ -60,23 +61,29 @@ export async function createScene({ canvas, level, img, logos, brokers, still, o
   const pose = { x: null, v: [0, 0, 0, 0, 0, 0] }, kick = (i, a) => { if (!still && pose.x) pose.v[i] += a; };        // 0 pitch, 1 turn, 2 lean, 3 left-right, 4 height, 5 size
   function target(s, t, ptr) {
     const wob = still ? 0 : 1, wide = W >= 900 && W >= H, a = PH * k, X = wide ? W * 0.2 : 0, top = wide ? H * 0.09 : Math.max(138, 0.205 * H), big = wide ? (H * 0.84) / a : Math.min((W * 0.74) / (PW * k), (H * 1.045 - top) / a), Y = (from, sc) => H * 0.5 - from - (a * sc) / 2;   // Y: from = how far the top of the phone is from the top of the picture
-    const hero = [5 - ptr.y * 7, -25 + Math.sin(t * 0.42) * 7 * wob + ptr.x * 20, 0, X, (wide ? Y(H * 0.15, 1.1) : Y(Math.max(0.30 * H, 198), 0.92)) + Math.sin(t * 0.8) * 4 * k * wob, wide ? 1.1 : 0.92];
+    const hero = [5 - ptr.y * 7 + Math.sin(t * 0.72 + 1) * 2.4 * wob, -20 + Math.sin(t * 0.72) * 15 * wob + ptr.x * 20, Math.sin(t * 0.72 + 2) * 1.6 * wob, X, (wide ? Y(H * 0.15, 1.1) : Y(Math.max(0.315 * H, 206), 0.92)) + Math.sin(t * 1.44) * 7 * k * wob, wide ? 1.1 : 0.92];
     const near = [1.5 - ptr.y * 4, Math.sin(t * 0.5) * 2.4 * wob + ptr.x * 9, 0, X, Y(top, big), big];
-    const honest = [4 - ptr.y * 6, 24 + Math.sin(t * 0.45) * 6 * wob + ptr.x * 18, 0, X, wide ? Y(H * 0.15, 1.1) : Y(0.30 * H, 0.9), wide ? 1.1 : 0.9];
+    const honest = [4 - ptr.y * 6, 22 + Math.sin(t * 0.72) * 13 * wob + ptr.x * 18, 0, X, wide ? Y(H * 0.15, 1.1) : Y(0.30 * H, 0.9), wide ? 1.1 : 0.9];
     const brok = [6 - ptr.y * 6, Math.sin(t * 0.4) * 5 * wob + ptr.x * 12, 0, X, wide ? Y(H * 0.26, 0.86) : Y(0.31 * H, 0.66), wide ? 0.86 : 0.66];
-    const join = [5 - ptr.y * 6, -22 + Math.sin(t * 0.4) * 8 * wob + ptr.x * 18, 0, X, wide ? Y(H * 0.15, 1.1) : Y(Math.max(66, 0.095 * H), clamp((H * 0.42 - 66) / a, 0.5, 0.86)), wide ? 1.1 : clamp((H * 0.42 - 66) / a, 0.5, 0.86)];
+    const join = [5 - ptr.y * 6, -18 + Math.sin(t * 0.72) * 15 * wob + ptr.x * 18, 0, X, wide ? Y(H * 0.15, 1.1) : Y(Math.max(66, 0.095 * H), clamp((H * 0.42 - 66) / a, 0.5, 0.86)), wide ? 1.1 : clamp((H * 0.42 - 66) / a, 0.5, 0.86)];
     const mix = (A, B, m) => A.map((v, i) => lerp(v, B[i], m)); let P = mix(hero, near, s.close); P = mix(P, honest, s.honest * (1 - s.close)); P = mix(P, brok, s.brokers); P = mix(P, join, s.join); if (s.fear > 0.02) { P[0] += Math.sin(t * 31) * s.fear * 0.35; P[2] += Math.sin(t * 27) * s.fear * 0.45; } return P;
   }
 
   /* ---------- things that happen ---------- */
   const A = new Vector3(), B = new Vector3(), C = new Vector3(), ray = new Raycaster(), ndc = new Vector2(), last = new Vector3(); let flash = 0, flashU = 0.5, ts = 1, tsT = -1, travel = 0, warm = 0, farT = 7, shockT = 9;
   const world = (u, v, out, z = 0) => { out.set(u * 2 - 1, v * 2 - 1, 0.5).unproject(camera).sub(camera.position).normalize(); const d = (z - camera.position.z) / out.z; return out.multiplyScalar(d).add(camera.position); };
-  const wet = (u, v, out) => { out.set(u * 2 - 1, v * 2 - 1, 0.5).unproject(camera).sub(camera.position).normalize(); if (out.y > -0.03) return null; const d = (FY - camera.position.y) / out.y; return out.multiplyScalar(d).add(camera.position); };
+  const wet = (u, v, out, least = 0.03) => { out.set(u * 2 - 1, v * 2 - 1, 0.5).unproject(camera).sub(camera.position).normalize(); if (out.y > -least) return null; const d = (FY - camera.position.y) / out.y; return out.multiplyScalar(d).add(camera.position); };
   const onScreen = (p) => { C.copy(p).project(camera); return [C.x * 0.5 + 0.5, C.y * 0.5 + 0.5]; };
   const doFlash = (u, a) => { flash = Math.max(flash, a); if (u > -9 && u < 9) flashU = u; }, shock = (u, v, a) => { post.st.shock.set(u, v, 0, a); shockT = 0; };
   const slow = () => { tsT = 0; };
   /* lightning from the clouds to p */
   function strike(p, { power = 1, w = 3.2, hit = null, quiet = false } = {}) { const to = p.clone(), [u] = onScreen(to); A.set(to.x + (R() - 0.5) * 0.34 * W, H * 0.56, to.z - 160 * k); bolts.strike(A, to, { w: w * k, power, hit: () => { doFlash(u, 0.95 * power); if (!quiet) onEvent("strike"); if (hit) hit(); } }); }
+  /* a strike far behind the phone, from the clouds down to the water */
+  function farStrike() {
+    const u = R() < 0.5 ? 0.05 + 0.27 * R() : 0.68 + 0.27 * R(), w = wet(u, water.U.uH.value - 0.012 - 0.03 * R(), new Vector3(), 0.002); if (!w) return; const far = (camZ - w.z) / camZ; A.set(w.x + (R() - 0.5) * 0.5 * W * far, H * 0.62 * far, w.z);
+    bolts.strike(A, w, { w: 2.1 * k * far, d: 0.75, power: 0.85, hit: () => { doFlash(u, 0.42 + R() * 0.3); water.ring(w.x, w.z, 1); onEvent(R() < 0.5 ? "far" : "strike"); } }); if (R() < 0.3) setTimeout(() => boltT = Math.min(boltT, 0.12), 160);
+  }
+  let lit0 = false, boltT = 3.4, spinT = 7.5, spinX = -1, emb = 0;
   const phoneTop = (out, x = 0) => { out.set(x, PH / 2, 0); pg.updateMatrixWorld(); return pg.localToWorld(out); };
   function wake() { strike(phoneTop(B, (R() - 0.5) * 60), { hit: () => { const p = phoneTop(new Vector3()); gold.sparks(p, 70, { speed: 420, life: [0.35, 1.1], cold: 0.75, up: 60 }, k); kick(0, 60); kick(1, 130); kick(4, -260 * k); water.ring(0, 40 * k, 1); } }); }
   function chartPoint(v, i, out) { const [x, y] = phone.V(phone.X(i), phone.Y(v)); out.set(x, y, PW * 0.05 + 7.5); pg.updateMatrixWorld(); return pg.localToWorld(out); }
@@ -115,21 +122,27 @@ export async function createScene({ canvas, level, img, logos, brokers, still, o
 
   /* ---------- every picture ---------- */
   let sunV = 0, screen = 0, yaw = 0; const hide = [space.back, space.storm];
-  function frame({ t, dt, age, s, ptr, spin = 0, film = false }) {                // film: used once, to record the pictures for film.js
+  function frame({ t, dt, age, s, ptr, spin = 0, film = false, calm = false }) {    // film, calm: only used to record the pictures for film.js
     if (tsT >= 0) { tsT += dt; ts = tsT < 0.09 ? 1 - ease(tsT / 0.09) * 0.88 : tsT < 0.45 ? 0.12 : lerp(0.12, 1, ease5(seg(tsT, 0.45, 1.25))); if (tsT > 1.25) { tsT = -1; ts = 1; } }
     rec = film; const T = target(s, t, ptr); if (!pose.x) pose.x = T.slice(); const lit = opening(age), K = [[10, 0.62], [8.5, 0.66], [10, 0.6], [10, 0.7], [9.5, 0.72], [10, 0.7]]; yaw = spin;
     if (still) { pose.x = T.slice(); pose.v.fill(0); } else for (let q = 0; q < 2; q++) for (let i = 0; i < 6; i++) { const h = dt / 2; pose.v[i] += ((T[i] - pose.x[i]) * K[i][0] * K[i][0] - 2 * K[i][1] * K[i][0] * pose.v[i]) * h; pose.x[i] += pose.v[i] * h; }
-    const [rx, ry, rz, px, py, sc] = pose.x; pg.position.set(px, py, 0); pg.rotation.set(rx * DEG, (ry + yaw) * DEG, rz * DEG); pg.scale.setScalar(k * Math.max(0.01, sc));
+    const [rx, ry, rz, px, py, sc] = pose.x;
+    if (!still && !calm) { const free = s.close < 0.02 && s.brokers < 0.02 && Math.abs(spin) < 1 && age > 5; if (spinX < 0) { spinT -= dt; if (spinT < 0 && free) { spinX = 0; spinT = 8.5; } } else { spinX += dt / 2.3; if (spinX >= 1) spinX = -1; } }                                    // now and then it turns all the way round
+    if (spinX > 0) yaw += 360 * ease5(spinX); pg.position.set(px, py, 0); pg.rotation.set(rx * DEG, (ry + yaw) * DEG, rz * DEG); pg.scale.setScalar(k * Math.max(0.01, sc));
     FY = Math.min(py - PH * k * sc * 0.5 - 30 * k, -0.2 * H); water.place(FY, k); water.horizon();
     screen += ((lit ? ease(seg(age, T0 + 0.1, T0 + 0.8)) : 0) - screen) * (1 - Math.exp(-dt * 8)); if (still) screen = 1;
     phone.gold.value = s.gold; phone.update(s, t, screen);
     if (!still && s.fear > 0 && age > 2.4) ice.frost(s.fear * 0.72, 0); else if (age > 2.4) ice.frost(0);
     // light
     flash *= Math.exp(-dt * (7 + 7 * R())); if (flash < 0.004) flash = 0; space.flash.set(flashU, 0.93, flash, 0); water.U.uFl.value.set(flashU, 0, flash, 0); flashL.intensity = flash * 5.5; flashL.position.set((flashU - 0.5) * 1600, 900, 260); ice.light(Math.min(1, flash));
-    warm = Math.max(0, warm - dt * 0.8); goldL.intensity = warm * 2.2 + s.gold * 0.8; goldL.position.set(60 * k, py + 40 * k, 260 * k);
+    warm = Math.max(0, warm - dt * 0.8); goldL.intensity = warm * 2.2 + s.gold * 0.8 + flames.burn * (1.5 + 0.35 * Math.sin(t * 17) * Math.sin(t * 7.3)); goldL.color.setHex(warm > 0.2 ? 0xffb84a : 0xff8a3a); goldL.position.set(40 * k, py - (1 - Math.min(1, warm)) * 150 * k, 230 * k);
     sunV += (clamp(seg(s.p, 0, 1) * 0.62 + s.join * 0.38, 0, 1) - sunV) * (1 - Math.exp(-dt * 3)); sunL.intensity = 0.5 + sunV * 1.7; space.update(t, sunV, 27 + s.p * 16 + t * 0.05);
     scene.environmentRotation.set(0, (still ? 0.6 : 0.6 + Math.sin(t * 0.17) * 0.5) + s.p * 3.4 + ptr.x * 0.7, 0); phone.glassU.uR.value = scene.environmentRotation.y; phone.glassU.uG.value = 1 - 0.7 * s.close;
     if (shockT < 2) { shockT += dt; const sh = post.st.shock; sh.z = shockT * 0.95; sh.w *= Math.exp(-dt * 3.2); if (shockT >= 2) sh.w = 0; }
+    // fire around the phone, its light, its sparks
+    const want = still || calm || age < T0 + 0.55 ? 0 : s.fire; if (want && !lit0) { lit0 = true; onEvent("fire"); } if (!still) flames.step(t, dt, want, s.close, pg.position, k * Math.max(0.01, sc), (ry + yaw) * DEG, rz * DEG, k); const fl = flames.burn * (0.82 + 0.18 * Math.sin(t * 17) * Math.sin(t * 7.3)), [fx] = onScreen(pg.position); water.U.uWarm.value.set(fx, fl * (level > 1 ? 0.5 : 0.9), 0.16 + 0.09 * sc, 0);
+    if (flames.burn > 0.25) { emb += dt * (level > 1 ? 26 : 12) * flames.burn; while (emb > 1) { emb--; const side = R(); C.set((side < 0.6 ? R() - 0.5 : side < 0.8 ? -0.5 : 0.5) * PW, side < 0.6 ? PH * 0.5 : (R() - 0.3) * PH * 0.6, -6); pg.localToWorld(C); gold.sparks(C, 1, { speed: 46, up: 120 + 130 * R(), grav: -70, drag: 0.7, life: [0.8, 2.1], size: [0.45, 1.5] }, k); } }
+    boltT -= dt; if (boltT < 0 && !still && !calm && age > 2.6) { boltT = (1.5 + 3 * R()) * (1 + s.close * 1.1); farStrike(); }
     farT -= dt; if (farT < 0 && !still && !film && age > 5) { farT = 8 + R() * 9; if (s.close < 0.3 || R() < 0.4) { const u = R(); doFlash(u, 0.25 + R() * 0.3); onEvent("far"); } }
     // brokers
     ring.visible = s.brokers > 0.01 && !film; let front = -1;
@@ -148,6 +161,6 @@ export async function createScene({ canvas, level, img, logos, brokers, still, o
   const steps = [() => setDpr(Math.min(dpr, 1.5)), () => { water.st.q = 0.3; water.st.every = 3; water.resize(W * dpr, H * dpr); post.setSamples(2); }, () => setDpr(Math.min(dpr, 1.2)), () => { water.st.mirror = false; }, () => { post.st.bloomOn = false; setDpr(1); }];
   function time(n = 3) { const gl = renderer.getContext(), px = new Uint8Array(4), one = () => { water.st.n = 0; water.reflect(hide); post.render(0); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px); }; one(); one(); const a = performance.now(); for (let i = 0; i < n; i++) one(); return (performance.now() - a) / n; }
   /* the same places in the picture, 0..1 from the left and from the bottom (for film.js) */
-  function marks() { const q = (v) => onScreen(v).map((x) => +x.toFixed(4)); pg.updateMatrixWorld(); const c = (x, y) => q(pg.localToWorld(new Vector3(x, y, 7))); return { top: c(0, PH / 2), box: [c(-PW / 2, PH / 2), c(PW / 2, PH / 2), c(PW / 2, -PH / 2), c(-PW / 2, -PH / 2)], at: (v, i) => q(chartPoint(v, i, new Vector3())), sun: space.sunAt(W, H, sunV) }; }
-  return { marks, renderer, scene, post, space, resize, frame, warm: warm_, tap, trail, wake, lowPoint, hitTarget, strike, steps, setDpr, time, get dpr() { return dpr; }, get k() { return k; }, liftFinger() { last.set(0, 0, 0); travel = 0; }, wet, water, kick, dispose() { renderer.dispose(); renderer.forceContextLoss && renderer.forceContextLoss(); } };
+  function marks() { const q = (v) => onScreen(v).map((x) => +x.toFixed(4)); pg.updateMatrixWorld(); const c = (x, y) => q(pg.localToWorld(new Vector3(x, y, 7))); return { top: c(0, PH / 2), box: [c(-PW / 2, PH / 2), c(PW / 2, PH / 2), c(PW / 2, -PH / 2), c(-PW / 2, -PH / 2)], at: (v, i) => q(chartPoint(v, i, new Vector3())), sun: space.sunAt(W, H, sunV), hz: +water.U.uH.value.toFixed(4) }; }
+  return { storm: farStrike, marks, renderer, scene, post, space, resize, frame, warm: warm_, tap, trail, wake, lowPoint, hitTarget, strike, steps, setDpr, time, get dpr() { return dpr; }, get k() { return k; }, liftFinger() { last.set(0, 0, 0); travel = 0; }, wet, water, kick, dispose() { renderer.dispose(); renderer.forceContextLoss && renderer.forceContextLoss(); } };
 }

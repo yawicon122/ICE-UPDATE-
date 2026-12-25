@@ -12,6 +12,8 @@ import { createBolts } from "./bolts.js";
 import BOLTS from "./bolts-data.js";
 import { createGold } from "./gold.js";
 import { createFire } from "./fire.js";
+import { createCash } from "./cash.js";
+import { createSplash } from "./splash.js";
 import { createPost } from "./post.js";
 import { FULL } from "./quality.js";
 import { AT, clamp, lerp, seg, ease, ease5, spring } from "./story.js";
@@ -29,10 +31,10 @@ export async function createScene({ canvas, level, img, logos, brokers, still, o
     const i = new Image(); i.crossOrigin = "anonymous"; i.src = from + f; try { await i.decode(); } catch (e) { await new Promise((ok) => { if (i.complete) ok(); else i.onload = i.onerror = ok; }); }
     if (i.naturalWidth) { t.image = i; t.needsUpdate = true; } return t;
   };
-  const [night, clouds, storm, stormA, studio, sea, flake, frost, crack, boom, move, day, coinA, coinB, wall, fire, fireFront, fireMove] = await Promise.all([
+  const [night, clouds, storm, stormA, studio, sea, flake, frost, crack, boom, move, day, coinA, coinB, wall, fire, fireFront, fireMove, money] = await Promise.all([
     load("earth-night.jpg", { srgb: true, repeat: true }), load("earth-clouds.jpg", { repeat: true }), load("storm.jpg", { repeat: true }), load("storm-a.jpg", { repeat: true }), load("studio.jpg"), load("sea.jpg", { repeat: true }), load("flake.webp"), load("frost.jpg"), load("crack.jpg"),
-    load("boom.webp"), load("boom-move.png", { mip: false }), load("earth-day.jpg", { srgb: true, repeat: true }), load("coin-a.jpg"), load("coin-b.jpg"), load("wall.webp", { srgb: true, mip: false }), load("fire.webp", { mip: false }), load("fire-front.webp", { mip: false }), load("fire-move.png", { mip: false })]);
-  const tex = { night, day, clouds, storm, stormA, studio, sea, flake, frost, crack, boom, move, coinA, coinB, fire, fireFront, fireMove }; studio.wrapS = RepeatWrapping;
+    load("boom.webp"), load("boom-move.png", { mip: false }), load("earth-day.jpg", { srgb: true, repeat: true }), load("coin-a.jpg"), load("coin-b.jpg"), load("wall.webp", { srgb: true, mip: false }), load("fire.webp", { mip: false }), load("fire-front.webp", { mip: false }), load("fire-move.png", { mip: false }), load("note.webp", { srgb: true })]);
+  const tex = { night, day, clouds, storm, stormA, studio, sea, flake, frost, crack, boom, move, coinA, coinB, fire, fireFront, fireMove, money }; studio.wrapS = RepeatWrapping;
 
   const scene = new Scene(), camera = new PerspectiveCamera(FOV, 1, 5, 40000);
   /* ---------- light: a real photo studio, turned down to night; metal and glass mirror it ---------- */
@@ -44,7 +46,7 @@ export async function createScene({ canvas, level, img, logos, brokers, still, o
 
   const space = createSpace({ renderer, tex, level }), water = createWater({ renderer, scene, camera, sea, space, level }); scene.add(space.back, space.storm, space.fly);
   const lights = createStudio(), phone = createPhone({ level, aniso: ANI, flake, wall, studio: lights }), pg = phone.group; pg.rotation.order = "YXZ"; scene.add(pg);
-  const ice = createIce({ scene, phone, tex, space, water, level }), bolts = createBolts({ scene, data: BOLTS }), gold = createGold({ scene, tex, water, level }), flames = createFire({ scene, tex, level });
+  const ice = createIce({ scene, phone, tex, space, water, level }), bolts = createBolts({ scene, data: BOLTS }), gold = createGold({ scene, tex, water, level }), flames = createFire({ scene, tex, level }), cash = createCash({ scene, tex: money, water, level }), splash = createSplash({ scene, gold, level }); water.splash = (x, y, z, a) => splash.hit(x, y, z, a, k, clamp(1 - Math.abs(x - pg.position.x) / (260 * k), 0, 1));
   const post = createPost({ renderer, scene, camera, level });
 
   /* ---------- the brokers: real cards in a slow ring around the phone ---------- */
@@ -88,14 +90,14 @@ export async function createScene({ canvas, level, img, logos, brokers, still, o
     const u = R() < 0.5 ? 0.05 + 0.27 * R() : 0.68 + 0.27 * R(), w = wet(u, water.U.uH.value - 0.012 - 0.03 * R(), new Vector3(), 0.002); if (!w) return; const far = (camZ - w.z) / camZ; A.set(w.x + (R() - 0.5) * 0.5 * W * far, H * 0.62 * far, w.z);
     bolts.strike(A, w, { w: 2.1 * k * far, d: 0.75, power: 0.85, hit: () => { doFlash(u, 0.42 + R() * 0.3); water.ring(w.x, w.z, 1); onEvent(R() < 0.5 ? "far" : "strike"); } }); if (R() < 0.3) setTimeout(() => boltT = Math.min(boltT, 0.12), 160);
   }
-  let lit0 = false, boltT = 3.4, spinT = 4.6, spinX = -1, show = 0, emb = 0;
+  let lit0 = false, boltT = 3.4, spinT = 5.4, spinX = -1, show = 0, emb = 0;
   const phoneTop = (out, x = 0) => { out.set(x, PH / 2, 0); pg.updateMatrixWorld(); return pg.localToWorld(out); };
   function wake() { strike(phoneTop(B, (R() - 0.5) * 60), { hit: () => { const p = phoneTop(new Vector3()); gold.sparks(p, 70, { speed: 420, life: [0.35, 1.1], cold: 0.75, up: 60 }, k); kick(0, 60); kick(1, 130); kick(4, -260 * k); water.ring(0, 40 * k, 1); } }); }
   function chartPoint(v, i, out) { const [x, y] = phone.V(phone.X(i), phone.Y(v)); out.set(x, y, PW * 0.05 + 7.5); pg.updateMatrixWorld(); return pg.localToWorld(out); }
   function lowPoint(v, i) { const [x, y] = phone.V(phone.X(i), phone.Y(v)); ice.crack(x / phone.SW + 0.5, y / phone.SH + 0.5); chartPoint(v, i, B); gold.sparks(B, 26, { speed: 170, cold: 1, life: [0.3, 0.8] }, k); kick(0, -50); kick(5, -0.25); onEvent("crack"); }
   function hitTarget(n, v, i) {
     chartPoint(v, i, B); const at = B.clone(); warm = n === 2 ? 1.4 : 0.8; gold.sparks(at, n === 2 ? 170 : 70, { speed: n === 2 ? 520 : 300, life: [0.4, 1.4], up: 90 }, k); gold.toss(at, n === 2 ? 34 : 4 + n * 2, n === 2 ? { speed: 330, up: 620, size: [8, 13] } : { speed: 170, up: 430, size: [8, 10] }, k); kick(5, n === 2 ? 0.9 : 0.4);
-    if (n === 2) { strike(phoneTop(B, 20), { power: 0.9, quiet: true }); } onEvent("target", n);
+    if (n === 2) { strike(phoneTop(B, 20), { power: 0.9, quiet: true }); cash.rain(cash.N, { width: W * 1.5, top: H * 0.55, depth: 520 * k }, k); } onEvent("target", n);
   }
   function trail(u, v, du, dv, dt) {                             // the lightning that follows a finger while it scrolls
     if (still || dt <= 0) return; const a = W / H, sp = Math.hypot(du * a, dv) / dt; if (sp < 0.28) { travel *= 0.9; return; } world(u, v, B, 34 * k); travel += Math.hypot(du * a, dv);
@@ -120,7 +122,8 @@ export async function createScene({ canvas, level, img, logos, brokers, still, o
     if (step_ < 4) ice.cracks(step_ ? lerp([0, 0.34, 0.66, 1.15][step_ - 1], [0, 0.34, 0.66, 1.15][step_], ease5(seg(age, CR[step_ - 1], CR[step_ - 1] + 0.12))) : 0);
     if (age > T0 && step_ < 4) {
       step_ = 4; ice.block.visible = false; pg.getWorldPosition(C); const c = C.clone(), q = k * pose.x[5]; ice.shatter(c, 200, { w: ice.BX * q, h: ice.BY * q, speed: 860, size: [5, 25], up: 110, life: rec ? 0.68 : 1 }, k); ice.burst(c, 660 * k, k);
-      gold.sparks(c, level > 1 ? 420 : 160, { speed: 980, life: [0.4, 1.9], size: [0.4, 1.9], cold: 0.8, w: PW * q, h: PH * q }, k); doFlash(0.5, 1.4); shock(...onScreen(c), 0.3); water.ring(0, 0, 1.6); slow(); kick(5, 1.1); kick(1, 240); strike(phoneTop(B, -30), { quiet: true }); onEvent("blast");
+      gold.sparks(c, level > 1 ? 420 : 160, { speed: 980, life: [0.4, 1.9], size: [0.4, 1.9], cold: 0.8, w: PW * q, h: PH * q }, k); doFlash(0.5, 1.4); shock(...onScreen(c), 0.3); water.ring(0, 0, 1.6); water.U.uChop.value = 1; ice.hurry(rec); setTimeout(() => water.ring(0, 20 * k, 1.5), 260); setTimeout(() => water.ring(0, 0, 1.3), 620); slow(); kick(5, 1.1); kick(1, 240); strike(phoneTop(B, -30), { quiet: true });
+      cash.burst(c, level > 2 ? 36 : level > 1 ? 24 : 14, { w: PW * q, h: PH * q, hurry: rec ? 1.35 : 1 }, k); gold.toss(c, level > 2 ? 30 : level > 1 ? 20 : 12, { speed: 620, up: 560, size: [8, 13], z: 0.8, d: 2.4 }, k); onEvent("blast");       // paper money and gold coins fly out of the ice
     }
     if (age < 2.6) ice.frost(step_ > 3 ? 1.02 * (1 - ease(seg(age, T0 + 0.12, 2.55))) : 1.02); return step_ > 3 ? 1 : 0;
   }
@@ -154,7 +157,7 @@ export async function createScene({ canvas, level, img, logos, brokers, still, o
     // brokers
     ring.visible = s.brokers > 0.01 && !film; let front = -1;
     if (ring.visible) { let bz = -9; const rr = Math.min(W * 0.46, 210 * k); cards.forEach((c, i) => { const a = (i / cards.length) * Math.PI * 2 - s.ring, e = spring(seg(s.brokers, i * 0.05, i * 0.05 + 0.6), 1), z = Math.cos(a); c.position.set(px + Math.sin(a) * rr * e, py - 6 * k + (1 - z) * 26 * k + (still ? 0 : Math.sin(t * 1.1 + i) * 2 * k), z * rr * 1.1 * e); c.rotation.set(-0.05, Math.sin(a) * 0.42, 0); c.scale.setScalar(k * lerp(0.2, 0.74 + 0.42 * Math.max(0, z) ** 3, e)); c.material.opacity = clamp(e * 1.5, 0, 1) * (0.45 + 0.55 * smooth(z)); c.material.emissiveIntensity = 0.10 + 0.34 * smooth(z); c.renderOrder = z > 0 ? 26 : 2; if (z > bz) { bz = z; front = i; } }); }
-    const sdt = dt * ts; ice.step(dt, FY, k, ts); bolts.step(dt); gold.step(sdt, FY, k); water.step(t);
+    const sdt = dt * ts; ice.step(dt, FY, k, ts); bolts.step(dt); gold.step(sdt, FY, k); cash.step(sdt, FY, k, t, 0.25 + 0.75 * fl, px, py, flash); splash.step(sdt, fl * 0.8, flash); water.step(t, dt);
     post.st.ex = 1 + flash * 0.18; post.st.glow = 1 + flash * 0.5;
     scene.updateMatrixWorld(); water.reflect(hide); post.render(t); return { front };
   }

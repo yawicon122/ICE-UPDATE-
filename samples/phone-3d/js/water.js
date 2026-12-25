@@ -3,17 +3,18 @@
 import { WebGLRenderTarget, Mesh, PlaneGeometry, ShaderMaterial, Vector2, Vector3, Vector4, Matrix4, HalfFloatType, LinearMipmapLinearFilter, LinearFilter } from "./three.min.js";
 
 export function createWater({ renderer, scene, camera, sea, space, level }) {
-  const U = { tN: { value: sea }, tS: space.texU, tR: { value: null }, uRS: { value: new Vector2(8, 8) }, uT: { value: 0 }, uH: { value: 0.5 }, uRO: { value: 0 }, uFl: { value: new Vector4(0.5, 0, 0, 0) }, uRp: { value: Array.from({ length: 6 }, () => new Vector4(0, 0, -9, 0)) }, uNR: { value: 0 }, uK: { value: 1 }, uSun: { value: new Vector3(1, 0.7, 0) }, uWarm: { value: new Vector4(0.5, 0, 0.2, 0) } };
-  const m = new Mesh(new PlaneGeometry(30000, 9000), new ShaderMaterial({ uniforms: U, defines: { TAPS: level > 2 ? 5 : level > 1 ? 3 : 1, FINE: level > 1 ? 1 : 0 },
+  const RN = level > 2 ? 16 : level > 1 ? 10 : 6;                  // how many rings can run over the water at once
+  const U = { tN: { value: sea }, tS: space.texU, tR: { value: null }, uRS: { value: new Vector2(8, 8) }, uT: { value: 0 }, uH: { value: 0.5 }, uRO: { value: 0 }, uFl: { value: new Vector4(0.5, 0, 0, 0) }, uRp: { value: Array.from({ length: RN }, () => new Vector4(0, 0, -9, 0)) }, uChop: { value: 0 }, uNR: { value: 0 }, uK: { value: 1 }, uSun: { value: new Vector3(1, 0.7, 0) }, uWarm: { value: new Vector4(0.5, 0, 0.2, 0) } };
+  const m = new Mesh(new PlaneGeometry(30000, 9000), new ShaderMaterial({ uniforms: U, defines: { RN, TAPS: level > 2 ? 5 : level > 1 ? 3 : 1, FINE: level > 1 ? 1 : 0 },
     vertexShader: "varying vec3 vW;void main(){vec4 w=modelMatrix*vec4(position,1.);vW=w.xyz;gl_Position=projectionMatrix*viewMatrix*w;}",
-    fragmentShader: `varying vec3 vW;uniform sampler2D tN;uniform sampler2D tS;uniform sampler2D tR;uniform vec2 uRS;uniform float uT;uniform float uH;uniform float uRO;uniform vec4 uFl;uniform vec4 uRp[6];uniform int uNR;uniform float uK;uniform vec3 uSun;uniform vec4 uWarm;
+    fragmentShader: `varying vec3 vW;uniform sampler2D tN;uniform sampler2D tS;uniform sampler2D tR;uniform vec2 uRS;uniform float uT;uniform float uH;uniform float uRO;uniform vec4 uFl;uniform vec4 uRp[RN];uniform float uChop;uniform int uNR;uniform float uK;uniform vec3 uSun;uniform vec4 uWarm;
       void main(){vec2 P=vW.xz/uK;vec3 V=cameraPosition-vW;float D=length(V);V/=D;D/=uK;float nearf=exp(-D/2600.);
         vec2 n=(texture2D(tN,P*.00135+uT*vec2(.0135,.0080)).rg-.5)*1.15+(texture2D(tN,P.yx*.0036+uT*vec2(-.0170,.0220)).rg-.5)*.85;
         #if FINE
         n+=(texture2D(tN,P*.0105+uT*vec2(.021,-.017)).rg-.5)*.40*nearf;
         #endif
-        n*=.30;n+=.026*nearf*vec2(sin(P.y*.0125+uT*1.15)+.6*sin(P.x*.0071-uT*.8),cos(P.x*.0098-uT*.95)+.6*sin((P.x+P.y)*.0062+uT*.7));
-        float ring=0.;for(int i=0;i<6;i++){if(i>=uNR)break;float age=uT-uRp[i].z;if(age>0.&&age<3.2){vec2 q=P-uRp[i].xy;float l=length(q),s=120.+90.*uRp[i].w,x=(l-age*s)/(15.+age*13.),e=exp(-x*x)*(1.-age/3.2)*uRp[i].w/(1.+l*.0035);n+=q/max(l,1.)*sin(x*3.4)*e*.42;ring+=e;}}
+        n*=.30+.42*uChop*nearf;n+=.026*nearf*vec2(sin(P.y*.0125+uT*1.15)+.6*sin(P.x*.0071-uT*.8),cos(P.x*.0098-uT*.95)+.6*sin((P.x+P.y)*.0062+uT*.7));
+        float ring=0.;for(int i=0;i<RN;i++){if(i>=uNR)break;float age=uT-uRp[i].z;if(age>0.&&age<3.2){vec2 q=P-uRp[i].xy;float l=length(q),s=120.+90.*uRp[i].w,x=(l-age*s)/(15.+age*13.),e=exp(-x*x)*(1.-age/3.2)*uRp[i].w/(1.+l*.0035);n+=q/max(l,1.)*sin(x*3.4)*e*.42;ring+=e;}}
         vec3 N=normalize(vec3(-n.x,1.,-n.y));float c=clamp(dot(N,V),0.,1.);float f=.02+.98*pow(1.-c,5.);
         vec2 uv=gl_FragCoord.xy/uRS;float below=max(uH-uv.y,0.);vec2 mv=vec2(uv.x,2.*uH-uv.y);vec2 o=vec2(n.x*.16,(abs(n.y)*.7+n.y*.5)*.55)*(.12+below*1.6);float bl=1.2+3.2*nearf*below;
         vec3 sky=vec3(0.);float ws=0.;for(int i=0;i<TAPS;i++){float k=float(i)-float(TAPS-1)*.5;float w=exp(-k*k*.35);sky+=min(texture2D(tS,mv+o+vec2(0.,k*(.006+.05*below))+n*vec2(.05,.02)*k,bl).rgb,vec3(9.))*w;ws+=w;}sky/=ws;
@@ -32,8 +33,11 @@ export function createWater({ renderer, scene, camera, sea, space, level }) {
     mesh: m, U, st, RM,
     place(y, k) { m.position.y = y; m.position.z = -2600 * k; U.uK.value = k; RM.makeTranslation(0, y, 0).multiply(new Matrix4().makeScale(1, -1, 1)).multiply(new Matrix4().makeTranslation(0, -y, 0)); },
     resize(w, h) { W = w; H = h; U.uRS.value.set(w, h); if (rt) rt.setSize(Math.max(2, Math.round(w * st.q)), Math.max(2, Math.round(h * st.q))); },
-    ring(x, z, a) { const k = U.uK.value; rings.push(new Vector4(x / k, z / k, U.uT.value, a)); if (rings.length > 6) rings.shift(); },
-    step(t) { U.uT.value = t; while (rings.length && t - rings[0].z > 3.2) rings.shift(); rings.forEach((r, i) => U.uRp.value[i].copy(r)); U.uNR.value = rings.length; },
+    ring(x, z, a) { const k = U.uK.value; rings.push(new Vector4(x / k, z / k, U.uT.value, a)); if (rings.length > RN) rings.splice(rings.findIndex((r) => r.w < 1.2) + 1 || 1, 1); },
+    splash: null,                                                 // set by scene.js
+    /* something heavy falls in: a ring and a splash */
+    hit(x, z, a) { this.ring(x, z, a); if (this.splash) this.splash(x, m.position.y, z, Math.min(1, a)); },
+    step(t, dt = 0) { U.uT.value = t; U.uChop.value *= Math.exp(-dt * 0.9); while (rings.length && t - rings[0].z > 3.2) rings.shift(); rings.forEach((r, i) => U.uRp.value[i].copy(r)); U.uNR.value = rings.length; },
     horizon() { _p.copy(camera.position); _p.z -= 1e5; _p.project(camera); U.uH.value = _p.y * 0.5 + 0.5; },
     /* draw the phone, the lightning, the coins upside down into a small picture; the water reads it through its waves */
     reflect(hide) {

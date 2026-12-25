@@ -28,21 +28,26 @@ export function createIce({ scene, phone, tex, space, water, level, aniso }) {
         vec3 ice=vec3(.42,.70,.86);vec3 col=b*1.15*vec3(.80,.94,1.)+t*ice*.20+r*(f*.9+.05)+ice*(cl*.10+.012)*(1.+uL.w*9.)+uL.rgb*uL.w*(.25+cl);gl_FragColor=vec4(col,clamp(.50+f*.5+cl*.34+uL.w*.2,0.,1.));${OUT}}` });
   const KIND = [splinter(5, 1.9, 0.22), splinter(4, 2.6, 0.16), splinter(6, 1.2, 0.42), splinter(5, 1.5, 0.3)], PER = level > 2 ? 34 : level > 1 ? 22 : 12, S = [], O = new Object3D();
   const sets = KIND.map((g) => { const m = new InstancedMesh(g, mat, PER); m.instanceMatrix.setUsage(DynamicDrawUsage); m.frustumCulled = false; m.renderOrder = 30; m.visible = false; scene.add(m); for (let i = 0; i < PER; i++) S.push({ m, i, p: new Vector3(), v: new Vector3(), r: new Vector3(), w: new Vector3(), s: 1, t: 9, d: 0, wet: false, on: false }); return m; });
-  let head = 0, live = false;
+  let head = 0, live = false, hurry = false;
   function shatter(c, n, { w = 0, h = 0, speed = 500, size = [4, 14], up = 60, z = 0.8, life = 1 } = {}, k = 1) {
     live = true; sets.forEach((m) => (m.visible = true));
     for (let q = 0; q < Math.min(n, S.length); q++) {
       const s = S[(head = (head + 7) % S.length)], a = R() * 6.283, u = R() * 2 - 1, e = Math.sqrt(1 - u * u); s.p.set(c.x + (R() - 0.5) * w, c.y + (R() - 0.5) * h, c.z + (R() - 0.3) * 18 * k);
       s.v.set(e * Math.cos(a) + (w ? ((s.p.x - c.x) / w) * 2.2 : 0), u * 0.75 + (h ? ((s.p.y - c.y) / h) * 1.7 : 0), e * Math.sin(a) * z + 0.35).normalize().multiplyScalar(speed * k * (0.25 + 0.9 * R() * R())); s.v.y += up * k;
-      s.r.set(R() * 6.3, R() * 6.3, R() * 6.3); s.w.set((R() - 0.5) * 11, (R() - 0.5) * 11, (R() - 0.5) * 9); s.s = (size[0] + (size[1] - size[0]) * Math.pow(R(), 2.4)) * k; s.t = 0; s.d = (2.6 + R() * 1.6) * life; s.wet = false; s.on = true;
+      s.r.set(R() * 6.3, R() * 6.3, R() * 6.3); s.w.set((R() - 0.5) * 11, (R() - 0.5) * 11, (R() - 0.5) * 9); s.s = (size[0] + (size[1] - size[0]) * Math.pow(R(), 2.4)) * k; s.t = 0; s.d = (2.6 + R() * 1.6) * life; s.wet = false; s.fl = 0; s.on = true;
     }
   }
   function stepShards(dt, FY, k) {
     if (!live) return; live = false; const dr = Math.exp(-dt * 0.5);
     for (const s of S) {
       if (!s.on) continue; s.t += dt; if (s.t > s.d) { s.on = false; O.position.set(0, -1e5, 0); O.scale.setScalar(0.0001); O.updateMatrix(); s.m.setMatrixAt(s.i, O.matrix); s.m.instanceMatrix.needsUpdate = true; continue; }
-      live = true; s.v.y -= 1050 * k * dt; s.v.x *= dr; s.v.z *= dr; s.p.addScaledVector(s.v, dt); s.r.addScaledVector(s.w, dt);
-      if (s.p.y < FY && !s.wet) { s.wet = true; s.d = Math.min(s.d, s.t + 0.9); s.v.multiplyScalar(0.12); s.w.multiplyScalar(0.25); water.ring(s.p.x, s.p.z, Math.min(1, 0.25 + s.s / (14 * k))); } if (s.wet) s.v.y = -26 * k;                                     // it lands, makes a ring and sinks
+      live = true;
+      if (s.fl) {                                                       // bigger pieces are ice: they come up again, float, rock on the waves and melt away
+        s.fl += dt; const q = 1 - Math.exp(-dt * 5); s.p.y += (FY + s.s * 0.10 + Math.sin(s.fl * 2.6 + s.i) * 2.2 * k + Math.exp(-s.fl * 1.5) * Math.sin(s.fl * 9) * 9 * k - s.p.y) * q; s.p.x += s.v.x * dt; s.p.z += s.v.z * dt; s.v.multiplyScalar(Math.exp(-dt * 0.9)); s.r.x += (Math.round((s.r.x - 1.57) / 3.1416) * 3.1416 + 1.57 + Math.sin(s.fl * 1.9 + s.i) * 0.16 - s.r.x) * q; s.r.y += Math.sin(s.fl * 1.3) * 0.1 * dt; s.r.z += s.w.z * 0.05 * dt;
+        O.position.copy(s.p); O.rotation.set(s.r.x, s.r.y, s.r.z); O.scale.setScalar(s.s * Math.min(1, (s.d - s.t) * 0.8) ** 0.7); O.updateMatrix(); s.m.setMatrixAt(s.i, O.matrix); s.m.instanceMatrix.needsUpdate = true; continue;
+      }
+      s.v.y -= 1050 * k * dt; s.v.x *= dr; s.v.z *= dr; s.p.addScaledVector(s.v, dt); s.r.addScaledVector(s.w, dt);
+      if (s.p.y < FY && !s.wet) { s.wet = true; const big = s.s > 8.5 * k; s.d = big ? s.t + (hurry ? 1.1 : 2.4 + 2.2 * R()) : Math.min(s.d, s.t + 0.9); s.v.multiplyScalar(0.12); s.w.multiplyScalar(0.25); water.hit(s.p.x, s.p.z, Math.min(1, 0.12 + s.s / (20 * k))); if (big) { s.fl = 0.001; s.p.y = FY - s.s * 0.5; continue; } } if (s.wet) s.v.y = -26 * k;                                     // it lands, makes a ring and sinks
       O.position.copy(s.p); O.rotation.set(s.r.x, s.r.y, s.r.z); O.scale.setScalar(s.s * Math.min(1, (s.d - s.t) * 2.5)); O.updateMatrix(); s.m.setMatrixAt(s.i, O.matrix); s.m.instanceMatrix.needsUpdate = true;
     }
     if (!live) sets.forEach((m) => (m.visible = false));
@@ -103,7 +108,7 @@ export function createIce({ scene, phone, tex, space, water, level, aniso }) {
   pane.position.z = 3.05; pane.renderOrder = 10; pane.visible = false; phone.scr.add(pane);
 
   return {
-    shatter, burst, pane, block, U, BX, BY,
+    shatter, burst, pane, block, U, BX, BY, hurry(v) { hurry = v; },
     /* how far the cracks have run through the block (0..1) */
     cracks(v) { kU.uCr.value = v; },
     frost(v, all = 1) { gU.uF.value = v; gU.uAll.value = all; }, crack(u, v) { gU.uC.value.set(u, v, 0, R() * 6.28); }, light(v) { gU.uL.value = 0.5 + v * 1.5; U.uL.value.w = v; kU.uL.value = v; },

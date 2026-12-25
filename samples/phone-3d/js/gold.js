@@ -13,7 +13,7 @@ export function createGold({ scene, tex, water, level }) {
   }
   function stepCoins(dt, FY, k) {
     if (!live) return; live = false;
-    C.forEach((c, i) => { if (c.t >= c.d) { O.scale.setScalar(0.0001); O.position.set(0, -1e5, 0); O.updateMatrix(); coins.setMatrixAt(i, O.matrix); return; } live = true; c.t += dt; if (c.t > 0) { c.v.y -= 1150 * k * dt; c.p.addScaledVector(c.v, dt); c.r.addScaledVector(c.w, dt); if (c.p.y < FY && !c.wet) { c.wet = true; c.d = Math.min(c.d, c.t + 0.7); water.ring(c.p.x, c.p.z, 0.8); c.v.multiplyScalar(0.1); c.w.multiplyScalar(0.3); } if (c.wet) c.v.y = -34 * k; }
+    C.forEach((c, i) => { if (c.t >= c.d) { O.scale.setScalar(0.0001); O.position.set(0, -1e5, 0); O.updateMatrix(); coins.setMatrixAt(i, O.matrix); return; } live = true; c.t += dt; if (c.t > 0) { c.v.y -= 1150 * k * dt; c.p.addScaledVector(c.v, dt); c.r.addScaledVector(c.w, dt); if (c.p.y < FY && !c.wet) { c.wet = true; c.d = Math.min(c.d, c.t + 0.7); water.hit(c.p.x, c.p.z, 0.45); c.v.multiplyScalar(0.1); c.w.multiplyScalar(0.3); } if (c.wet) c.v.y = -34 * k; }
       O.position.copy(c.p); O.rotation.set(c.r.x, c.r.y, c.r.z); O.scale.setScalar(c.t > 0 ? c.s : 0.0001); O.updateMatrix(); coins.setMatrixAt(i, O.matrix); });
     coins.instanceMatrix.needsUpdate = true; if (!live) coins.visible = false;
   }

@@ -37,6 +37,7 @@ Everything for this page is in this folder. There is **no build step**: change a
 | `js/post.js` | The camera look: glow, film colours, a little sharpening |
 | `js/film.js`, `js/film-data.js`, `img/film/` | The version for old phones: videos of the world, and the phone cut out for every place in the scroll, all recorded from the real 3D. Fire, lightning, coins, cards and the mirror image are drawn live. The trade that plays by itself is a video of the real 3D too (`*-trade.mp4`) |
 | `js/quality.js` | Which version each phone gets, and the speed control |
+| `js/pic.js` | Fetches a picture and unpacks it in the background, so nothing on the page ever waits for one. Use it for every picture that is drawn on a canvas |
 | `js/bearkit.js`, `js/bear-data.js` | The polar bear and his moves: cheer, wave, talk, idle, push, walk, lift, down (`img/bear-*.webp`). He melts from one picture into the next, so he is always smooth |
 | `js/bear.js` | The bear in the story: he says a word in the corner, and jumps on the button at the win |
 | `js/base.js` | Small helpers (and things older phones do not know yet) |
@@ -79,6 +80,8 @@ Shared with the rest of the site: `../../studio/vendor/` (GSAP, ScrollTrigger, S
 - How sharp the picture is: `RUNGS` in `js/scene.js` (dots per css pixel, best first). Strong phones draw at their full resolution. Never lower the first number: Ice wants it sharp, not blurry.
 - Add `?film`, `?q=1`, `?q=2` or `?q=3` to the address to see each version. `?full` keeps the best one, whatever the speed.
 - The film shows the 3D as it was when it was recorded. After a visible change to the 3D it has to be recorded again (Ice's helper does that), or old phones keep seeing the look from before.
+- The advert has one clock (`run()` in `js/advert.js`): a part rests while nobody can see it, and a slow phone draws every second time. Put new moving parts in there, not in a loop of their own.
+- No shadows or blur made with CSS `filter`, and no CSS masks on big moving things: they make weak phones slow. Put soft edges in the picture itself.
 - Write JavaScript that iOS 15 can read (an iPhone 7): no `static { }` blocks, no newer array helpers.
 - Never use `lenis.stop()` on this page: it locks the page and the picture scrolls away.
 - If something breaks, the page shows `img/hero.jpg` and all the words instead of a black screen (`nogl` in `style.css`).

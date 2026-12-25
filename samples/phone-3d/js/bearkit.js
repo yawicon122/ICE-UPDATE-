@@ -10,7 +10,7 @@ export const at = (list, u) => { const a = Math.max(0, Math.min(1, u)) * (list.l
 let mix = null;
 /* x, y: where his feet stand, h: how tall he is, u: how far the move is (looping moves: 1 = once round) */
 export function drawBear(g, name, u, x, y, h, { flip = 1, sx = 1, sy = 1, rot = 0, alpha = 1 } = {}) {
-  if (!ready(name)) return false; const n = D.n[name], once = name === "lift" || name === "down", a = once ? Math.max(0, Math.min(1, u)) * (n - 1) : (((u % 1) + 1) % 1) * n, i = Math.min(once ? n - 2 : n - 1, Math.floor(a)), m = a - i, A = D.f[name + i], B = D.f[name + (once ? i + 1 : (i + 1) % n)], im = sheet(A[0]).bit, k = h / D.tall[A[0]];
+  if (!ready(name)) return false; const n = D.n[name], once = name === "lift" || name === "down", a = once ? Math.max(0, Math.min(1, u)) * (n - 1) : (((u % 1) + 1) % 1) * n, i = Math.min(once ? n - 2 : n - 1, Math.floor(a)), q = a - i, m = name === "cheer" || name === "push" ? Math.max(0, Math.min(1, (q - 0.32) / 0.36)) : q, A = D.f[name + i], B = D.f[name + (once ? i + 1 : (i + 1) % n)], im = sheet(A[0]).bit, k = h / D.tall[A[0]];
   const one = (c, f, o) => { c.globalAlpha = o; c.drawImage(im, f[1], f[2], f[3], f[4], -f[5] * k, -f[6] * k, f[3] * k, f[4] * k); };
   g.save(); g.translate(x, y); g.rotate(rot); g.scale(flip * sx, sy);
   if (m < 0.04 || m > 0.96) one(g, m < 0.5 ? A : B, alpha);

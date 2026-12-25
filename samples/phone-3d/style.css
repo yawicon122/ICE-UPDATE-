@@ -33,6 +33,7 @@ nav .join { padding: 11px 17px; border-radius: 99px; background: rgba(255, 255, 
 /* ---------- buttons ---------- */
 .btn { display: inline-flex; align-items: center; justify-content: center; min-height: 52px; padding: 0 26px; border-radius: 16px; font-weight: 700; font-size: 16px; line-height: 1.1; text-align: center; text-decoration: none; white-space: nowrap; transition: transform 0.25s var(--out), opacity 0.25s; touch-action: manipulation; }
 .btn:active { transform: scale(0.96); }
+#share { transition: opacity 0.25s; }                            /* the bear moves this one himself, picture by picture */
 .btn, #bub { text-shadow: none; }
 .btn.gold { background: linear-gradient(180deg, #ffdc8d, #eab64c); color: var(--goldInk); }
 .btn.glass { background: rgba(16, 23, 40, 0.95); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.18); color: var(--ink); }
@@ -259,7 +260,7 @@ nav .join { padding: 11px 17px; border-radius: 99px; background: rgba(255, 255, 
 #rain { position: absolute; z-index: -1; top: 0; left: 0; width: 100%; height: 100%; pointer-events: none; }
 .push { display: flex; align-items: flex-end; margin-top: 34px; overflow: hidden; padding: 6px 0; }
 #pusher { flex: none; width: 104px; height: 118px; margin-right: -14px; }
-.push .btn { flex: 1 1 auto; max-width: 420px; min-height: 68px; margin-bottom: 14px; font-size: 18px; }
+.push .btn { flex: 1 1 auto; max-width: 420px; min-height: 68px; margin-bottom: 14px; font-size: 18px; transition: none; }
 .last .follow { margin-top: 34px; text-align: left; }
 .last .fr { justify-content: flex-start; }
 .last .fr a { position: relative; }

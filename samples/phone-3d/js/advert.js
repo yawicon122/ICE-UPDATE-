@@ -2,7 +2,7 @@
    and embers and far lightning behind it all. Every part only works while it is on the screen, so the page stays light. */
 import BOLTS from "./bolts-data.js";
 import { bars, NOW, hits, entry, targets } from "./story.js";
-import { MOVE, actor, at, drawBear, fit } from "./bearkit.js";
+import { MOVE, actor, at, drawBear, fit, load, stride } from "./bearkit.js";
 import { createMoney } from "./money.js";
 import { pic } from "./pic.js";
 
@@ -26,10 +26,11 @@ let sy = scrollY, vel = 0;                                          // how fast 
 /* ---------- the running words; they speed up with your scroll, and the bear walks on top of them ---------- */
 const mq = $("mq"); if (mq) {
   const rows = [...mq.querySelectorAll(".mr")].map((el, i) => { const one = el.innerHTML; el.innerHTML = one; const w = () => { const n = el.children.length; return (el.children[n - 1].offsetLeft + el.children[n - 1].offsetWidth - el.children[0].offsetLeft + parseFloat(getComputedStyle(el).columnGap || 0)); }; let W = w(); for (let k = Math.ceil((innerWidth * 1.2) / W) + 1; k > 0; k--) el.insertAdjacentHTML("beforeend", one); if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => { const n = el.children.length, m = one.split("<span>").length - 1; W = el.children[m].offsetLeft - el.children[0].offsetLeft; }); return { el, x: 0, dir: i ? 1 : -1, get W() { return W; } }; });
-  const wk = $("walker"); let bx = -40, ph = 0;
+  const wk = $("walker"); setTimeout(() => { load("walk"); }, 2500); new IntersectionObserver((e, io) => { if (e[0].isIntersecting) { load("lift"); load("talk"); load("cheer"); io.disconnect(); } }).observe(mq);                    // his pictures are fetched before he is needed
+  let bx = -40, ph = 0;
   run(mq, (dt) => {
     for (const r of rows) { r.x = (r.x + r.dir * (46 + Math.abs(vel) * 0.35) * dt) % r.W; if (r.x > 0) r.x -= r.W; r.el.style.transform = `translate3d(${r.x.toFixed(1)}px,0,0)`; }
-    const [g, w, h] = fit(wk), H = h * 0.94, sp = (30 + Math.min(260, Math.abs(vel) * 0.16)) * dt; bx += sp; ph += sp / (MOVE.step * H); if (bx > w + 60) bx = -60; drawBear(g, "walk", ph, still ? w * 0.5 : bx, h - 1, H);
+    const [g, w, h] = fit(wk), H = h * 0.94, sp = (30 + Math.min(260, Math.abs(vel) * 0.16)) * dt; bx += sp; ph += sp / (stride() * H); if (bx > w + 60) bx = -60; drawBear(g, "walk", ph, still ? w * 0.5 : bx, h - 1, H);
   });
 }
 
@@ -53,22 +54,28 @@ const feed = $("feed"); if (feed) {
   run(feed, (dt, t) => { const x = still ? 9 : t % END, n = x > END - 0.7 ? 0 : at.filter((k) => x >= k).length; if (n !== shown) { shown = n; lay(n); if (n) { const i = M[n - 1].querySelector(".app"); i.classList.remove("ring"); void i.offsetWidth; i.classList.add("ring"); } } });
 }
 
-/* ---------- card 2: a lesson. The bear lifts the price: a green candle. The price falls on him: a red one ---------- */
+/* ---------- card 2: a lesson. The bear throws the price up: a green candle. Then the price falls on him, he flops over and lies flat: a red one ---------- */
 const les = $("lesson"); if (les) {
-  const say = $("les"), first = say.textContent, done = [], him = actor(), top = MOVE.lift[MOVE.lift.length - 1]; let up = true, T = 0, v = 0, w0 = 0, vv = 0, n = 0;
+  const say = $("les"), first = say.textContent, done = [], top = MOVE.lift[MOVE.lift.length - 1]; let up = true, T = 0, v = 0, vv = 0, n = 0;
   const flip = () => { done.unshift({ v: up ? 1 : -1, k: 0 }); if (done.length > 7) done.pop(); up = !up; T = 0; v = 0; vv = 0; n++; say.textContent = up ? "Buyers push the price up: a green candle." : "Sellers push the price down: a red candle."; };
-  les.addEventListener("click", flip);
+  les.addEventListener("click", () => { if (up ? T > (n ? 1.5 : 1.1) : T > 1.2) flip(); });
   run(les, (dt, t) => {
-    const [g, w, h] = fit(les), gy = h - 8, H = Math.min(150, h * 0.54), y0 = gy - H * top, len = Math.min(y0 - 14, H * 0.72), cx = w * 0.27, cw = Math.min(46, w * 0.13);
-    T += dt; if (T > 3.6 && !still) flip(); vv += ((up ? 1 : -1) * (up ? ease((T - 0.42) / 0.75) : ease((T - 0.55) / 0.36)) - v) * dt * 150 - vv * dt * 17; v += vv * dt; if (still) v = 1;
-    g.strokeStyle = "rgba(255,255,255,.16)"; g.setLineDash([5, 6]); g.lineWidth = 1.2; g.beginPath(); g.moveTo(8, y0); g.lineTo(w - 8, y0); g.stroke(); g.setLineDash([]); g.strokeStyle = "rgba(255,255,255,.2)"; g.beginPath(); g.moveTo(8, gy); g.lineTo(w - 8, gy); g.stroke();
-    const candle = (x, q, k, a) => { const L = Math.abs(q) * len * k, ya = q > 0 ? y0 - L : y0, yb = q > 0 ? y0 : y0 + L, ww = cw * k; g.globalAlpha = a; const c = q > 0 ? ["#7ff5c6", "#22c883"] : ["#ff93a2", "#ef4a64"]; g.fillStyle = c[1]; g.fillRect(x - 1.4, ya - 13 * k, 2.8, yb - ya + 26 * k); const gr = g.createLinearGradient(x - ww / 2, 0, x + ww / 2, 0); gr.addColorStop(0, c[1]); gr.addColorStop(0.32, c[0]); gr.addColorStop(1, c[1]); g.fillStyle = gr; g.beginPath(); g.roundRect(x - ww / 2, ya, ww, Math.max(2, yb - ya), 5 * k); g.fill(); g.globalAlpha = 1; };
+    const [g, w, h] = fit(les), gy = h - 8, H = Math.min(150, h * 0.54), y0 = gy - H * top, len = Math.min(y0 - 14, H * 0.72), cx = w * 0.30, cw = Math.min(46, w * 0.13), wake = n ? 0.80 : 0.42;
+    T += dt; if (T > (up ? wake + 3.1 : 3.7) && !still) flip(); g.strokeStyle = "rgba(255,255,255,.16)"; g.setLineDash([5, 6]); g.lineWidth = 1.2; g.beginPath(); g.moveTo(8, y0); g.lineTo(w - 8, y0); g.stroke(); g.setLineDash([]); g.strokeStyle = "rgba(255,255,255,.2)"; g.beginPath(); g.moveTo(8, gy); g.lineTo(w - 8, gy); g.stroke();
+    const candle = (x, q, k, a) => { const L = Math.abs(q) * len * k, ya = q > 0 ? y0 - L : y0, yb = q > 0 ? y0 : y0 + L, ww = cw * k; g.globalAlpha = a; const c = q > 0 ? ["#7ff5c6", "#22c883"] : ["#ff93a2", "#ef4a64"]; g.fillStyle = c[1]; g.fillRect(x - 1.4, ya - 13 * k, 2.8, yb - ya + (q > 0 ? 13 : 26) * k); const gr = g.createLinearGradient(x - ww / 2, 0, x + ww / 2, 0); gr.addColorStop(0, c[1]); gr.addColorStop(0.32, c[0]); gr.addColorStop(1, c[1]); g.fillStyle = gr; g.beginPath(); g.roundRect(x - ww / 2, ya, ww, Math.max(2, yb - ya), 5 * k); g.fill(); g.globalAlpha = 1; };
     // the finished candles line up on the right and make a chart
-    const room = Math.floor((w - (cx + cw * 1.9)) / (cw * 0.72)); w0 += (0 - w0) * dt * 6; done.forEach((d, i) => { d.k = Math.min(1, d.k + dt * 2.4); if (i < room) { const e = out(d.k), px = w - cw * 0.5 - i * cw * 0.72; candle(cx + (px - cx) * e, d.v * (0.72 + 0.28 * Math.sin((n - i) * 2.4)), 1 - 0.52 * e, 1 - 0.09 * i); } });
-    // green: he crouches, then throws the candle up. Red: it lands on him and squashes him
-    const rise = up ? 1 - (n ? Math.exp(-T * 7) * 0.36 : 0) : 1 - 0.36 * clamp(-v, 0, 1.1) ** 2, wide = 1 / Math.sqrt(rise), u = up ? (still ? 1 : T < 0.42 ? 0.45 * (1 - ease(T / 0.42)) : ease((T - 0.42) / 0.5)) : clamp(-v, 0, 1); let q = v;
-    if (!up) { const L = gy - at(MOVE.down, u) * rise * H - y0; q = -Math.max(0.02, L / len); } him(g, up ? "lift" : "down", u, cx + (up && T > 1.1 ? Math.sin(t * 9) * 0.8 : 0), gy, H, dt, { sx: wide, sy: rise }); candle(cx, Math.abs(q) < 0.02 ? 0.02 : q, 1, 1);
-    if (up && T > 0.8) { g.fillStyle = "rgba(53,227,155,.9)"; for (let i = 0; i < 5; i++) { const q = (t * 0.6 + i * 0.2) % 1; g.globalAlpha = (1 - q) * 0.8; g.fillRect(cx - 34 + ((i * 37) % 68), y0 - len * v - 10 - q * 34, 2, 7); } g.globalAlpha = 1; }
+    const room = Math.floor((w - (cx + cw * 1.9)) / (cw * 0.72)); done.forEach((d, i) => { d.k = Math.min(1, d.k + dt * 2.4); if (i < room) { const e = out(d.k), px = w - cw * 0.5 - i * cw * 0.72; candle(cx + (px - cx) * e, d.v * (0.72 + 0.28 * Math.sin((n - i) * 2.4)), 1 - 0.52 * e, 1 - 0.09 * i); } });
+    if (still) { drawBear(g, "lift", 1, cx, gy, H); candle(cx, 1, 1, 1); return; }
+    if (up) {                                                     // he gets up (or bends his knees), and throws the candle up
+      const a = (T - wake) / 0.5; if (a < 0) { if (n) drawBear(g, "flop", 1 - ease(T / wake), cx, gy, H); else if (T < 0.2) drawBear(g, "idle", 0, cx, gy, H); else drawBear(g, "liftin", (T - 0.2) / 0.22, cx, gy, H); } else drawBear(g, "lift", ease(a), cx, gy, H, { sway: 0.028 * Math.sin((T - wake) * 3.1) * ease((a - 1) / 1.5) });
+      vv += (ease((T - wake - 0.12) / 0.55) - v) * dt * 150 - vv * dt * 17; v += vv * dt; if (T > wake) candle(cx, Math.max(0.02, v * (1 + ease((a - 1) / 2) * (0.055 * Math.sin(t * 4.3) + 0.035 * Math.sin(t * 7.9)))), 1, 1);           // a living price: it never stands still
+      if (T > wake + 0.5) { g.fillStyle = "rgba(53,227,155,.9)"; for (let i = 0; i < 5; i++) { const q = (t * 0.6 + i * 0.2) % 1; g.globalAlpha = (1 - q) * 0.8; g.fillRect(cx - 34 + ((i * 37) % 68), y0 - len * v - 10 - q * 34, 2, 7); } g.globalAlpha = 1; }
+    } else {                                                      // the candle comes down on his paws, he bends, falls over and lies flat
+      const a = (T - 0.42) / 0.2, b = clamp((T - 0.62) / 0.42, 0, 1) ** 1.5, q = T - 1.04, hit = q > 0 ? Math.exp(-q * 7) * Math.cos(q * 26) * 0.13 : 0, sy = 1 - hit + (q > 0.8 ? 0.012 * Math.sin(t * 2.4) : 0), rest = b > 0 ? at(MOVE.flop, b) * sy : a > 0 ? at(MOVE.down, a) : top;
+      if (b > 0) drawBear(g, "flop", b, cx, gy, H, { sy, sx: 1 / Math.sqrt(sy) }); else if (a > 0) drawBear(g, "down", a, cx, gy, H); else drawBear(g, "lift", 1, cx, gy, H);
+      candle(cx, -Math.max(0.10 * ease(T / 0.3), (gy - rest * H - y0) / len) - 0.001, 1, ease(T / 0.18));
+      if (q > 0.15) for (let i = 0; i < 3; i++) { const o = t * 3.4 + i * 2.09, x = cx + H * 0.20 + Math.cos(o) * H * 0.17, y = gy - H * 0.33 + Math.sin(o) * H * 0.035, r = 4.4 + Math.sin(o); g.globalAlpha = Math.min(1, (q - 0.15) * 4); g.fillStyle = "#ffd777"; g.beginPath(); for (let k = 0; k < 10; k++) { const z = (k / 10) * 6.283 - 1.571 + o * 0.4, l = k & 1 ? r * 0.45 : r; g.lineTo(x + Math.cos(z) * l, y + Math.sin(z) * l); } g.fill(); g.globalAlpha = 1; }      // he sees stars
+    }
     if (T === 0 && !n) say.textContent = first;
   });
 }
@@ -83,7 +90,7 @@ const al = $("alarm"); if (al) { const ring = $("ring"), cd = $("cd"), sub = $("
 const chat = $("chat"); if (chat) {
   const QA = [["What is a pip?", "The small step a price moves in. For gold, 0.10 is one pip."], ["What is a stop loss?", "The price where a losing trade closes by itself, so the loss stays small."], ["What does BUY mean?", "You think the price will go up."], ["What is XAU/USD?", "Gold, priced in US dollars. One ounce."]], me = chat.querySelector(".me"), ice = chat.querySelector(".ice"), bc = $("askbear"), him = actor(); let k = -1;
   run(chat, (dt, t) => { const L = 7.4, i = Math.floor(t / L) % QA.length, x = still ? 9 : t % L, [q, a] = QA[i]; if (i !== k) { k = i; me.classList.remove("in"); ice.classList.remove("in"); } const nq = clamp(Math.floor(x * 24), 0, q.length), na = clamp(Math.floor((x - 2.1) * 34), 0, a.length); if (me.textContent.length !== nq) me.textContent = q.slice(0, nq); me.classList.toggle("in", nq > 0 && x < L - 0.4); ice.classList.toggle("in", x > 1.35 && x < L - 0.4); ice.classList.toggle("think", x > 1.35 && x < 2.1); if (x >= 2.1) { const s = a.slice(0, na); if (ice.textContent !== s) ice.textContent = s; } else if (ice.textContent !== "...") ice.textContent = "...";
-    const [g, w, h] = fit(bc), H = h * 0.80; him(g, x < 2.1 ? "idle" : na < a.length ? "talk" : x > L - 1.6 ? "wave" : "idle", x < 2.1 ? t / 3.2 : na < a.length ? t / 2.6 : x > L - 1.6 ? (x - L + 1.6) / 1.6 : t / 3.2, w / 2, h - 3, H, dt); });
+    const [g, w, h] = fit(bc), H = h * 0.80; him.draw(g, x > 2.1 && na < a.length ? "talk" : x > L - 2.1 && x < L - 0.5 ? "wave" : "idle", w / 2, h - 3, H, dt); });
 }
 
 /* ---------- the big phone: the light that slides over it starts when it comes near ---------- */
@@ -101,17 +108,17 @@ const zero = $("zero"); if (zero) {
 
 /* ---------- the end: the bear pushes the button into its place, and is proud of it ---------- */
 const push = $("push"); if (push) {
-  const c = $("pusher"), b = push.querySelector(".btn"), him = actor(); let x = still ? 1 : 0, T = 0, go = still;
+  const c = $("pusher"), b = push.querySelector(".btn"), him = actor(); let x = still ? 1 : 0, T = 0, go = still, px = 0;
   if (!still) new IntersectionObserver((e) => { if (e[0].isIntersecting) go = true; }, { threshold: 0.9 }).observe(push);
   run(push, (dt, t) => {
     if (go && x < 1) x = Math.min(1, x + dt / 2.3); T = x >= 1 ? T + dt : 0; const q = x < 1 ? x + Math.sin(x * 19) * 0.012 : 1, off = (1 - ease(q * 0.98 + 0.02)) * -(push.clientWidth * 0.9); b.style.transform = c.style.transform = `translate3d(${off.toFixed(1)}px,0,0)`;
-    const [g, w, h] = fit(c), H = h * 0.68, cyc = T % 7.4, jump = T < 2.76, u = T / 0.92;          // he shoves, jumps three times, then waves now and then
-    if (x < 1) him(g, "push", x * 2.9, w - 14 - MOVE.reach * H, h - 3, H, dt); else if (jump) him(g, "cheer", u, w * 0.5, h - 3, H, dt, { flip: Math.floor(u) % 2 ? -1 : 1 }); else if (cyc < 3.7) him(g, "wave", cyc / 1.85, w * 0.5, h - 3, H, dt); else him(g, "idle", cyc / 3.2, w * 0.5, h - 3, H, dt);
+    const [g, w, h] = fit(c), H = h * 0.62; px += ((x < 1 ? w - 14 - MOVE.reach * H : w * 0.5) - px) * (px ? 1 - Math.exp(-dt * 9) : 1);          // he shoves, jumps three times, then waves now and then
+    if (still) { drawBear(g, "wave", 0.1, w * 0.5, h - 3, H); return; } him.draw(g, x < 1 ? "push" : T < 3.4 ? "cheer" : (T - 3.4) % 8 < 3.4 ? "wave" : "idle", px, h - 3, H, dt);
   });
 }
 
 /* ---------- over the Earth: money and gold keep falling, slowly ---------- */
-const rain = $("rain"); if (rain) { const money = createMoney(IMG); let W0 = 0; run(rain, (dt) => { const [g, w, h] = fit(rain, lite ? 1 : 1.5); if (w !== W0) { W0 = w; money.clear(); const k = clamp(w / 390, 1, 2.6); money.rain(Math.round(10 * k), w, h, { size: 0.86, again: true, slow: 0.42, coins: Math.round(9 * k), spread: 1.2 }); if (still) money.draw(g, 3, w, h); } money.draw(g, still ? 0 : dt, w, h); }); }
+const rain = $("rain"); if (rain) { const money = createMoney(IMG); let W0 = 0; run(rain, (dt) => { const [g, w, h] = fit(rain, lite ? 1 : 2.4); if (w !== W0) { W0 = w; money.clear(); const k = clamp(w / 390, 1, 2.6); money.rain(Math.round(10 * k), w, h, { size: 0.86, again: true, slow: 0.42, coins: Math.round(9 * k), spread: 1.2 }); if (still) money.draw(g, 3, w, h); } money.draw(g, still ? 0 : dt, w, h); }); }
 
 /* ---------- far behind: embers rise, and now and then lightning strikes. Under the words, never over them ---------- */
 const sky = $("sky"); if (sky && !still) {

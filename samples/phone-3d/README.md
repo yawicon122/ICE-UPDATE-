@@ -38,14 +38,15 @@ Everything for this page is in this folder. There is **no build step**: change a
 | `js/film.js`, `js/film-data.js`, `img/film/` | The version for old phones: videos of the world, and the phone cut out for every place in the scroll, all recorded from the real 3D. Fire, lightning, coins, cards and the mirror image are drawn live. The trade that plays by itself is a video of the real 3D too (`*-trade.mp4`) |
 | `js/quality.js` | Which version each phone gets, and the speed control |
 | `js/pic.js` | Fetches a picture and unpacks it in the background, so nothing on the page ever waits for one. Use it for every picture that is drawn on a canvas |
-| `js/bearkit.js`, `js/bear-data.js` | The polar bear and his moves: cheer, wave, talk, idle, push, walk, lift, down (`img/bear-*.webp`). He melts from one picture into the next, so he is always smooth |
+| `js/bearlive.js` | The polar bear, drawn live by the graphics chip (the same drawing as in the videos), so he is sharp at any size and every picture of the screen shows him in a new place. All his moves are in here: cheer (the jump), wave, talk, idle, push, walk, lift, down, flop (falls over and lies flat). An arm is two angles, so a paw always swings on a natural arc |
+| `js/bearkit.js`, `js/bear-data.js` | What the page uses to show him: `drawBear`, `actor` (say what he has to do, he finds a natural way from one move to the next) and the picture sheets (`img/bear-*.webp`) for a phone that cannot draw him live |
 | `js/bear.js` | The bear in the story: he says a word in the corner, and jumps on the button at the win |
 | `js/base.js` | Small helpers (and things older phones do not know yet) |
 | `js/three.min.js` | three.js r188, **only the parts used here**. Do not edit. A part that is missing has to be added to it first |
 | `img/` | The pictures: Earth (NASA, public domain), studio light (Poly Haven, CC0), and frost, ice burst, lightning, coin, notes, water, the bear, the big phone, the gold 0 and the Earth at the end, all made for this page |
 
 Shared with the rest of the site: `../../studio/vendor/` (GSAP, ScrollTrigger, SplitText, Lenis), `../../preview/replays.js`
-(real gold prices), `../../preview/assistant/bear-walk.webp` (the walking bear), `../logos/` (broker logos).
+(real gold prices), `../../preview/assistant/bear-walk.webp` (the walking bear, only if he cannot be drawn live), `../logos/` (broker logos).
 `../engine/` belongs to the gold coin page, not to this one.
 
 ## Easy changes

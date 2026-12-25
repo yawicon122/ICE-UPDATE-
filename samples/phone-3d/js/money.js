@@ -16,10 +16,10 @@ export function createMoney(img) {
     },
     clear() { C.length = N.length = 0; },
     draw(g, dt, W, H) {
-      if (N.length && !paper && note && note.bit) { paper = document.createElement("canvas"); paper.width = 300; paper.height = 256; paper.getContext("2d").drawImage(note.bit, 0, 0, 300, 256); }
+      if (N.length && !paper && note && note.bit) { paper = document.createElement("canvas"); paper.width = 640; paper.height = 544; const x = paper.getContext("2d"); x.imageSmoothingQuality = "high"; x.drawImage(note.bit, 0, 0, 640, 544); }
       for (let i = N.length - 1; i >= 0; i--) {
         const c = N[i]; c.f += dt * 2.3; c.b += c.wb * dt; c.x += Math.cos(c.f) * 34 * dt; c.y += c.v * dt * (1 + 0.4 * Math.sin(c.b * 2)); if (c.y > H + 60) { if (c.again) { c.y = -50 - R() * 60; c.x = R() * W; } else { N.splice(i, 1); continue; } } if (!paper || c.y < -60) continue;
-        const q = Math.cos(c.b), h = c.s * 0.426; g.save(); g.translate(c.x, c.y); g.rotate(c.a + Math.sin(c.f * 0.6) * 0.35); g.transform(1, 0.10 * Math.sin(c.f), 0.12 * Math.cos(c.f), Math.abs(q) < 0.06 ? 0.06 : q, 0, 0); g.drawImage(paper, 0, q > 0 ? 0 : 128, 300, 128, -c.s / 2, -h / 2, c.s, h); g.fillStyle = `rgba(6,10,24,${(0.12 + 0.42 * (1 - Math.abs(q))).toFixed(2)})`; g.fillRect(-c.s / 2, -h / 2, c.s, h); g.restore();
+        const q = Math.cos(c.b), h = c.s * 0.426; g.save(); g.translate(c.x, c.y); g.rotate(c.a + Math.sin(c.f * 0.6) * 0.35); g.transform(1, 0.10 * Math.sin(c.f), 0.12 * Math.cos(c.f), Math.abs(q) < 0.06 ? 0.06 : q, 0, 0); g.imageSmoothingQuality = "high"; g.drawImage(paper, 0, q > 0 ? 0 : 272, 640, 272, -c.s / 2, -h / 2, c.s, h); g.fillStyle = `rgba(6,10,24,${(0.12 + 0.42 * (1 - Math.abs(q))).toFixed(2)})`; g.fillRect(-c.s / 2, -h / 2, c.s, h); g.restore();
       }
       const cw = coin && coin.bit ? coin.bit.height : 0;
       for (let i = C.length - 1; i >= 0; i--) {

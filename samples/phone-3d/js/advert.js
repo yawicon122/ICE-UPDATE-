@@ -7,7 +7,7 @@ const $ = (id) => document.getElementById(id), still = P.still, R = Math.random,
 
 /* ---------- one clock for everything; a part sleeps while nobody can see it ---------- */
 const parts = []; let raf = 0, last = 0;
-function run(el, fn) { if (!el) return null; const s = { on: false, t: 0, fn }; parts.push(s); if (still) { s.t = 2; requestAnimationFrame(() => fn(0, 2)); return s; } new IntersectionObserver((e) => { s.on = e[e.length - 1].isIntersecting; if (s.on && !raf) { last = 0; raf = requestAnimationFrame(tick); } }, { rootMargin: "40px" }).observe(el); return s; }
+function run(el, fn) { if (!el) return null; const s = { on: false, t: 0, fn }; parts.push(s); if (still) { s.t = 2; [30, 600, 2000, 5000].forEach((ms) => setTimeout(() => fn(0, 2), ms)); return s; } new IntersectionObserver((e) => { s.on = e[e.length - 1].isIntersecting; if (s.on && !raf) { last = 0; raf = requestAnimationFrame(tick); } }, { rootMargin: "40px" }).observe(el); return s; }
 function tick(now) { raf = 0; const dt = last ? Math.min(0.05, (now - last) / 1000) : 1 / 60; last = now; let any = false; vel += (clamp((scrollY - sy) / Math.max(dt, 0.004), -4000, 4000) - vel) * Math.min(1, dt * 9); sy = scrollY; for (const s of parts) if (s.on) { any = true; s.t += dt; s.fn(dt, s.t); } if (any) raf = requestAnimationFrame(tick); }
 let sy = scrollY, vel = 0;                                          // how fast the page is being scrolled
 
@@ -15,7 +15,7 @@ let sy = scrollY, vel = 0;                                          // how fast 
 const D = window.BD, DIR = (window.ICE_PAGE || {}).bear || "../../preview/assistant/", sheets = {};
 const sheet = (i) => { if (!sheets[i]) { sheets[i] = new Image(); sheets[i].src = DIR + D.atlas[i]; } return sheets[i]; };
 function bear(g, name, x, y, h) { const d = D && D.f[name]; if (!d) return; const im = sheet(d[0]); if (!im.complete || !im.naturalWidth) return; const k = h / 160 / (name.startsWith("rw") ? D.rwq : 1); g.drawImage(im, d[1], d[2], d[3], d[4], x - d[5] * k, y - d[6] * k, d[3] * k, d[4] * k); }
-function fit(c) { const d = Math.min(3, devicePixelRatio || 1), w = c.clientWidth, h = c.clientHeight; if (c.width !== Math.round(w * d) || c.height !== Math.round(h * d)) { c.width = Math.round(w * d); c.height = Math.round(h * d); } const g = c.getContext("2d"); g.setTransform(d, 0, 0, d, 0, 0); g.clearRect(0, 0, w, h); return [g, w, h]; }
+function fit(c, most = 3) { const d = Math.min(most, devicePixelRatio || 1), w = c.clientWidth, h = c.clientHeight; if (c.width !== Math.round(w * d) || c.height !== Math.round(h * d)) { c.width = Math.round(w * d); c.height = Math.round(h * d); } const g = c.getContext("2d"); g.setTransform(d, 0, 0, d, 0, 0); g.clearRect(0, 0, w, h); return [g, w, h]; }
 
 /* ---------- the running words; they speed up with your scroll, and the bear walks on top of them ---------- */
 const mq = $("mq"); if (mq) {
@@ -95,7 +95,7 @@ const sky = $("sky"); if (sky && !still) {
   const dot = (c) => { const k = document.createElement("canvas"); k.width = k.height = 48; const x = k.getContext("2d"), q = x.createRadialGradient(24, 24, 0, 24, 24, 24); q.addColorStop(0, "#fff"); q.addColorStop(0.10, `rgba(${c},1)`); q.addColorStop(0.3, `rgba(${c},.22)`); q.addColorStop(1, `rgba(${c},0)`); x.fillStyle = q; x.fillRect(0, 0, 48, 48); return k; }, glowA = dot("255,170,76"), glowB = dot("140,200,255"); let b = null, wait = 2.5, dirty = false;
   const main = parts.push({ on: false, t: 0, fn: draw }) - 1; const see = () => { const on = document.documentElement.classList.contains("past"), s = parts[main]; if (on !== s.on) { s.on = on; sky.classList.toggle("on", on); if (on && !raf) { last = 0; raf = requestAnimationFrame(tick); } } }; addEventListener("scroll", see, { passive: true }); setTimeout(see, 500);
   function draw(dt, t) {
-    const [g, w, h] = fit(sky); g.globalCompositeOperation = "lighter";
+    const [g, w, h] = fit(sky, 1.5); g.globalCompositeOperation = "lighter";
     for (const e of E) { e.y -= (e.v + Math.abs(vel) * 0.00006) * dt; e.x += Math.sin(t * 0.7 + e.p) * 0.012 * dt; if (e.y < -0.03) { e.y = 1.03; e.x = R(); } const z = e.s * 13; g.globalAlpha = clamp((0.34 + 0.3 * Math.sin(t * 3 + e.p * 5)) * Math.min(1, (1.03 - e.y) * 5), 0, 1); g.drawImage(e.c ? glowA : glowB, e.x * w - z / 2, e.y * h - z / 2, z, z); }
     g.globalAlpha = 1;
     wait -= dt; if (wait < 0) { wait = 3 + 4.5 * R(); const x = R() < 0.5 ? 0.02 + 0.2 * R() : 0.78 + 0.2 * R(); b = { x0: x + (R() - 0.5) * 0.3, x1: x, y1: 0.45 + 0.45 * R(), t: 0, f: R() < 0.5 ? -1 : 1, k: (R() * trees.length) | 0 }; }

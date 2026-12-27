@@ -1,11 +1,41 @@
 /* The new home page (27 Dec 2026) is two samples in one: the 3D story of "phone with powers" (main.js) and the advert of "phone" under it (advert.js).
    This small file is what holds them together: it says when the story is over (html.past: the bar gets its dark back, the button bar comes up,
-   the story's bear goes and the Ask Ice bear comes), and it counts up the numbers of the "why" strip. */
+   the story's bear goes and the Ask Ice bear comes), tells people there is more below when they stop scrolling, and counts up the numbers of
+   the "why" strip. Nothing here measures the page while you scroll (that is what made scrolling stutter): the places are measured once and
+   again only when the page changes size. */
 (function () {
-  var root = document.documentElement, stage = document.getElementById("stage");
+  var root = document.documentElement, stage = document.getElementById("stage"), last = document.getElementById("last");
   if (!stage) return;
-  function past() { root.classList.toggle("past", stage.getBoundingClientRect().bottom < innerHeight * 0.2); }
-  addEventListener("scroll", past, { passive: true }); addEventListener("resize", past); past();
+  var endOfStory = 0, endOfPage = 0, wasPast = null;
+  function measure() {
+    var y = window.scrollY || 0;
+    endOfStory = stage.getBoundingClientRect().bottom + y;
+    endOfPage = last ? last.getBoundingClientRect().top + y : document.documentElement.scrollHeight;
+  }
+  function past() { var on = scrollY > endOfStory - innerHeight * 0.2; if (on !== wasPast) { wasPast = on; root.classList.toggle("past", on); } }
+  measure(); past();
+  addEventListener("resize", function () { measure(); past(); });
+  addEventListener("load", function () { measure(); past(); });
+  if (window.ResizeObserver) new ResizeObserver(function () { measure(); past(); }).observe(document.body);
+
+  /* "Scroll to see more": it comes up when people stop scrolling for a moment, and goes the moment they scroll again.
+     At the top it says "Scroll to see more", in the story "Keep scrolling", under it "Keep scrolling, there's more". Not at the very end. */
+  /* In the story the cue takes turns with the bear's speech bubble (they share the bottom of the screen): 4.5 s the cue, 3.5 s the bear. */
+  var cue = document.getElementById("more"), words = cue && cue.querySelector("span"), quiet = 0, turn = 0, said = "", down = false;
+  function show(on, story) { cue.classList.toggle("on", on); root.classList.toggle("cue", on && story); }
+  function idle() {
+    if (!cue) return;
+    var y = scrollY, story = y < endOfStory - innerHeight, atEnd = y + innerHeight > endOfPage + innerHeight * 0.35, t = y < 40 ? "Scroll to see more" : story ? "Keep scrolling" : "Keep scrolling, there's more";
+    if (t !== said) { said = t; words.textContent = t; }
+    var on = !atEnd && !down && !document.querySelector(".pa.open"); show(on, story);
+    if (on && story) turn = setTimeout(function () { show(false, true); turn = setTimeout(idle, 3500); }, 4500);
+  }
+  function moved() { if (!cue) return; clearTimeout(turn); clearTimeout(quiet); if (cue.classList.contains("on")) show(false, false); quiet = setTimeout(idle, scrollY < 40 ? 1800 : 2600); }
+  addEventListener("scroll", function () { past(); moved(); }, { passive: true });
+  addEventListener("pointerdown", function () { down = true; if (cue) { clearTimeout(turn); show(false, false); } }, { passive: true });          // a finger on the 3D phone (holding it fills the power bar): no cue
+  addEventListener("pointerup", function () { down = false; moved(); }, { passive: true });
+  addEventListener("pointercancel", function () { down = false; moved(); }, { passive: true });
+  moved();
 
   /* Ice's visitor counter (the iuStat beacon in the page head): every tap, like on the old home page. Taps on Telegram and WhatsApp
      are "join-telegram-…" / "join-whatsapp-…" with the part of the page, so the CEO dashboard counts them as joins. */

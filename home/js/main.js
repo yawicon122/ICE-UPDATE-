@@ -162,7 +162,8 @@ import { createPowers } from "./powers.js";
     })(),
     MEMO = FULL || /[?&](q=|lite)/.test(QS) ? null : memo();
   renderer.getContext().getExtension("EXT_color_buffer_half_float");
-  const LEN = P.smooth();
+  const LEN = P.smooth(),
+    COARSE = matchMedia("(pointer: coarse)").matches;
   P.band();
   const LOGOS = window.ICE_LOGOS ?? "logos/",
     BEAR = window.ICE_BEAR ?? "";
@@ -3774,7 +3775,7 @@ import { createPowers } from "./powers.js";
         hz = q < 0.0098 ? 120 : q < 0.0131 ? 90 : 60;
       }
     }
-    const n = Math.max(pace, hz > 100 && stepI > 0 ? 2 : 1);
+    const n = Math.max(pace, hz > 100 && (stepI > 0 || COARSE) ? 2 : 1); // a phone with a 120 Hz screen: an even 60, so the finger always has room
     paceN = (paceN + 1) % n;
     return paceN !== 0;
   }
@@ -3786,7 +3787,7 @@ import { createPowers } from "./powers.js";
     const l = perfT.slice().sort((a, b) => a - b),
       avg = l.reduce((a, b) => a + b, 0) / l.length,
       mid = l[12],
-      n = Math.max(pace, hz > 100 && stepI > 0 ? 2 : 1),
+      n = Math.max(pace, hz > 100 && (stepI > 0 || COARSE) ? 2 : 1),
       goal = n / hz;
     const even = l[2] > 0.0315 && l[21] < 0.0352;
     if (even && LEVEL >= 2 && /Apple/i.test(GPU)) return; // a phone in battery saver draws 30 pictures a second on purpose
@@ -4020,7 +4021,7 @@ import { createPowers } from "./powers.js";
     const Praw = P.prog(stage);
     if (still) Ps = Praw;
     else {
-      const w0 = 10.5,
+      const w0 = 13,
         ex = Math.exp(-w0 * dt),
         dx = Ps - Praw,
         tmp = (Pv + w0 * dx) * dt;

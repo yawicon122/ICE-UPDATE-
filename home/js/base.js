@@ -32,8 +32,10 @@ window.P = (() => {
   const $ = (id) => document.getElementById(id);
 
   function smooth() {
-    if (still || typeof Lenis === "undefined") return null;
-    const l = new Lenis({ duration: 1.2, touchMultiplier: 1.3 });
+    // phones scroll by themselves, and Lenis never smooths a finger anyway; its touch listeners would only make the phone wait for the
+    // page before every scroll (27 Dec 2026, Ice: "I kinda feel it lagging even for a fast phone"). So Lenis is only for the mouse wheel.
+    if (still || typeof Lenis === "undefined" || matchMedia("(pointer: coarse)").matches) return null;
+    const l = new Lenis({ lerp: 0.12, wheelMultiplier: 1 });
     if (window.gsap && window.ScrollTrigger) {
       gsap.registerPlugin(ScrollTrigger);
       l.on("scroll", ScrollTrigger.update);

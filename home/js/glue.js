@@ -12,7 +12,11 @@
     endOfStory = stage.getBoundingClientRect().bottom + y;
     endOfPage = last ? last.getBoundingClientRect().top + y : document.documentElement.scrollHeight;
   }
-  function past() { var on = scrollY > endOfStory - innerHeight * 0.2; if (on !== wasPast) { wasPast = on; root.classList.toggle("past", on); } }
+  var wasTop = null;
+  function past() {
+    var on = scrollY > endOfStory - innerHeight * 0.2; if (on !== wasPast) { wasPast = on; root.classList.toggle("past", on); }
+    var top = scrollY < 60; if (top !== wasTop) { wasTop = top; root.classList.toggle("attop", top); }       // the first screen: Join on WhatsApp + "Scroll down"
+  }
   measure(); past();
   addEventListener("resize", function () { measure(); past(); });
   addEventListener("load", function () { measure(); past(); });
@@ -27,7 +31,7 @@
     if (!cue) return;
     var y = scrollY, story = y < endOfStory - innerHeight, atEnd = y + innerHeight > endOfPage + innerHeight * 0.35, t = y < 40 ? "Scroll to see more" : story ? "Keep scrolling" : "Keep scrolling, there's more";
     if (t !== said) { said = t; words.textContent = t; }
-    var on = !atEnd && !down && !document.querySelector(".pa.open"); show(on, story);
+    var on = y >= 60 && !atEnd && !down && !document.querySelector(".pa.open"); show(on, story);          // on the first screen "Scroll down" is already there
     if (on && story) turn = setTimeout(function () { show(false, true); turn = setTimeout(idle, 3500); }, 4500);
   }
   function moved() { if (!cue) return; clearTimeout(turn); clearTimeout(quiet); if (cue.classList.contains("on")) show(false, false); quiet = setTimeout(idle, scrollY < 40 ? 1800 : 2600); }

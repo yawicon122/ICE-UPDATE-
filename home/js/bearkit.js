@@ -46,4 +46,9 @@ export function actor() {
 /* A canvas in its real size, cleared and ready to draw on. The size is remembered, asking the page for it every time costs a lot. */
 const sizes = new WeakMap(), watch = window.ResizeObserver ? new ResizeObserver((l) => l.forEach((e) => { const s = sizes.get(e.target); if (s) { s[0] = e.target.clientWidth; s[1] = e.target.clientHeight; } })) : null;
 const sizeOf = (c) => { if (!watch) return [c.clientWidth, c.clientHeight]; let s = sizes.get(c); if (!s) { s = [c.clientWidth, c.clientHeight]; sizes.set(c, s); watch.observe(c); } return s; };
-export function fit(c, most = 3) { const d = Math.min(most, devicePixelRatio || 1), [w, h] = sizeOf(c); if (c.width !== Math.round(w * d) || c.height !== Math.round(h * d)) { c.width = Math.round(w * d); c.height = Math.round(h * d); } const g = c.getContext("2d"); g.px = d; g.setTransform(d, 0, 0, d, 0, 0); g.globalAlpha = 1; g.clearRect(0, 0, w, h); return [g, w, h]; }
+const touchScreen = matchMedia("(pointer: coarse)").matches;
+export function fit(c, most = 3) {
+  const [w, h] = sizeOf(c);
+  // Keep small sprites sharp and cap the area of each large backing canvas.
+  const d = Math.min(most, devicePixelRatio || 1, Math.max(1, Math.sqrt((touchScreen ? 440000 : 1100000) / Math.max(1, w*h))));
+  if (c.width !== Math.round(w * d) || c.height !== Math.round(h * d)) { c.width = Math.round(w * d); c.height = Math.round(h * d); } const g = c.getContext("2d"); g.px = d; g.setTransform(d, 0, 0, d, 0, 0); g.globalAlpha = 1; g.clearRect(0, 0, w, h); return [g, w, h]; }

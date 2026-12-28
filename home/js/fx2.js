@@ -37,7 +37,7 @@ export const WATER_F = `uniform float uT;uniform vec4 uW;uniform vec3 uC1;unifor
     float wave=0.;for(int i=0;i<4;i++){float age=uT-uW[i];if(age>0.&&age<2.4){float x=(d-age*620.)/60.;wave+=exp(-x*x)*(1.-age/2.4);}}
     vec3 V=normalize(cameraPosition-vW);float fr=.03+.97*pow(1.-clamp(V.y+n.y*.06,0.,1.),4.);vec2 g=(P+n*9.)/46.;vec2 fw=max(fwidth(P/46.),vec2(1e-4)),q=abs(fract(g-.5)-.5)/fw;float line=1.-min(min(q.x,q.y),1.);
     float fl=(1.-smoothstep(150.,1500.,d))*(1.-smoothstep(-200.,320.,vW.z));vec3 lc=mix(uC1,uC2,.5+.5*sin(vW.x*.004+vW.z*.003));float gl=smoothstep(.55,1.,.5+.62*(n.x+n.y));
-    vec3 col=vec3(.004,.005,.013)+lc*fr*(.10+.22*gl)+lc*gl*.03+lc*line*fl*(.10+wave*1.5)+lc*wave*fl*.1+vec3(.6,.72,1.)*uFl*fr*.4;gl_FragColor=vec4(col,max(.9*(1.-smoothstep(500.,2300.,d)),line*fl*.45));}
+    vec3 col=vec3(.004,.005,.013)+lc*fr*(.10+.22*gl)+lc*gl*.04+vec3(.11,.18,.25)*gl*gl*gl*fr+lc*line*fl*(.043+wave*1.2)+lc*wave*fl*.1+vec3(.6,.72,1.)*uFl*fr*.4;gl_FragColor=vec4(col,max(.9*(1.-smoothstep(500.,2300.,d)),line*fl*.45));}
 #else
   void main(){vec2 P=vW.xz;float d=length(P);float far=1./(1.+d/650.);vec2 n=vec2(0.);float fo=0.;
     n+=.5*cos(dot(P,vec2(.021,.013))+uT*1.1)*vec2(.85,.53);n+=.42*cos(dot(P,vec2(-.017,.034))+uT*1.5)*vec2(-.45,.89);
@@ -50,7 +50,7 @@ export const WATER_F = `uniform float uT;uniform vec4 uW;uniform vec3 uC1;unifor
     if(ice>0.){n=mix(n,(vec2(vn(P*.05),vn(P*.05+9.))-.5)*.7,ice*.92);cr=smoothstep(.06,0.,vor(P/70.+vn(P*.02)*.6))+.45*smoothstep(.07,0.,vor(P/24.+3.));}
     vec3 V=normalize(cameraPosition-vW);float fr=.03+.97*pow(1.-clamp(V.y,0.,1.),5.);
     vec2 uv=gl_FragCoord.xy/uRS,o=n*vec2(.011,.02)*(.35+far);
-    float bl=mix(1.9,.7,smoothstep(0.,900.,d))+ice*1.1;vec3 r=min(texture2D(tR,uv+o,bl).rgb,3.)*.44+min(texture2D(tR,uv+o*1.35-vec2(0.,.009),bl+.6).rgb,3.)*.32+min(texture2D(tR,uv+o*.7+vec2(0.,.014),bl+.6).rgb,3.)*.24;
+    float bl=mix(1.9,.7,smoothstep(0.,900.,d))+ice*1.1;vec3 r=vec3(0.);if(uRO>.5)r=min(texture2D(tR,uv+o,bl).rgb,3.)*.44+min(texture2D(tR,uv+o*1.35-vec2(0.,.009),bl+.6).rgb,3.)*.32+min(texture2D(tR,uv+o*.7+vec2(0.,.014),bl+.6).rgb,3.)*.24;
     vec2 g=(P+n*9.)/46.;vec2 fw=max(fwidth(P/46.),vec2(1e-4));vec2 q=abs(fract(g-.5)-.5)/fw;float line=1.-min(min(q.x,q.y),1.);
     vec2 li=floor(g+.5);float rz=pow(fract(vW.z/760.-uT*(.16+.2*fh(li.x))+fh(li.x+3.)),14.)*step(q.x,1.6)*step(.55,fh(li.x+8.));
     float rx=pow(fract(vW.x/760.+uT*(.14+.16*fh(li.y+5.))+fh(li.y)),14.)*step(q.y,1.6)*step(.7,fh(li.y+2.));float run=rz+rx;
@@ -61,7 +61,11 @@ export const WATER_F = `uniform float uT;uniform vec4 uW;uniform vec3 uC1;unifor
       float f=vn(P*.05+vec2(0.,uT*1.5))*.6+vn(P*.12+vec2(uT*.8,uT*2.4))*.4;f=smoothstep(.78-st*.4,1.08-st*.2,f);col+=mix(vec3(1.,.13,.015),vec3(1.,.66,.2),f)*f*min(1.,st*1.3)*1.35;
       float e=pow(1.-abs(2.*vn(P*.034+vec2(uT*1.2,-uT*.8))-1.),16.)+.7*pow(1.-abs(2.*vn(P*.075-uT*1.6)-1.),18.);col+=vec3(.7,.82,1.)*e*st*1.1*step(.35,fract(uT*3.1+st*2.))*(.6+.4*sin(uT*47.));}
     if(ice>0.){vec3 ic=mix(vec3(.012,.035,.075),vec3(.1,.23,.36),vn(P*.016)*.7+.3*vn(P*.08));ic+=vec3(.45,.78,1.)*cr*(.34+L*.5)+step(.985,h2(floor(P/3.)))*(.4+.6*sin(uT*3.+h2(floor(P/3.)+2.)*60.))*.5;col=mix(col,ic*(.8+L)+r*.42,ice*.9)+vec3(.5,.88,1.)*rim*.85;}
-    col+=lc*line*fl*(mix(.2,.075,uRO)*(1.-ice*.6)+wave*1.5+run*2.)+lc*(wave*fl*.1+fo*.09*far);
+    // Split the reflected sky into broken glints along the wave normals.
+    vec3 halfV=normalize(V+vec3(-.18,.47,-.87));
+    float glint=max(0.,dot(normalize(vec3(-n.x*.16,1.,-n.y*.16)),halfV));
+    col+=mix(uC1,vec3(.71,.91,1.),.58)*pow(glint,95.)*(.08+.38*fr)*(1.-ice);
+    col+=lc*line*fl*(mix(.049,.028,uRO)*(1.-ice*.6)+wave*.9+run*1.3)+lc*(wave*fl*.1+fo*.09*far);
     gl_FragColor=vec4(col,mix(max(.86*(1.-smoothstep(500.,2300.,d)),line*fl*.45),1.-smoothstep(3000.,11000.,d),uRO));}
 #endif`;
 

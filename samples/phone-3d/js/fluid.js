@@ -229,7 +229,7 @@ export function createFluid({ renderer, bgCam, asp }) {
     run(mD, dvg);
     u = mP.uniforms;
     u.tD.value = dvg.texture;
-    for (let i = 0; i < 9; i++) {
+    for (let i = 0; i < (simH < 100 ? 5 : 9); i++) {
       u.uM.value = i ? 1 : 0.8;
       u.tP.value = prs.r;
       run(mP, prs.w);

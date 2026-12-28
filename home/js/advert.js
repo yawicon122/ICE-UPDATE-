@@ -9,16 +9,19 @@ import { pic } from "./pic.js";
 const $ = (id) => document.getElementById(id), still = P.still, R = Math.random, clamp = (v, a, b) => (v < a ? a : v > b ? b : v), IMG = (window.ICE_PAGE || {}).img || "img/", ease = (x) => ((x = clamp(x, 0, 1)), x * x * (3 - 2 * x)), out = (x) => 1 - (1 - clamp(x, 0, 1)) ** 3;
 
 /* ---------- one clock for everything; a part sleeps while nobody can see it (off the screen, or under the next card). A slow phone draws every second time: an even 30 looks smoother than a jumpy 45 ---------- */
-const COARSE = matchMedia("(pointer: coarse)").matches; const parts = []; let raf = 0, last = 0, lite = document.documentElement.classList.contains("lite"), mean = 1 / 60, beat = 0, saved = 0;
+const COARSE = matchMedia("(pointer: coarse)").matches; const parts = []; let raf = 0, last = 0, lite = document.documentElement.classList.contains("lite"), mean = 1 / 60, checks = 0, saved = 0;
 function run(el, fn) {
   if (!el) return null; const s = { on: false, t: 0, fn, card: el.closest(".card"), under: false }; parts.push(s); if (still) { s.t = 2; [30, 600, 2000, 5000].forEach((ms) => setTimeout(() => fn(0, 2), ms)); return s; }
   new IntersectionObserver((e) => { s.on = e[e.length - 1].isIntersecting; if (s.on && !raf) { last = 0; raf = requestAnimationFrame(tick); } }, { rootMargin: "40px" }).observe(el); return s;
 }
 function tick(now) {
-  raf = 0; const raw = last ? Math.min(0.1, (now - last) / 1000) : 1 / 60; last = now; beat++; mean += (raw - mean) * 0.03; if (!lite && mean > 1 / 47) { lite = true; mean = 1 / 60; }
-  if (lite && beat & 1 && raw < 0.024) { saved += raw; raf = requestAnimationFrame(tick); return; }
+  raf = 0; const raw = last ? Math.min(0.1, (now - last) / 1000) : 1 / 60; last = now; mean += (raw - mean) * 0.03; if (!lite && mean > 1 / 47) { lite = true; mean = 1 / 60; }
+  // On 120 Hz phones keep 60 fps for the canvas work. Carry skipped time
+  // forward so the bear still walks at the same speed on slower displays.
+  const interval = lite ? 1 / 32 : COARSE ? 1 / 64 : 0;
+  if (raw + saved < interval) { saved += raw; raf = requestAnimationFrame(tick); return; }
   const dt = Math.min(0.06, raw + saved); saved = 0; vel += (clamp((scrollY - sy) / Math.max(dt, 0.004), -4000, 4000) - vel) * Math.min(1, dt * 9); sy = scrollY; let any = false;
-  if (beat % 12 < 2) for (const s of parts) if (s.on && s.card) { const next = s.card.nextElementSibling; s.under = !!next && next.getBoundingClientRect().top < s.card.getBoundingClientRect().top + 90; }
+  if (++checks % 6 === 1) for (const s of parts) if (s.on && s.card) { const next = s.card.nextElementSibling; s.under = !!next && next.getBoundingClientRect().top < s.card.getBoundingClientRect().top + 90; }
   for (const s of parts) if (s.on) { any = true; if (!s.under) { s.t += dt; s.fn(dt, s.t); } } if (any) raf = requestAnimationFrame(tick);
 }
 let sy = scrollY, vel = 0;                                          // how fast the page is being scrolled

@@ -169,6 +169,7 @@ export function createPowers(x) {
     const v = Math.round(S.power * 100);
     if (!bar || v === barV) return;
     barV = v;
+    bar.style.setProperty("--fill", v / 100);
     bar.style.setProperty("--p", v + "%");
     bar.querySelector("em").textContent = v + "%";
     bar.querySelector("b").textContent = v >= 100 ? "Supercharged" : "Power";

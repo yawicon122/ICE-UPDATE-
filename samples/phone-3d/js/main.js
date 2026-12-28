@@ -162,7 +162,8 @@ import { createPowers } from "./powers.js";
     })(),
     MEMO = FULL || /[?&](q=|lite)/.test(QS) ? null : memo();
   renderer.getContext().getExtension("EXT_color_buffer_half_float");
-  const LEN = P.smooth();
+  const LEN = P.smooth(),
+    COARSE = matchMedia("(pointer: coarse)").matches;
   P.band();
   const LOGOS = window.ICE_LOGOS ?? "logos/",
     BEAR = window.ICE_BEAR ?? "";
@@ -182,7 +183,7 @@ import { createPowers } from "./powers.js";
     ["#2a2550", "snow", "News alert", "Big US news in 10 minutes. Watch gold.", "1h"],
   ];
   const img = (s) => `${LOGOS}${s}.jpg`;
-  if (!$("bgrid").children.length)
+  if ($("bgrid") && !$("bgrid").children.length)
     $("bgrid").innerHTML = BROKERS.map(
       ([n, s, u]) => `<a href="${u}" target="_blank" rel="noopener sponsored" aria-label="${n}"><img src="${img(s)}" alt="${n}" loading="lazy"></a>`,
     ).join("");
@@ -296,7 +297,11 @@ import { createPowers } from "./powers.js";
     H = view.clientHeight || innerHeight;
   const DPRMAX = Math.min(devicePixelRatio || 1, 2),
     LIGHT = MEMO ? !!MEMO.lite : LEVEL === 0; // the light version from the first picture on
-  let dprCur = LIGHT ? 1 : LEVEL < 3 ? Math.min(DPRMAX, LEVEL > 1 ? 1.3 : 1) : Math.min(DPRMAX, 1.5),
+  // Budget the offscreen buffers by total pixel count. A tall high-DPI
+  // viewport can otherwise cost much more than a desktop screen.
+  const dprLimit = () => FULL ? DPRMAX : Math.min(DPRMAX,
+    Math.max(.8, Math.sqrt((COARSE ? 930000 : 2100000) / (W * H))));
+  let dprCur = Math.min(dprLimit(), LIGHT || LEVEL < 2 ? 1 : LEVEL === 2 ? 1.3 : 1.5),
     lite = LIGHT;
   let k = 1,
     PW = 172,
@@ -319,7 +324,7 @@ import { createPowers } from "./powers.js";
   renderer.toneMappingExposure = still ? 0.95 : 0.1;
   const composer = new EffectComposer(
     renderer,
-    new WebGLRenderTarget(W * dprCur, H * dprCur, LIGHT ? { colorSpace: SRGBColorSpace } : { type: HalfFloatType, samples: 2 }),
+    new WebGLRenderTarget(W * dprCur, H * dprCur, LIGHT ? { colorSpace: SRGBColorSpace } : { type: HalfFloatType, samples: FULL || (!COARSE && LEVEL === 3 && W * H <= 1400000) ? 2 : 0 }),
   );
   composer.setPixelRatio(dprCur);
   composer.setSize(W, H);
@@ -352,8 +357,9 @@ import { createPowers } from "./powers.js";
   rpMain.clear = false;
   rpMain.clearDepth = true;
   const bloom = new UnrealBloomPass(new Vector2(W, H), 0.55, 0.5, 0.92);
+  const bloomScale = FULL ? .6 : LEVEL < 3 ? .36 : .5;
   const bloomSize = bloom.setSize.bind(bloom);
-  bloom.setSize = (w, h) => bloomSize(Math.round(w * 0.6), Math.round(h * 0.6));
+  bloom.setSize = (w, h) => bloomSize(Math.round(w * bloomScale), Math.round(h * bloomScale));
   const finish = new ShaderPass({
     uniforms: {
       tDiffuse: { value: null },
@@ -438,7 +444,12 @@ import { createPowers } from "./powers.js";
   softbox(14, 80, 88, 5, 15, 0xd6ecff, 2.2);
   softbox(14, 80, -88, 5, 25, 0xe6e0ff, 1.6);
   softbox(60, 30, 10, 25, -88, 0xffffff, 0.8);
+  // Narrow strip softboxes put a crisp moving edge on satin rails and glass.
+  softbox(5, 84, -43, 15, 79, 0xe1f5ff, 2.6);
+  softbox(9, 74, 49, 7, -78, 0xffe7c6, 1.9);
   scene.environment = pmrem.fromScene(envScene, 0.02, 0.1, 1000).texture;
+  pmrem.dispose();
+  envScene.children.forEach(m => { m.geometry.dispose(); m.material.dispose(); });
   scene.add(new AmbientLight(0x9098b8, 0.18));
   const key = new DirectionalLight(0xffffff, 1.1);
   key.position.set(-300, 600, 800);
@@ -465,7 +476,7 @@ import { createPowers } from "./powers.js";
     }
     return t;
   };
-  const FONT = "Inter, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif",
+  const FONT = "Geist, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif",
     F = (w, px) => `${w} ${px}px ${FONT}`;
   const rr = (g, x, y, w, h, r) => {
     g.beginPath();
@@ -829,7 +840,7 @@ import { createPowers } from "./powers.js";
     g.fillText("Lesson 12", 52 * u, 9 * u);
     g.fillStyle = "#6a6480";
     g.font = F(500, 10 * u);
-    g.fillText("Support and resistance", 52 * u, 22 * u);
+    g.fillText("Support and resistance", 52 * u, 22 * u, 88 * u);
     rr(g, 52 * u, 37 * u, 84 * u, 4 * u, 2 * u);
     g.fillStyle = "#e4e1f2";
     g.fill();
@@ -932,21 +943,44 @@ import { createPowers } from "./powers.js";
   const cyan = (s) => new Color(0x5ee7ff).multiplyScalar(s),
     gold = (s) => new Color(0xffc45a).multiplyScalar(s);
   const MAT = {
-    titanium: new MeshStandardMaterial({ color: 0x8c8f9a, metalness: 1, roughness: 0.3, envMapIntensity: 1 }),
+    titanium: new MeshStandardMaterial({ color: 0xb4c7dc, metalness: .92, roughness: .216, envMapIntensity: 1 }),
     band: new MeshStandardMaterial({ color: 0x1c1d22, metalness: 0.1, roughness: 0.6 }),
-    backGlass: new MeshStandardMaterial({ color: 0x3b3e4b, metalness: 0, roughness: 0.48, envMapIntensity: 1.05 }),
-    bump: new MeshStandardMaterial({ color: 0x3a3d49, metalness: 0, roughness: 0.14, envMapIntensity: 1.15 }),
-    lensRing: new MeshStandardMaterial({ color: 0xa4a7b2, metalness: 1, roughness: 0.14, envMapIntensity: 1.1 }),
-    lensGlass: new MeshPhysicalMaterial({
-      color: 0x050608,
-      metalness: 0,
-      roughness: 0.04,
-      clearcoat: 1,
-      iridescence: 1,
-      iridescenceIOR: 1.5,
-      envMapIntensity: 1.4,
+    backGlass: new MeshStandardMaterial({ color: 0x849fbc, metalness: .21, roughness: .41, envMapIntensity: 1.05 }),
+    bump: new MeshStandardMaterial({ color: 0x657f9f, metalness: .18, roughness: .21, envMapIntensity: 1.15 }),
+    lensRing: new MeshStandardMaterial({ color: 0xd8e7fa, metalness: .91, roughness: 0.14, envMapIntensity: 1.1 }),
+    // A coated lens under a flat sapphire cover. Parallax between the entrance
+    // pupil and cover highlights comes from the eye in each lens's local frame.
+    lensGlass: new ShaderMaterial({
+      vertexShader: `varying vec2 vLens, vEye;
+        void main(){
+          vLens = uv * 2. - 1.;
+          vec4 p = modelViewMatrix * vec4(position,1.);
+          vEye = normalize(normalize(-p.xyz) * mat3(modelViewMatrix)).xy;
+          gl_Position = projectionMatrix * p;
+        }`,
+      fragmentShader: `varying vec2 vLens, vEye;
+        float ring(float d, float r, float w){
+          return 1. - smoothstep(w, w + max(.015, fwidth(d)), abs(d-r));
+        }
+        void main(){
+          vec2 p = vLens - vEye*.26;
+          float r = length(p), cover = length(vLens);
+          vec3 c = vec3(.002,.003,.006);
+          c += vec3(.012,.028,.055) * ring(r,.47,.054);
+          c += vec3(.035,.042,.058) * (ring(r,.69,.009)+ring(cover,.92,.012));
+          vec2 glint = p + vec2(.19,-.24) + .73*vEye;
+          vec2 iris = p - vec2(.15,-.18);
+          c += vec3(.18,.42,.89) * exp(-dot(glint,glint)*52.);
+          c += vec3(.058,.036,.19) * exp(-dot(iris,iris)*33.);
+          float stripe = vLens.x - .52*vLens.y + vEye.x*1.5;
+          c += vec3(.11,.135,.18) * ring(stripe,-.68,.11);
+          c += vec3(.28,.35,.42) * ring(cover,.989,.01);
+          // A narrow polished lip reflects the key opposite the recessed barrel.
+          c += vec3(.76,.86,1.) * ring(cover,.98,.022)
+            * pow(abs(dot(vLens,normalize(vec2(.56,.83)+vEye*.45))),6.);
+          gl_FragColor = vec4(c,1.);
+        }`,
     }),
-    pupil: new MeshStandardMaterial({ color: 0x020203, roughness: 0.1, metalness: 0, emissive: 0x111a44, emissiveIntensity: 0.5 }),
     dark: new MeshStandardMaterial({ color: 0x050507, roughness: 0.4, metalness: 0 }),
     flash: new MeshBasicMaterial({ color: new Color(0xfff3dc) }),
     logo: new MeshStandardMaterial({ color: 0xd4d7e0, metalness: 1, roughness: 0.1, envMapIntensity: 1.3, alphaMap: TX.snowMask, alphaTest: 0.45 }),
@@ -998,7 +1032,7 @@ import { createPowers } from "./powers.js";
   MAT.glass.onBeforeCompile = (s) => {
     s.fragmentShader = s.fragmentShader.replace(
       "#include <opaque_fragment>",
-      "#include <opaque_fragment>\nvec3 gc=gl_FragColor.rgb;gl_FragColor.rgb=mix(gc,vec3(.3)+.26*(1.-exp(-(gc-.3)*2.2)),step(.3,gc));",
+      "#include <opaque_fragment>\nvec3 gc=gl_FragColor.rgb;gl_FragColor.rgb=.22*(1.-exp(-gc*4.54));",
     );
   }; // a light mirrored in the glass may shine, not blind
   const GD = { uGd: { value: new Vector4(0, 0, 0, 0) }, uGk: { value: 0 }, uPI: { value: new Matrix4() }, uHt: { value: 0 } },
@@ -1503,7 +1537,7 @@ import { createPowers } from "./powers.js";
     shell = new Group();
     phoneRoot.add(shell);
     // titanium body with rounded corners and edges, antenna bands, buttons, port and speaker
-    const bt = 4 * k,
+    const bt = 2.6 * k,
       bodyGeo = G(
         new ExtrudeGeometry(rrShape(PW, PH, RAD), {
           depth: D - 2 * bt,
@@ -1551,14 +1585,13 @@ import { createPowers } from "./powers.js";
     port.position.set(0, -PH / 2 + 0.2 * k, 0);
     shell.add(port);
     const holeG = G(new CylinderGeometry(0.9 * k, 0.9 * k, 1.2 * k, 10));
-    for (let i = 0; i < 6; i++) {
-      const hh = new Mesh(holeG, MAT.dark);
-      hh.position.set((18 + i * 3.4) * k, -PH / 2 + 0.2 * k, 0);
-      shell.add(hh);
-      const h2 = hh.clone();
-      h2.position.x *= -1;
-      shell.add(h2);
+    const ports = new InstancedMesh(holeG, MAT.dark, 12);
+    const hole = new Matrix4();
+    for (let i = 0; i < 12; i++) {
+      const x = (i < 6 ? -1 : 1) * (18 + (i % 6) * 3.4) * k;
+      ports.setMatrixAt(i, hole.makeTranslation(x, -PH / 2 + 0.2 * k, 0));
     }
+    shell.add(M(ports));
     // the screen: page, price strip, brokers page, Dynamic Island, scan light, switch-on glow, and the glass on top
     const sw = PW - 2 * BS,
       shh = PH - 2 * BS,
@@ -1642,10 +1675,10 @@ import { createPowers } from "./powers.js";
     // the back: glass camera plateau, coated lenses, flash, LiDAR, mic, and a polished snowflake
     const bz = -D / 2,
       bump = new Group();
-    bump.position.set(PW / 2 - 47 * k, PH / 2 - 47 * k, bz);
+    bump.position.set(PW / 2 - 51 * k, PH / 2 - 51 * k, bz);
     shell.add(bump);
     const bumpGeo = G(
-      new ExtrudeGeometry(rrShape(70 * k, 70 * k, 22 * k), {
+      new ExtrudeGeometry(rrShape(81 * k, 81 * k, 21 * k), {
         depth: 1.2 * k,
         bevelEnabled: true,
         bevelThickness: 1.4 * k,
@@ -1658,41 +1691,26 @@ import { createPowers } from "./powers.js";
     bumpGeo.translate(0, 0, -2.6 * k);
     bump.add(new Mesh(bumpGeo, MAT.bump));
     const backZ = -4 * k,
-      ringGeo = G(new CylinderGeometry(10.5 * k, 10.5 * k, 2.4 * k, 40));
+      ringGeo = G(new CylinderGeometry(14.5 * k, 15.9 * k, 4.7 * k, 48));
     ringGeo.rotateX(Math.PI / 2);
-    const lensGeo = G(new CircleGeometry(8.3 * k, 40)),
-      pupGeo = G(new CircleGeometry(3.4 * k, 28)),
-      smallG = G(new CircleGeometry(3 * k, 24)),
-      micG = G(new CircleGeometry(1 * k, 12));
-    [
-      [12, 12],
-      [-14, 12],
-      [12, -14],
-    ].forEach(([x, y]) => {
-      const r = new Mesh(ringGeo, MAT.lensRing);
-      r.position.set(x * k, y * k, backZ - 1.2 * k);
-      bump.add(r);
-      const l = new Mesh(lensGeo, MAT.lensGlass);
-      l.position.set(x * k, y * k, backZ - 2.45 * k);
-      l.rotation.y = Math.PI;
-      bump.add(l);
-      const pp = new Mesh(pupGeo, MAT.pupil);
-      pp.position.set(x * k, y * k, backZ - 2.5 * k);
-      pp.rotation.y = Math.PI;
-      bump.add(pp);
-    });
-    const fl = new Mesh(G(new CircleGeometry(3.6 * k, 24)), MAT.flash);
-    fl.position.set(-14 * k, -6 * k, backZ - 0.1 * k);
-    fl.rotation.y = Math.PI;
-    bump.add(fl);
-    const lidar = new Mesh(smallG, MAT.dark);
-    lidar.position.set(-14 * k, -18 * k, backZ - 0.1 * k);
-    lidar.rotation.y = Math.PI;
-    bump.add(lidar);
-    const mic = new Mesh(micG, MAT.dark);
-    mic.position.set(-1 * k, -1 * k, backZ - 0.1 * k);
-    mic.rotation.y = Math.PI;
-    bump.add(mic);
+    const lensGeo = G(new CircleGeometry(13.6 * k, 48));
+    for (const [x, y] of [[18, 18], [-14, 0], [18, -18]]) {
+      const ring = new Mesh(ringGeo, MAT.lensRing);
+      ring.position.set(x * k, y * k, backZ - 2.35 * k);
+      bump.add(ring);
+      const lens = new Mesh(lensGeo, MAT.lensGlass);
+      lens.position.set(x * k, y * k, backZ - 4.79 * k);
+      lens.rotation.y = Math.PI;
+      bump.add(lens);
+    }
+    for (const [x, y, radius, material] of [
+      [-14, 26, 5.6, MAT.flash], [-14, -26, 6, MAT.dark], [-27, -19, 1.3, MAT.dark],
+    ]) {
+      const sensor = new Mesh(G(new CircleGeometry(radius * k, 24)), material);
+      sensor.position.set(x * k, y * k, backZ - .1 * k);
+      sensor.rotation.y = Math.PI;
+      bump.add(sensor);
+    }
     const logo = new Mesh(G(new PlaneGeometry(42 * k, 42 * k)), MAT.logo);
     logo.position.set(0, -14 * k, bz - 0.15 * k);
     logo.rotation.y = Math.PI;
@@ -1700,6 +1718,7 @@ import { createPowers } from "./powers.js";
     // its reflection in the floor, a soft contact shadow, a faint pool of screen light
     mirror = add(scene, shell.clone(true));
     mirror.matrixAutoUpdate = false;
+    mirror.traverse(o => { if (o.isInstancedMesh) M(o); });
     mirror.visible = !lite;
     contact = add(
       scene,
@@ -2486,6 +2505,7 @@ import { createPowers } from "./powers.js";
   /* ---------- the replay ticks: a new candle every 0.7 s, the price glows green or red ---------- */
   setInterval(
     () => {
+      if (still || document.hidden || !days.length || !storyVisible) return;
       const prevDay = di;
       if (++bi > days[di].b.length) {
         di = (di + 1) % days.length;
@@ -2568,7 +2588,7 @@ import { createPowers } from "./powers.js";
   }
   if (!still)
     setInterval(() => {
-      if (!document.hidden) islandShow("Gold " + priceTxt);
+      if (!document.hidden && storyVisible) islandShow("Gold " + priceTxt);
     }, 8000);
 
   /* ---------- Ice's polar bear: walks in, waves, reacts to each part of the story, tap him ---------- */
@@ -2700,6 +2720,7 @@ import { createPowers } from "./powers.js";
     vrTop = 0;
   const sizeFx = () => {
     const d = Math.min(2, devicePixelRatio || 1);
+    if (fx.width === Math.floor(innerWidth * d) && fx.height === Math.floor(innerHeight * d)) return;
     fx.width = innerWidth * d;
     fx.height = innerHeight * d;
     fg.setTransform(d, 0, 0, d, 0, 0);
@@ -3301,7 +3322,7 @@ import { createPowers } from "./powers.js";
   if (!still)
     setInterval(() => {
       const el = $("rot");
-      if (!el || (shownV["h-a"] ?? 1) < 0.5) return;
+      if (document.hidden || !el || (shownV["h-a"] ?? 1) < 0.5) return;
       ri = (ri + 1) % ROT.length;
       gsap.to(el.children, {
         yPercent: -60,
@@ -3439,7 +3460,7 @@ import { createPowers } from "./powers.js";
   ); // measured from how you are holding it
 
   /* ---------- below the story: numbers count, headings rise, text fills in, cards ease in, tilt and glow under your finger ---------- */
-  const firstP = $("band").querySelector("p");
+  const firstP = $("band") ? $("band").querySelector("p") : null;
   if (firstP && !document.querySelector(".stats"))
     firstP.insertAdjacentHTML(
       "afterend",
@@ -3452,7 +3473,7 @@ import { createPowers } from "./powers.js";
         .map(([n, pre, l]) => `<div class="stat"><b data-n="${n}" data-pre="${pre}">${pre}${n}</b><span>${l}</span></div>`)
         .join("")}</div>`,
     );
-  if (!still && window.ScrollTrigger) {
+  if (!still && window.ScrollTrigger && $("band")) {
     document.querySelectorAll(".stat b").forEach((b) => {
       const n = +b.dataset.n,
         pre = b.dataset.pre,
@@ -3527,10 +3548,10 @@ import { createPowers } from "./powers.js";
           `<a href="${u}" target="_blank" rel="noopener sponsored" aria-label="${n}"><img src="${img(s)}" alt="${n}" loading="lazy"></a>`,
       )
       .join("")}</div>`;
-  $("mq1").innerHTML = mqRow(BROKERS);
-  $("mq2").innerHTML = mqRow([...BROKERS].reverse());
-  const tr1 = $("mq1").firstChild,
-    tr2 = $("mq2").firstChild;
+  if ($("mq1")) $("mq1").innerHTML = mqRow(BROKERS);
+  if ($("mq2")) $("mq2").innerHTML = mqRow([...BROKERS].reverse());
+  const tr1 = $("mq1") && $("mq1").firstChild,
+    tr2 = $("mq2") && $("mq2").firstChild;
   let mx1 = 0,
     mx2 = null,
     mqW = 0;
@@ -3539,6 +3560,7 @@ import { createPowers } from "./powers.js";
     mx2 = null;
   });
   function marquee(dt) {
+    if (!tr1 || !tr2) return;
     if (!mqW) mqW = tr1.scrollWidth / 2;
     const w = mqW;
     if (!w) return;
@@ -3632,8 +3654,11 @@ import { createPowers } from "./powers.js";
     bH = H,
     rsT = 0;
   addEventListener("resize", () => {
-    W = view.clientWidth || innerWidth;
-    H = view.clientHeight || innerHeight;
+    const width = view.clientWidth || innerWidth, height = view.clientHeight || innerHeight;
+    if (width === W && height === H) return;
+    W = width;
+    H = height;
+    if (dprCur > dprLimit()) setDPR(dprLimit());
     renderer.setSize(W, H, false);
     composer.setSize(W, H);
     camera.aspect = W / H;
@@ -3650,15 +3675,17 @@ import { createPowers } from "./powers.js";
         buildAll();
         warmUp();
       } else measure();
+      stillKey = "";
     }, 250);
   });
   function setDPR(v) {
+    v = Math.min(dprLimit(), v);
+    if (Math.abs(v - dprCur) < .01) return;
     if (sky) sky.resize(W * v, H * v);
     if (real) real.resize(W * v, H * v);
     dprCur = v;
     renderer.setPixelRatio(v);
     composer.setPixelRatio(v);
-    composer.setSize(W, H);
     bgU.uV.value.set(W * v, H * v);
     spMat.uniforms.uD.value = v;
     spMat.uniforms.uRes.value.set(W * v, H * v);
@@ -3678,79 +3705,44 @@ import { createPowers } from "./powers.js";
       floor.material.defines.LITE = 1;
       floor.material.needsUpdate = true;
     }
-    setDPR(1);
+    setDPR(Math.min(1, dprCur));
   }
-  const STEPS = [
-    () => setDPR(Math.min(dprCur, 1.3)),
-    () => {
-      real.st.q = 0.34;
-      real.st.every = 3;
-      real.resize(W * dprCur, H * dprCur);
-      fluid.size(W / H, 0.72);
-    },
-    () => setDPR(1),
-    () => {
-      real.st.on = false;
-    },
-    () => {
-      fluid.on = false;
-    },
-    () => {
-      water.on = false;
-      goLite();
-    },
-  ];
+  // Fold a multi-level downgrade into one framebuffer resize. Keep the
+  // lightning, the charge gesture and the particle burst at every tier.
   let stepI = 0;
-  const slower = (n = 1) => {
-    while (n-- > 0 && stepI < STEPS.length) STEPS[stepI++]();
-  };
-  function bench() {
-    // draw a few hidden pictures and time them, so every phone starts at the quality it can really keep up with
-    if (!real || still) return;
+  const lastStep = 7;
+  function slower(n = 1) {
+    const previous = stepI;
+    stepI = Math.min(lastStep, previous + n);
+    if (stepI === previous) return;
+    if (stepI >= 6) {
+      if (!lite) goLite();
+      if (stepI === 7 && dprCur > .84) setDPR(.84);
+      return;
+    }
+    if (stepI >= 2 && previous < 2) {
+      real.st.q = .34;
+      real.st.every = 3;
+      fluid.size(W / H, .72);
+    }
+    if (stepI >= 4) real.st.on = false;
+    if (stepI >= 5) fluid.on = false;
+    const dpr = dprCur;
+    setDPR(Math.min(dpr, stepI >= 3 ? 1 : 1.3));
+    if (stepI >= 2 && previous < 2 && real.st.on && dpr === dprCur) real.resize(W * dprCur, H * dprCur);
+  }
+  function startQuality() {
+    // No synthetic frames or readPixels fences. Start with the hardware hint
+    // and let adapt() measure actual presentation intervals during the story.
+    if (!real || FULL) return;
     if (LIGHT) {
       goLite();
-      stepI = STEPS.length;
-      return;
-    }
-    try {
-      fluid.add(0.5, 0.5, 0, 0, [0, 0, 0], 0, 0.01);
-      fluid.step(0.016);
-      water.step(0.016);
-    } catch (e) {} // the fluid and the waves get their programs ready now, not at your first touch
-    if (FULL) return;
-    if (MEMO) {
+      stepI = 6;
+      if (MEMO && MEMO.s === 7) slower();
+    } else if (MEMO) {
       slower(MEMO.s);
-      if (!MEMO.s && MEMO.d) setDPR(Math.min(DPRMAX, MEMO.d));
-      return;
-    }
-    if (LEVEL < 3) {
-      slower(LEVEL === 2 ? 2 : 4);
-      return;
-    }
-    const gl = renderer.getContext(),
-      px = new Uint8Array(4),
-      run = () => {
-        real.st.n = 0;
-        real.reflect([floor]);
-        composer.render(0.016);
-        gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px);
-      };
-    try {
-      run();
-      run();
-      const t = performance.now();
-      run();
-      run();
-      run();
-      const ms = (performance.now() - t) / 3;
-      window.__ms = ms;
-      if (ms < 6.5) setDPR(Math.min(DPRMAX, 2));
-      else if (ms > 60) slower(6);
-      else if (ms > 34) slower(4);
-      else if (ms > 22) slower(3);
-      else if (ms > 15) slower(2);
-      else if (ms > 11) slower(1);
-    } catch (e) {}
+      if (!MEMO.s && MEMO.d) setDPR(MEMO.d);
+    } else if (LEVEL < 3) slower(LEVEL === 2 ? 2 : 4);
   }
   /* keep it smooth while it runs: measure, step down fast, hold a steady pace, remember what worked */
   let perfN = 0,
@@ -3773,7 +3765,7 @@ import { createPowers } from "./powers.js";
         hz = q < 0.0098 ? 120 : q < 0.0131 ? 90 : 60;
       }
     }
-    const n = Math.max(pace, hz > 100 && stepI > 0 ? 2 : 1);
+    const n = Math.max(pace, hz > 100 && (stepI > 0 || COARSE) ? 2 : 1); // a phone with a 120 Hz screen: an even 60, so the finger always has room
     paceN = (paceN + 1) % n;
     return paceN !== 0;
   }
@@ -3785,21 +3777,21 @@ import { createPowers } from "./powers.js";
     const l = perfT.slice().sort((a, b) => a - b),
       avg = l.reduce((a, b) => a + b, 0) / l.length,
       mid = l[12],
-      n = Math.max(pace, hz > 100 && stepI > 0 ? 2 : 1),
+      n = Math.max(pace, hz > 100 && (stepI > 0 || COARSE) ? 2 : 1),
       goal = n / hz;
     const even = l[2] > 0.0315 && l[21] < 0.0352;
     if (even && LEVEL >= 2 && /Apple/i.test(GPU)) return; // a phone in battery saver draws 30 pictures a second on purpose
     if (avg > Math.max(goal * 1.22, 1 / 52)) {
       okRuns = 0;
       dropped++;
-      if (real && stepI < STEPS.length) slower(mid > 0.045 ? 3 : mid > 0.028 ? 2 : 1);
+      if (real && stepI < lastStep) slower(mid > 0.045 ? 3 : mid > 0.028 ? 2 : 1);
       else if (n / hz < 1 / 32 && dropped > 2) {
         pace = n + 1;
         dropped = 0;
       }
     } else if (++okRuns >= 4) {
-      if (stepI === 0 && !dropped && Math.abs(Pv) < 0.002 && dprCur < Math.min(DPRMAX, 1.75) - 0.01 && avg < goal * 1.06)
-        setDPR(Math.min(DPRMAX, 1.75, dprCur + 0.125));
+      if (stepI === 0 && !dropped && Math.abs(Pv) < 0.002 && dprCur < Math.min(dprLimit(), 1.75) - 0.01 && avg < goal * 1.06)
+        setDPR(Math.min(dprLimit(), 1.75, dprCur + 0.125));
       okRuns = 0;
       const now = performance.now();
       if (now - savedAt > 4000) {
@@ -3974,7 +3966,32 @@ import { createPowers } from "./powers.js";
     lastSpin = 0;
   let go = !real,
     wait0 = performance.now();
+  document.addEventListener("visibilitychange", () => {
+    prevT = keepPace.t = 0;
+    perfN = 0;
+  });
+  // A static scene only needs to redraw on navigation, resize or asset load.
+  let stillKey = "", assets = 0;
+  if (still) {
+    document.fonts?.ready.then(() => assets++);
+    for (const im of logoImgs) im.addEventListener("load", () => assets++);
+    window.addEventListener("load", () => assets++);
+  }
+  let storyVisible = true;
+  if ("IntersectionObserver" in window) {
+    new IntersectionObserver(entries => {
+      storyVisible = entries[entries.length - 1].isIntersecting;
+      prevT = keepPace.t = 0;
+      perfN = 0;
+      stillKey = "";
+    }, { rootMargin: "48px" }).observe(stage);
+  }
   P.loop((t) => {
+    if (!storyVisible && go) {
+      if (!still && !document.hidden) marquee(Math.min(.05, t - (prevT || t)));
+      prevT = t;
+      return;
+    }
     if (!go) {
       if (ready && !ready.ok) {
         const r = ready;
@@ -3986,20 +4003,26 @@ import { createPowers } from "./powers.js";
       }
       if (ready && ready.ok < 2 && performance.now() - wait0 < 7000) return;
       go = true;
-      bench();
+      startQuality();
       const de = document.documentElement;
       de.classList.remove("nogl");
       de.classList.add("on3d");
       return;
     } // everything is ready: start
-    if (keepPace(t)) return;
-    const dt = Math.min(0.05, t - (prevT || t));
+    if (document.hidden || (!still && keepPace(t))) return;
+    const dt = still ? 0 : Math.min(0.05, t - (prevT || t));
     prevT = t;
     if (t0 < 0) t0 = t;
     const sr = stage.getBoundingClientRect(),
       vh = H,
       inView = sr.bottom > 0;
     vrTop = Math.min(0, sr.bottom - H);
+    if (still) {
+      const key = [W, H, sr.top, assets].join(":");
+      if (key === stillKey) return;
+      stillKey = key;
+      t = 1;
+    }
     drawSparks();
     bear.frame(dt);
     const navOn = sr.bottom > innerHeight * 0.5;
@@ -4013,13 +4036,13 @@ import { createPowers } from "./powers.js";
       bear.set("idle", "");
       return;
     }
-    if (started && t - t0 > 1.2) adapt(dt);
+    if (started && !still && dt > 0 && t - t0 > 1.2) adapt(dt);
     started = true;
 
-    const Praw = P.prog(stage);
+    const Praw = clamp(-sr.top / Math.max(1, sr.height - innerHeight), 0, 1);
     if (still) Ps = Praw;
     else {
-      const w0 = 10.5,
+      const w0 = COARSE ? 18 : 14,
         ex = Math.exp(-w0 * dt),
         dx = Ps - Praw,
         tmp = (Pv + w0 * dx) * dt;
@@ -4056,8 +4079,8 @@ import { createPowers } from "./powers.js";
     MAT.glow.opacity = still ? 0 : Math.sin(Math.PI * seg(age, 0.75, 1.5)) * 0.35;
 
     // chapters: spin (pausing on the back) · notifications · exploded view · hologram · brokers · end
-    const s1 = ease5(seg(p, 0.035, 0.09)),
-      s2 = ease5(seg(p, 0.1, 0.145));
+    const s1 = ease5(seg(p, 0.035, 0.081)),
+      s2 = ease5(seg(p, 0.108, 0.149));
     // whole turns between the parts: into the layers, into the brokers, into the ending
     const turns = 180 * s1 + 180 * s2 + 360 * (ease5(seg(p, 0.275, 0.35)) + ease5(seg(p, 0.618, 0.69)) + ease5(seg(p, 0.862, 0.935))),
       spinDeg = turns;
@@ -4091,6 +4114,7 @@ import { createPowers } from "./powers.js";
       lerp(1, lerp(0.82, 0.73, sm), nf) *
       lerp(1, lerp(0.86, 0.62, sm), end) *
       (1 - 0.07 * w0s) *
+      (1 + .082 * win(p, .042, .147, .04)) *
       Math.max(0.001, reveal) *
       bump.s;
     let py =
@@ -4100,6 +4124,7 @@ import { createPowers } from "./powers.js";
       bro * vh * 0.05 +
       nf * vh * lerp(0.1, 0.076, sm) +
       w0s * lerp(17, -10, w1s) -
+      win(p, .035, .15, .043) * H * .073 -
       end * vh * 0.14 +
       (1 - rev) * 20;
     if (hw > 0) {
@@ -4242,7 +4267,9 @@ import { createPowers } from "./powers.js";
         o.svv += ((1 - o.sv) * 160 - 11 * o.svv) * dt;
         o.sv += o.svv * dt;
       }
-      o.grp.position.set(x, -y, z);
+      // Keep the price and chart unobstructed as the candles orbit the bezel.
+      const around = ease(seg(Math.abs(x), PW * .42, PW * .7));
+      o.grp.position.set(x, -y, lerp(-PW * .79, z, around));
       if (pow && pow.S.core > 0.02 && pull) {
         es = ease(clamp(pow.S.core * 1.9 - 0.15 - o.i * 0.1, 0, 1));
         _w.set(pull.x, pull.y - root.position.y, pull.z);
@@ -4400,7 +4427,7 @@ import { createPowers } from "./powers.js";
     camera.lookAt(0, -hw * 20 + bro * 8, 0);
     camera.updateMatrixWorld();
     scene.updateMatrixWorld();
-    if (mirror && real) mirror.visible = !lite && !real.st.on;
+    if (mirror && real) mirror.visible = !lite && !real.st.on && !still;
     if (mirror && mirror.visible) {
       mirror.matrix.multiplyMatrices(RM, shell.matrixWorld);
       mirror.updateMatrixWorld(true);
@@ -4747,7 +4774,7 @@ import { createPowers } from "./powers.js";
         fu = finish.uniforms;
       fu.uSun.value.set(sp[0], sp[1], (0.8 + 0.4 * end + raysKick * 0.18) * (1 - iso * 0.3) * (1 + pow.S.nova * 0.6 || 1));
       fu.uAsp.value = W / H;
-      fu.uL.value = lite || still ? 0 : rev;
+      fu.uL.value = stepI >= 2 || still ? 0 : rev;
       fu.tB.value = bloom.renderTargetsVertical[2].texture;
       fu.tH.value = bloom.renderTargetsHorizontal[3].texture;
       scene.environmentRotation.set(0, (still ? 0 : Math.sin(t * 0.22) * 0.7) + P0 * 5 + ptr.x * 1.2, 0);
@@ -4839,16 +4866,20 @@ import { createPowers } from "./powers.js";
     else bear.set("idle", "");
 
     setOp("hint", p < 0.02 && age > 1.6 ? 1 : 0);
-    const pw = (P0 * 100).toFixed(1) + "%";
+    const pw = P0.toFixed(4);
     if ($$("prog")._w !== pw) {
       $$("prog")._w = pw;
-      $$("prog").style.width = pw;
+      $$("prog").style.transform = `scaleX(${pw})`;
     }
     bgU.uT.value = t;
     bgU.uA.value = Math.max(open * openFlag, bro, nf * 0.6, hw);
     bgU.uK.value.set(tap[0], tap[1], t - tapT);
     finish.uniforms.uT.value = t;
     if (real) real.reflect([floor, contact, floorGlow, mirror, bokeh, sparksR, beam, pow.wx]);
+    if (!lite && stepI >= 3) {
+      const u = finish.uniforms;
+      finish.enabled = u.uHz.value > 0 || u.uSW.value.some(wave => wave.w > .001);
+    }
     if (lite && sky) lightSky(bgU.uFl.value.z > 0.02);
     composer.render(dt);
   });

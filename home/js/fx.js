@@ -167,7 +167,7 @@ export function createFX({ renderer, bgCam, still }) {
     void main(){float e=abs(vS.y),s=vS.x;float ends=smoothstep(0.,.14,s)*smoothstep(1.,.86,s);
       float run=pow(fract(s*1.5-uT2*.3+uPh*.37),5.);float core=exp(-e*e*60.),soft=pow(max(0.,1.-e),3.);
       vec3 c=mix(uC1,uC2,.5+.5*sin(s*7.+uT2*.6+uPh*2.));c=mix(c,uC3,run*.5);float hs=smoothstep(-.5,.5,vX);c=mix(c,mix(vec3(.25,.7,1.),vec3(1.,.4,.07),hs),uSp);
-      vec3 col=c*soft*(.16+run*.5)+mix(c,vec3(1.),.55)*core*(.22+run*1.7);gl_FragColor=vec4(col*ends*uO,1.);}`;
+      vec3 col=c*soft*(.16+run*.5)+mix(c,vec3(1.),.55)*core*(.22+run*1.7);gl_FragColor=vec4(col*ends*uO*mix(.13,1.,smoothstep(.26,.63,abs(vX))),1.);}`;
   const EF = `uniform float uT;uniform float uO;uniform vec2 uB;uniform float uR;uniform float uK;uniform float uHot;uniform vec3 uC1;uniform vec3 uC2;uniform vec3 uC3;varying vec2 vP;
     void main(){vec2 q=abs(vP)-uB+uR;float d=length(max(q,0.))+min(max(q.x,q.y),0.)-uR;if(d<-6.*uK)discard;float a=atan(vP.y*.62,vP.x);
       float w=.5+.5*sin(a*2.-uT*1.5),v=.5+.5*sin(a*3.+uT*1.1+1.);float br=.4+.6*pow(abs(.5+.5*sin(a-uT*1.9)),2.);
@@ -559,7 +559,7 @@ export function createFX({ renderer, bgCam, still }) {
       q.uG.value = 0.72 + 0.1 * j;
       q.uCy.value = -py + PH * L("y");
       q.uW.value = 10 * k * (1 + Math.min(0.8, Math.abs(vel) * 3));
-      q.uO.value = L("o") * vis;
+      q.uO.value = L("o") * vis * (.78 + .22 * split);
     });
     edge.material.uniforms.uT.value = still ? 0 : t;
     edge.material.uniforms.uO.value = bodyO * (1 + hot * 0.9);

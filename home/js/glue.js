@@ -13,12 +13,21 @@
     endOfPage = last ? last.getBoundingClientRect().top + y : document.documentElement.scrollHeight;
   }
   var wasTop = null;
+  /* How far down people get (28 Dec 2026, for Ice HQ's "How far down they scroll"): each part is sent once per visit, as "seen-…".
+     The story uses the places measured above (nothing is measured while scrolling); the parts under it use an IntersectionObserver. */
+  var seen = {};
+  function saw(k) { if (seen[k]) return; seen[k] = 1; if (window.iuStat) iuStat("seen-" + k); }
   function past() {
-    var on = scrollY > endOfStory - innerHeight * 0.2; if (on !== wasPast) { wasPast = on; root.classList.toggle("past", on); }
+    if (endOfStory > innerHeight && scrollY > (endOfStory - innerHeight) * 0.5) saw("story-half");
+    var on = scrollY > endOfStory - innerHeight * 0.2; if (on !== wasPast) { wasPast = on; root.classList.toggle("past", on); if (on) saw("story-end"); }
     var top = scrollY < 60; if (top !== wasTop) { wasTop = top; root.classList.toggle("attop", top); }       // the first screen: Join on WhatsApp + "Scroll down"
   }
   measure(); past();
   addEventListener("resize", function () { measure(); past(); });
+  if (window.IntersectionObserver) {
+    var io = new IntersectionObserver(function (es) { es.forEach(function (e) { if (e.isIntersecting) { saw(e.target.id); io.unobserve(e.target); } }); }, { threshold: 0.2 });
+    ["get", "start", "brokers", "last"].forEach(function (id) { var el = document.getElementById(id); if (el) io.observe(el); });
+  }
   addEventListener("load", function () { measure(); past(); });
   if (window.ResizeObserver) new ResizeObserver(function () { measure(); past(); }).observe(document.body);
 

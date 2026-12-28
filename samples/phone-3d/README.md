@@ -67,5 +67,5 @@ From the top folder of the site: `python3 -m http.server`, then open `http://loc
 - Add `?full` to the address to stop the page from lowering its own quality on a slow machine.
 - With `?full`, the console has `__pow.gain(1)` (fills the bar) and `__pow.ultimate()` (plays the supernova).
 - Check a narrow phone (360 x 700), a bigger one (390 x 844) and a computer.
-- Phones do the drawing here, so be careful with new full-screen effects and with more particles. The page times each phone
-  when it opens (`bench()`) and drops extras when it gets slow (`adapt()`, `STEPS`).
+- Phones do the drawing here, so be careful with new full-screen effects and with more particles. The page uses the device tier and saved settings at startup
+  (`startQuality()`), then measures visible frames and reduces the work if needed (`adapt()`, `slower()`).

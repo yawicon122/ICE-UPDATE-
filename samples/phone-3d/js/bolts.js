@@ -44,11 +44,21 @@ export function createBolts({ scene, col, count = 7 }) {
         depthWrite: false,
         blending: AdditiveBlending,
         side: DoubleSide,
+        forceSinglePass: true,
         uniforms: { uO: { value: 0 }, uP: { value: 0 }, uW: { value: 6 }, uC: { value: col } },
         vertexShader:
           "attribute vec3 nx;attribute vec3 st;uniform float uW;varying vec3 vS;void main(){vec4 a=modelViewMatrix*vec4(position,1.),b=modelViewMatrix*vec4(nx,1.);vec2 d=b.xy-a.xy;d/=max(length(d),1e-5);a.xy+=vec2(-d.y,d.x)*st.y*uW*st.z;vS=st;gl_Position=projectionMatrix*a;}",
         fragmentShader:
-          "uniform float uO;uniform float uP;uniform vec3 uC;varying vec3 vS;void main(){if(vS.x>uP)discard;float e=abs(vS.y);float c=smoothstep(.22,.03,e);float g=pow(max(0.,1.-e),2.6);gl_FragColor=vec4((vec3(1.)*c*2.6+mix(uC,vec3(.8,.88,1.),.35)*g*.75)*uO*min(1.,.35+vS.z*.65),1.);}",
+          `uniform float uO, uP; uniform vec3 uC; varying vec3 vS;
+          void main(){
+            if(vS.x > uP) discard;
+            float e = abs(vS.y), aa = min(.36, fwidth(vS.y)*.43);
+            float core = 1.-smoothstep(.06,.18+aa,e);
+            float arc = exp(-e*e*11.);
+            float halo = (1.-e)*(1.-e);
+            vec3 light = vec3(1.,1.15,1.29)*core*1.56 + uC*(arc*.74+halo*.48);
+            gl_FragColor = vec4(light*uO*min(1.,.32+vS.z*.68),1.);
+          }`,
       }),
     );
     m.frustumCulled = false;
@@ -137,7 +147,7 @@ export function createBolts({ scene, col, count = 7 }) {
       o.hit = hit;
       o.lead = lead;
       o.w = w;
-      o.m.material.uniforms.uW.value = width;
+      o.m.material.uniforms.uW.value = width * 1.21;
       shape(o);
     },
     step(dt) {
@@ -152,7 +162,7 @@ export function createBolts({ scene, col, count = 7 }) {
           l = o.lead;
         if (o.t < l) {
           u.uP.value = o.t / l;
-          u.uO.value = 0.45;
+          u.uO.value = .38;
           continue;
         }
         if (o.hit) {
@@ -167,7 +177,9 @@ export function createBolts({ scene, col, count = 7 }) {
           shape(o);
         }
         const q = (o.t - l) / (o.d - l);
-        u.uO.value = Math.pow(1 - Math.min(1, q), 1.3) * (q < 0.55 ? 0.55 + 0.65 * Math.random() : 0.5) * 1.7;
+        // Return stroke and two progressively fainter afterstrokes, independent of frame rate.
+        const pulse = (center, width) => Math.exp(-(((q - center) / width) ** 2));
+        u.uO.value = (1 - Math.min(1, q)) * (.41 + 1.19 * pulse(.05,.12) + .77 * pulse(.32,.075) + .44 * pulse(.56,.085));
       }
     },
     list,

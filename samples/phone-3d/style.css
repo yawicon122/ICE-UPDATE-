@@ -22,7 +22,7 @@ body {
   background: var(--bg);
   color: var(--ink);
   font:
-    16px/1.55 Inter,
+    16px/1.55 Geist,
     system-ui,
     -apple-system,
     "Segoe UI",
@@ -176,7 +176,9 @@ nav a {
 .prog i {
   display: block;
   height: 100%;
-  width: 0;
+  width: 100%;
+  transform-origin: left;
+  transform: scaleX(0);
   background: var(--acc);
 }
 .hint {
@@ -331,22 +333,6 @@ body {
   display: inline-block;
   transform-origin: 50% 80%;
 }
-.shiny {
-  background: linear-gradient(110deg, var(--dim) 40%, #fff 50%, var(--dim) 60%);
-  background-size: 250% 100%;
-  -webkit-background-clip: text;
-  background-clip: text;
-  color: transparent;
-  animation: shiny 3.5s linear infinite;
-}
-@keyframes shiny {
-  from {
-    background-position: 120% 0;
-  }
-  to {
-    background-position: -120% 0;
-  }
-}
 .call b {
   text-shadow: 0 0 14px rgba(143, 125, 255, 0.6);
 }
@@ -366,7 +352,7 @@ body {
   background: linear-gradient(170deg, #11162a, #0a0d1a 60%, #121a33);
   color: #e9edff;
   font:
-    600 11px/1.3 Inter,
+    600 11px/1.3 Geist,
     sans-serif;
   overflow: hidden;
 }
@@ -540,7 +526,7 @@ body {
   border: 1px solid rgba(143, 125, 255, 0.45);
   color: #f1f2ff;
   font:
-    600 12px/1.2 Inter,
+    600 12px/1.2 Geist,
     sans-serif;
   box-shadow:
     0 8px 22px rgba(0, 0, 0, 0.5),
@@ -841,7 +827,7 @@ nav a.mag::after,
   transform: translate(6px, -50%);
   white-space: nowrap;
   font:
-    600 11px/1 Inter,
+    600 11px/1 Geist,
     sans-serif;
   color: #fff;
   opacity: 0;
@@ -992,7 +978,7 @@ nav a.mag::after,
   align-items: baseline;
   margin: 0 2px 7px;
   font:
-    600 11px/1 Inter,
+    600 11px/1 Geist,
     sans-serif;
   letter-spacing: 0.14em;
   text-transform: uppercase;
@@ -1027,19 +1013,21 @@ nav a.mag::after,
   background:
     linear-gradient(180deg, rgba(255, 255, 255, 0.55), rgba(255, 255, 255, 0) 46%),
     linear-gradient(90deg, #4fb8ff, #d9f4ff 24%, #a99bff 44%, #ff5a1c 68%, #ffd672 97%);
-  clip-path: inset(0 calc(100% - var(--p, 0%)) 0 0 round 99px);
-  transition: clip-path 0.4s cubic-bezier(0.2, 1.3, 0.4, 1);
+  transform-origin: left;
+  transform: scaleX(var(--fill, 0));
+  transition: transform 0.4s cubic-bezier(0.2, 1.3, 0.4, 1);
 }
 #pwr .t u {
   position: absolute;
   top: 50%;
-  left: var(--p, 0%);
-  width: 26px;
+  left: 0;
+  transform: translateX(var(--p, 0%));
+  width: 100%;
   height: 26px;
-  margin: -13px -15px;
+  margin-top: -13px;
   border-radius: 50%;
-  background: radial-gradient(circle, #fff, rgba(255, 255, 255, 0.35) 30%, rgba(255, 255, 255, 0) 68%);
-  transition: left 0.4s cubic-bezier(0.2, 1.3, 0.4, 1);
+  background: radial-gradient(circle 14px at left center, #fff, #ffffff59 30%, transparent 100%);
+  transition: transform 0.4s cubic-bezier(0.2, 1.3, 0.4, 1);
   opacity: 0.9;
 }
 #pwr.full {
@@ -1166,7 +1154,7 @@ nav a.mag::after,
   border: 1px solid rgba(94, 231, 255, 0.5);
   box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5);
   font:
-    600 12px/1.45 Inter,
+    600 12px/1.45 Geist,
     sans-serif;
   color: #dfe6ff;
   font-variant-numeric: tabular-nums;
@@ -1257,7 +1245,7 @@ nav a.mag::after,
   position: absolute;
   inset: 0;
   z-index: 1;
-  background: linear-gradient(180deg, #04050c 6%, rgba(4, 5, 12, 0.82) 34%, rgba(4, 5, 12, 0) 58%);
+  background: linear-gradient(180deg, #04050c 3%, rgba(4, 5, 12, .83) 17%, rgba(4, 5, 12, 0) 30%);
 }
 .nogl .hl {
   z-index: 2;
@@ -1302,7 +1290,7 @@ nav a.mag::after,
   display: block;
   width: 100%;
   height: auto;
-  font-family: Inter, system-ui, sans-serif;
+  font-family: Geist, system-ui, sans-serif;
 }
 .sig .u path,
 .sig .d path {
@@ -1423,3 +1411,21 @@ nav a.mag::after,
 .nogl .cta a::after {
   animation: none !important;
 }
+@font-face{font-family:Geist;src:url(../../preview/type/geist.woff2) format("woff2");font-weight:100 900;font-display:swap}
+@font-face{font-family:"Instrument Serif";src:url(../../preview/type/serif.woff2) format("woff2");font-style:italic;font-display:swap}
+.hl h1,.hl h2{font-family:Geist,sans-serif;font-weight:500;letter-spacing:-.06em}
+.hl i{font-family:"Instrument Serif",Georgia,serif;font-weight:400;color:#b0eaff;letter-spacing:-.03em}
+.hl h1{font-size:clamp(36px,min(12vw,8.4svh),100px)}
+.hl h2{font-size:clamp(26px,min(8vw,6svh),72px);text-wrap:balance}
+.hl.top{top:max(70px,10svh)}
+.hl p{font-size:clamp(13px,1.87svh,18px);line-height:1.4;max-width:27em;text-wrap:balance;color:#d5def4;text-shadow:0 2px 8px #020816}
+@media (min-width: 600px) and (min-height: 511px) {
+  #h-a { top: max(60px, 8svh); }
+  #h-a h1 { font-size: min(8vw, 7svh); }
+  #h-a p { max-width: 40em; margin-top: 8px; }
+}
+@media (max-width: 599px) and (min-height: 761px) {
+  #h-a { top: 9svh; }
+}
+#h-c h2 { text-shadow: 0 2px 9px #020717, 0 0 28px #020717; }
+#h-c i { text-shadow: inherit; }

@@ -32,7 +32,7 @@ window.P = (() => {
   const $ = (id) => document.getElementById(id);
 
   function smooth() {
-    if (still || typeof Lenis === "undefined") return null;
+    if (still || typeof Lenis === "undefined" || matchMedia("(pointer: coarse)").matches) return null;
     const l = new Lenis({ duration: 1.2, touchMultiplier: 1.3 });
     if (window.gsap && window.ScrollTrigger) {
       gsap.registerPlugin(ScrollTrigger);

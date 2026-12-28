@@ -65,7 +65,7 @@ import {
   RoundedBoxGeometry,
 } from "./three.min.js";
 import { createFX, SKY_TOP } from "./fx.js";
-import { createReal, WATER_V, WATER_F, FINISH_F } from "./fx2.js";
+import { createReal, WATER_V, WATER_F, FINISH_F, SHAFTS_F } from "./fx2.js?v=crisp1";
 import { createSound } from "./sound.js";
 import { createFluid } from "./fluid.js";
 import { createWater } from "./water.js";
@@ -101,7 +101,7 @@ import { createPowers } from "./powers.js";
     return;
   }
 
-  /* ---------- how strong is this phone? Known before anything heavy starts, and remembered for the next visit ---------- */
+  /* ---------- how strong is this phone? Known before anything heavy starts, without carrying over past stalls ---------- */
   const QS = location.search,
     FULL = /[?&]full\b/.test(QS),
     GPU = (() => {
@@ -113,16 +113,6 @@ import { createPowers } from "./powers.js";
         return "";
       }
     })();
-  const memo = (v) => {
-    try {
-      if (v) localStorage.setItem("ice3d", JSON.stringify(v));
-      else {
-        const o = JSON.parse(localStorage.getItem("ice3d") || "null");
-        return o && o.g === GPU && o.v === 11 ? o : null;
-      }
-    } catch (e) {}
-    return null;
-  };
   const LEVEL = (() => {
       // 0 light, 1 small, 2 good, 3 everything
       if (FULL) return 3;
@@ -159,8 +149,7 @@ import { createPowers } from "./powers.js";
       if (mem <= 2 || cores <= 2) l = 0;
       else if (mem <= 3 || (cores <= 4 && !/Apple/i.test(GPU))) l = Math.min(l, 1);
       return l;
-    })(),
-    MEMO = FULL || /[?&](q=|lite)/.test(QS) ? null : memo();
+    })();
   renderer.getContext().getExtension("EXT_color_buffer_half_float");
   const LEN = P.smooth(),
     COARSE = matchMedia("(pointer: coarse)").matches;
@@ -265,7 +254,7 @@ import { createPowers } from "./powers.js";
   };
   const HDAY = days.length ? days.slice().sort((a, b) => rangeOf(b) - rangeOf(a))[0] : null;
   let di = 0,
-    bi = 6,
+    bi = Math.min(17, days[0]?.b.length || 6),
     grow = 1,
     shown = null,
     gt0 = 0;
@@ -295,14 +284,18 @@ import { createPowers } from "./powers.js";
     chapNav = $("chap");
   let W = view.clientWidth || innerWidth,
     H = view.clientHeight || innerHeight;
-  const DPRMAX = Math.min(devicePixelRatio || 1, 2),
-    LIGHT = MEMO ? !!MEMO.lite : LEVEL === 0; // the light version from the first picture on
-  // Budget the offscreen buffers by total pixel count. A tall high-DPI
-  // viewport can otherwise cost much more than a desktop screen.
-  const dprLimit = () => FULL ? DPRMAX : Math.min(DPRMAX,
-    Math.max(.8, Math.sqrt((COARSE ? 930000 : 2100000) / (W * H))));
-  let dprCur = Math.min(dprLimit(), LIGHT || LEVEL < 2 ? 1 : LEVEL === 2 ? 1.3 : 1.5),
-    lite = LIGHT;
+  // The display and UI have a stable resolution, independent of frame timing.
+  // No resizing the main framebuffer during scroll or after a cold shader compile.
+  const LIGHT = LEVEL === 0;
+  const displayScale = () => {
+    const native = devicePixelRatio || 1;
+    if (FULL) return Math.min(native, 2);
+    const cap = [1.5, 1.65, 1.875, 2.125][LEVEL];
+    const budget = COARSE ? [730000, 900000, 1200000, 1550000][LEVEL] : 2300000;
+    return Math.min(native, cap, Math.max(1, Math.sqrt(budget / (W * H))));
+  };
+  let dprCur = displayScale();
+  const lite = LIGHT;
   let k = 1,
     PW = 172,
     PH = 356,
@@ -356,16 +349,15 @@ import { createPowers } from "./powers.js";
   const rpMain = new RenderPass(scene, camera);
   rpMain.clear = false;
   rpMain.clearDepth = true;
-  const bloom = new UnrealBloomPass(new Vector2(W, H), 0.55, 0.5, 0.92);
-  const bloomScale = FULL ? .6 : LEVEL < 3 ? .36 : .5;
+  const bloom = new UnrealBloomPass(new Vector2(W, H), 0.55, 0.5, 1.09);
+  const bloomScale = FULL ? .6 : COARSE ? Math.min(.48, .72 / dprCur) : .48;
   const bloomSize = bloom.setSize.bind(bloom);
   bloom.setSize = (w, h) => bloomSize(Math.round(w * bloomScale), Math.round(h * bloomScale));
   const finish = new ShaderPass({
     uniforms: {
       tDiffuse: { value: null },
       uT: { value: 0 },
-      tB: { value: null },
-      tH: { value: null },
+      tRays: { value: null },
       uSun: { value: new Vector3() },
       uL: { value: 0 },
       uAsp: { value: W / H },
@@ -376,7 +368,33 @@ import { createPowers } from "./powers.js";
     vertexShader: "varying vec2 vUv;void main(){vUv=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}",
     fragmentShader: FINISH_F,
   });
-  // light version: the sky is painted into a picture a few times a second and only copied in between
+  // Only diffuse light needs the 18 taps of the shaft shader. Run them on
+  // the bloom pyramid at 1/5 size, leaving the display and UI untouched.
+  const shaftRT = new WebGLRenderTarget(1, 1, { depthBuffer: false });
+  const shaftScene = new Scene();
+  const shaftMaterial = new ShaderMaterial({
+    uniforms: {
+      tB: { value: bloom.renderTargetsVertical[2].texture },
+      tH: { value: bloom.renderTargetsHorizontal[3].texture },
+      uSun: finish.uniforms.uSun, uAsp: finish.uniforms.uAsp,
+    },
+    depthTest: false, depthWrite: false,
+    vertexShader: finish.material.vertexShader,
+    fragmentShader: SHAFTS_F,
+  });
+  shaftScene.add(new Mesh(new PlaneGeometry(2, 2), shaftMaterial));
+  finish.uniforms.tRays.value = shaftRT.texture;
+  const shafts = {
+    needsSwap: false,
+    setSize(w, h) { shaftRT.setSize(Math.ceil(w / 5), Math.ceil(h / 5)); },
+    render(r) {
+      if (finish.uniforms.uL.value <= 0) return;
+      r.setRenderTarget(shaftRT);
+      r.render(shaftScene, bgCam);
+    },
+  };
+  // Stars and city lights move slowly. Reuse this layer across frames,
+  // updating sooner during scroll, a touch ripple, or a lightning flash.
   let skyRT = null,
     skyN = 0;
   const skyPass = new RenderPass(bgScene, bgCam),
@@ -395,29 +413,38 @@ import { createPowers } from "./powers.js";
     ),
   );
   function lightSky(busy) {
-    const w = Math.round(W * dprCur),
-      h = Math.round(H * dprCur);
-    if (!skyRT) skyRT = new WebGLRenderTarget(w, h, { colorSpace: SRGBColorSpace, depthBuffer: false });
+    const scale = Math.min(dprCur, lite ? 1.12 : 1.4);
+    const w = Math.max(1, Math.floor(W * scale)), h = Math.max(1, Math.floor(H * scale));
+    if (!skyRT) skyRT = new WebGLRenderTarget(w, h, {
+      ...(LIGHT ? { colorSpace: SRGBColorSpace } : { type: HalfFloatType }), depthBuffer: false,
+    });
     if (skyRT.width !== w || skyRT.height !== h) {
       skyRT.setSize(w, h);
       skyN = 0;
     }
-    if (skyN++ % (busy ? 2 : 5) === 0) {
-      const o = renderer.getRenderTarget();
+    if (still || busy || skyN++ % (lite ? 4 : stepI >= 2 ? 3 : 2) === 0) {
+      const old = renderer.getRenderTarget();
       renderer.setRenderTarget(skyRT);
+      bgU.uV.value.set(w, h);
       renderer.render(bgScene, bgCam);
-      renderer.setRenderTarget(o);
+      bgU.uV.value.set(glCanvas.width, glCanvas.height);
+      renderer.setRenderTarget(old);
     }
     skyU.t.value = skyRT.texture;
-    skyU.uV.value.set(w, h);
+    skyU.uV.value.set(glCanvas.width, glCanvas.height);
     skyPass.scene = skyCopy;
   }
   composer.addPass(skyPass);
   composer.addPass(rpMain);
   composer.addPass(bloom);
-  composer.addPass(new OutputPass());
+  // Finish maps HDR to display colour itself. No intermediate full-screen
+  // copy, no second linear filter across fine text and the chart.
+  const output = new OutputPass();
+  composer.addPass(shafts);
   composer.addPass(finish);
-  if (LIGHT) bloom.enabled = finish.enabled = false;
+  composer.addPass(output);
+  output.enabled = LIGHT;
+  shafts.enabled = finish.enabled = bloom.enabled = !LIGHT;
 
   /* ---------- a real studio to reflect: soft boxes in a dark room ---------- */
   const pmrem = new PMREMGenerator(renderer),
@@ -625,17 +652,18 @@ import { createPowers } from "./powers.js";
       u = SU;
     screenBg(g);
     g.textBaseline = "top";
-    g.fillStyle = "rgba(233,237,255,.8)";
-    g.font = F(600, 10 * u);
-    g.fillText("Ice Update", 16 * u, 31 * u);
+    g.fillStyle = "#f4f8ff";
+    g.font = F(700, 12 * u);
+    g.fillText("Ice Update", 16 * u, 30 * u);
     snowflake(g, 512 - 18 * u, 36 * u, 5 * u, "rgba(233,237,255,.8)", 1.2 * u);
-    g.fillStyle = "rgba(233,237,255,.66)";
+    g.fillStyle = "#c4d7f0";
+    g.font = F(600, 10.5 * u);
     g.fillText("Gold \u00B7 XAUUSD", 16 * u, 47 * u);
     const d = days[di];
     g.textBaseline = "bottom";
-    g.font = F(600, 8 * u);
-    g.fillStyle = "rgba(233,237,255,.5)";
-    if (d) g.fillText("Replay of real gold \u00B7 " + P.dateOf(d.t), 16 * u, 1083 - 9 * u);
+    g.font = F(600, 8.5 * u);
+    g.fillStyle = "#b6c8df";
+    if (d) g.fillText("Replay \u00B7 " + P.dateOf(d.t), 19 * u, 1083 - 6 * u, 127 * u);
     TXA.needsUpdate = true;
   }
   const [scB, gB] = mkC(512, 1083),
@@ -654,7 +682,7 @@ import { createPowers } from "./powers.js";
     TXB.needsUpdate = true;
   }
   const [scP, gP] = mkC(512, 133),
-    TXP = ctex(scP, true, false);
+    TXP = ctex(scP);
   let priceTxt = "\u2014",
     chgTxt = "",
     chgCol = "#3ee6a4",
@@ -735,11 +763,11 @@ import { createPowers } from "./powers.js";
       g.arc(x0, 61.5, (2.2 + 0.6 * Math.sin(t * 6)) * s, 0, Math.PI * 2);
       g.fill();
       g.font = F(700, 8.5 * s);
-      g.fillText(isl.msg.startsWith("Gold") ? "LIVE" : "ICE", x0 + 6 * s, 62);
+      g.fillText(isl.msg.startsWith("Gold") ? "REPLAY" : "ICE", x0 + 6 * s, 62);
       g.fillStyle = "#ffffff";
       g.font = F(600, 9 * s);
       g.textAlign = "right";
-      g.fillText(isl.msg, 256 + w / 2 - 12 * s, 62);
+      g.fillText(isl.msg, 256 + w / 2 - 12 * s, 62, Math.max(1, w - 71 * s));
       g.textAlign = "left";
       g.globalAlpha = 1;
     }
@@ -755,16 +783,16 @@ import { createPowers } from "./powers.js";
     const g = gC,
       Wc = 384,
       Hc = 288,
-      bars = d.b.slice(0, bi),
-      n = d.b.length,
+      bars = d.b.slice(Math.max(0, bi - 25), bi),
+      n = Math.min(25, d.b.length),
       u = 384 / 152;
     let lo = Infinity,
       hi = -Infinity;
-    d.b.forEach((b) => {
+    bars.forEach((b) => {
       lo = Math.min(lo, b[2]);
       hi = Math.max(hi, b[1]);
     });
-    const y = (v) => 6 * u + ((hi - v) / (hi - lo)) * (Hc - 12 * u),
+    const y = (v) => 6 * u + ((hi - v) / Math.max(.01, hi - lo)) * (Hc - 12 * u),
       sp = Wc / n;
     g.clearRect(0, 0, Wc, Hc);
     g.strokeStyle = "rgba(255,255,255,.07)";
@@ -786,7 +814,7 @@ import { createPowers } from "./powers.js";
         wh = y(h);
       g.globalAlpha = last ? 0.4 + 0.6 * s : 1;
       g.strokeStyle = g.fillStyle = col;
-      g.lineWidth = 2;
+      g.lineWidth = 2.7;
       g.beginPath();
       g.moveTo(x, wl);
       g.lineTo(x, wl - (wl - wh) * s);
@@ -811,7 +839,7 @@ import { createPowers } from "./powers.js";
       now = from + (last - from) * ease(gw);
     priceTxt = "$" + now.toFixed(2);
     if (gw >= 1) shown = last;
-    chgTxt = (ch >= 0 ? "\u25B2 +" : "\u25BC ") + ch.toFixed(2) + " today";
+    chgTxt = (ch >= 0 ? "\u25B2 +" : "\u25BC ") + ch.toFixed(2) + " since open";
     chgCol = ch >= 0 ? "#3ee6a4" : "#ff6a86";
     priceDirty = true;
     if (isl.e > 0.5 && isl.msg.startsWith("Gold")) {
@@ -836,18 +864,18 @@ import { createPowers } from "./powers.js";
     playIcon(g, 27 * u, 25 * u, 13 * u, "#fff");
     g.textBaseline = "top";
     g.fillStyle = "#17132a";
-    g.font = F(600, 10.5 * u);
+    g.font = F(700, 12 * u);
     g.fillText("Lesson 12", 52 * u, 9 * u);
-    g.fillStyle = "#6a6480";
-    g.font = F(500, 10 * u);
-    g.fillText("Support and resistance", 52 * u, 22 * u, 88 * u);
+    g.fillStyle = "#494560";
+    g.font = F(600, 10 * u);
+    g.fillText("Support & resistance", 52 * u, 23 * u, 89 * u);
     rr(g, 52 * u, 37 * u, 84 * u, 4 * u, 2 * u);
     g.fillStyle = "#e4e1f2";
     g.fill();
     TXL.needsUpdate = true;
   }
   const [scK, gK] = mkC(512, 173),
-    TXK = ctex(scK, true, false);
+    TXK = ctex(scK);
   let askText = "",
     askTyping = false,
     askDots = -1;
@@ -864,10 +892,10 @@ import { createPowers } from "./powers.js";
     snowflake(g, 27 * u, 25 * u, 8 * u, "#fff", 1.8 * u);
     g.textBaseline = "top";
     g.fillStyle = "#17132a";
-    g.font = F(600, 10.5 * u);
+    g.font = F(700, 12 * u);
     g.fillText("Ask Ice", 52 * u, 11 * u);
-    g.fillStyle = "#6a6480";
-    g.font = F(500, 10 * u);
+    g.fillStyle = "#494560";
+    g.font = F(600, 10 * u);
     if (askTyping) {
       g.fillText("Ice is typing", 52 * u, 25 * u);
       const x0 = 52 * u + g.measureText("Ice is typing ").width;
@@ -880,9 +908,7 @@ import { createPowers } from "./powers.js";
       }
       g.globalAlpha = 1;
     } else {
-      let s = askText;
-      while (s.length > 1 && g.measureText(s).width > 90 * u) s = s.slice(0, -1);
-      g.fillText(s, 52 * u, 25 * u);
+      g.fillText(askText, 52 * u, 25 * u, 89 * u);
     }
     TXK.needsUpdate = true;
   }
@@ -942,10 +968,28 @@ import { createPowers } from "./powers.js";
   /* ---------- materials ---------- */
   const cyan = (s) => new Color(0x5ee7ff).multiplyScalar(s),
     gold = (s) => new Color(0xffc45a).multiplyScalar(s);
+  // Bake the anodised finish once. The housing casts a short contact
+  // shadow onto the glass, while the environment supplies moving highlights.
+  function backFinish() {
+    const [c, g] = mkC(516, 1068);
+    g.scale(3, 3);
+    const grad = g.createLinearGradient(0, 0, 124, 356);
+    for (const [t, colour] of [[0,"#b6d0e8"],[.28,"#91afcc"],[.55,"#7896b7"],[.85,"#617d9e"],[1,"#839fbd"]])
+      grad.addColorStop(t, colour);
+    g.fillStyle = grad;
+    g.fillRect(0, 0, 172, 356);
+    g.fillStyle = "#233854";
+    g.shadowColor = "rgba(9,24,46,.5)";
+    g.shadowOffsetY = 7;
+    g.shadowBlur = 13;
+    rr(g, 11, 11, 80, 80, 21);
+    g.fill();
+    return ctex(c);
+  }
   const MAT = {
     titanium: new MeshStandardMaterial({ color: 0xb4c7dc, metalness: .92, roughness: .216, envMapIntensity: 1 }),
     band: new MeshStandardMaterial({ color: 0x1c1d22, metalness: 0.1, roughness: 0.6 }),
-    backGlass: new MeshStandardMaterial({ color: 0x849fbc, metalness: .21, roughness: .41, envMapIntensity: 1.05 }),
+    backGlass: new MeshStandardMaterial({ map: backFinish(), metalness: .24, roughness: .35, envMapIntensity: 1.1 }),
     bump: new MeshStandardMaterial({ color: 0x657f9f, metalness: .18, roughness: .21, envMapIntensity: 1.15 }),
     lensRing: new MeshStandardMaterial({ color: 0xd8e7fa, metalness: .91, roughness: 0.14, envMapIntensity: 1.1 }),
     // A coated lens under a flat sapphire cover. Parallax between the entrance
@@ -965,12 +1009,21 @@ import { createPowers } from "./powers.js";
         void main(){
           vec2 p = vLens - vEye*.26;
           float r = length(p), cover = length(vLens);
-          vec3 c = vec3(.002,.003,.006);
+          // Recessed pupil, concentric machining and the curved rim of the glass.
+          float dome = sqrt(max(0.,1.-cover*cover));
+          vec3 c = vec3(.001,.002,.005);
+          c += vec3(.016,.024,.037) * (1.-dome);
+          c += vec3(.009,.016,.022) * ring(r,.35,.008);
+          c += vec3(.036,.055,.080) * ring(cover,.825,.01);
+          c += vec3(.19,.26,.31) * ring(r,.62,.018)
+            * pow(max(0.,dot(p,normalize(vec2(-.61,.78)+vEye))/.66),6.);
           c += vec3(.012,.028,.055) * ring(r,.47,.054);
           c += vec3(.035,.042,.058) * (ring(r,.69,.009)+ring(cover,.92,.012));
           vec2 glint = p + vec2(.19,-.24) + .73*vEye;
           vec2 iris = p - vec2(.15,-.18);
-          c += vec3(.18,.42,.89) * exp(-dot(glint,glint)*52.);
+          c += vec3(.082,.19,.46) * exp(-dot(glint,glint)*46.);
+          c += vec3(.6,.83,1.) * exp(-dot(glint,glint)*460.);
+          c *= .36+.64*smoothstep(.1,.25,r);
           c += vec3(.058,.036,.19) * exp(-dot(iris,iris)*33.);
           float stripe = vLens.x - .52*vLens.y + vEye.x*1.5;
           c += vec3(.11,.135,.18) * ring(stripe,-.68,.11);
@@ -1032,7 +1085,7 @@ import { createPowers } from "./powers.js";
   MAT.glass.onBeforeCompile = (s) => {
     s.fragmentShader = s.fragmentShader.replace(
       "#include <opaque_fragment>",
-      "#include <opaque_fragment>\nvec3 gc=gl_FragColor.rgb;gl_FragColor.rgb=.22*(1.-exp(-gc*4.54));",
+      "#include <opaque_fragment>\nvec3 gc=gl_FragColor.rgb;gl_FragColor.rgb=.14*(1.-exp(-gc*5.));",
     );
   }; // a light mirrored in the glass may shine, not blind
   const GD = { uGd: { value: new Vector4(0, 0, 0, 0) }, uGk: { value: 0 }, uPI: { value: new Matrix4() }, uHt: { value: 0 } },
@@ -1550,6 +1603,9 @@ import { createPowers } from "./powers.js";
         }),
       );
     bodyGeo.translate(0, 0, -(D - 2 * bt) / 2);
+    const { position, uv } = bodyGeo.attributes;
+    for (let i = 0; i < position.count; i++)
+      uv.setXY(i, .5 - position.getX(i) / PW, .5 + position.getY(i) / PH);
     body = new Mesh(bodyGeo, [MAT.backGlass, MAT.titanium]);
     shell.add(body);
     const bandG = G(new BoxGeometry(1.4 * k, 1.3 * k, D * 0.62)),
@@ -1641,9 +1697,9 @@ import { createPowers } from "./powers.js";
     parts = createParts({ G, M, MAT, shell, front: disp, k, PW, PH, D, BS, RAD, zS, rrShape, scrGeo, mkC, ctex, snowflake });
     // the layers that float up in the exploded view
     layers = [
-      ["chart", 152, 114, 161, MAT.chart],
-      ["lesson", 148, 50, 253.5, MAT.lesson],
-      ["ask", 148, 50, 311.5, MAT.ask],
+      ["chart", 152, 110, 158, MAT.chart],
+      ["lesson", 148, 50, 245, MAT.lesson],
+      ["ask", 148, 50, 302, MAT.ask],
     ].map(([nm, w0, h0, cy, mat], i) => {
       const w = w0 * k,
         h = h0 * k,
@@ -2509,7 +2565,7 @@ import { createPowers } from "./powers.js";
       const prevDay = di;
       if (++bi > days[di].b.length) {
         di = (di + 1) % days.length;
-        bi = 6;
+        bi = Math.min(17, days[di].b.length);
         shown = null;
       }
       if (di !== prevDay) drawScreenA();
@@ -2530,7 +2586,7 @@ import { createPowers } from "./powers.js";
   );
 
   /* ---------- Ask Ice types its question, then Ice is typing... ---------- */
-  const Q = "\u201CWhy did gold go up today?\u201D";
+  const Q = "Why did gold rise?";
   let askI = 0,
     askNext = 0,
     askPhase = 0;
@@ -2576,7 +2632,7 @@ import { createPowers } from "./powers.js";
   }
   const barState = { f: 0.62 };
   if (!still) gsap.fromTo(barState, { f: 0 }, { f: 1, duration: 6, ease: "none", repeat: -1 });
-  // the Dynamic Island opens now and then with the live gold price
+  // the Dynamic Island opens now and then with the replay price
   function islandShow(msg) {
     if (still) return;
     isl.msg = msg;
@@ -2725,10 +2781,14 @@ import { createPowers } from "./powers.js";
     fx.height = innerHeight * d;
     fg.setTransform(d, 0, 0, d, 0, 0);
   };
-  sizeFx();
-  addEventListener("resize", sizeFx);
+  let resizeSparks = true;
+  addEventListener("resize", () => { resizeSparks = true; });
   function drawSparks() {
     if (!sparks.length) return;
+    if (resizeSparks) {
+      sizeFx();
+      resizeSparks = false;
+    }
     fg.clearRect(0, 0, innerWidth, innerHeight);
     const now = performance.now();
     for (let i = sparks.length - 1; i >= 0; i--) {
@@ -3008,6 +3068,15 @@ import { createPowers } from "./powers.js";
     play("ding");
     buzz(10);
   }
+  // Keep native pan-y compositor-driven for ordinary swipes. Only a
+  // two-finger pinch captures motion. A vertical swipe always wins, even
+  // after a hold or if a slow device delayed the first movement event.
+  function guardTouch(e) {
+    if (pinching && e.touches.length > 1 && e.cancelable) e.preventDefault();
+  }
+  function capturePinch() {
+    glCanvas.addEventListener("touchmove", guardTouch, { passive: false });
+  }
   {
     if (!still)
       addEventListener(
@@ -3018,14 +3087,8 @@ import { createPowers } from "./powers.js";
         { passive: true },
       );
     glCanvas.addEventListener("contextmenu", (e) => e.preventDefault());
-    glCanvas.addEventListener(
-      "touchmove",
-      (e) => {
-        if ((holdMode || pinching) && e.cancelable) e.preventDefault();
-      },
-      { passive: false },
-    );
     const endT = () => {
+      glCanvas.removeEventListener("touchmove", guardTouch);
       tr.on = false;
     };
     glCanvas.addEventListener("touchend", endT, { passive: true });
@@ -3038,6 +3101,7 @@ import { createPowers } from "./powers.js";
       finger.y = e.clientY - vrTop;
       if (ptrs.size === 2 && !still) {
         pinching = true;
+        capturePinch();
         pinch0 = pinchD();
         pinchB = pinchT;
         holdT = -1;
@@ -3106,6 +3170,7 @@ import { createPowers } from "./powers.js";
       { passive: true },
     );
     addEventListener("pointercancel", (e) => {
+      glCanvas.removeEventListener("touchmove", guardTouch);
       ptrs.delete(e.pointerId);
       if (ptrs.size < 2) pinching = false;
       dragging = false;
@@ -3117,6 +3182,7 @@ import { createPowers } from "./powers.js";
       }
     });
     addEventListener("pointerup", (e) => {
+      glCanvas.removeEventListener("touchmove", guardTouch);
       ptrs.delete(e.pointerId);
       if (e.pointerType !== "mouse") tr.on = false;
       if (pinching) {
@@ -3626,6 +3692,7 @@ import { createPowers } from "./powers.js";
     }
     hidden.forEach((o) => (o.visible = false));
     [
+      MAT.backGlass.map,
       TXA,
       TXB,
       TXP,
@@ -3658,7 +3725,7 @@ import { createPowers } from "./powers.js";
     if (width === W && height === H) return;
     W = width;
     H = height;
-    if (dprCur > dprLimit()) setDPR(dprLimit());
+    setDPR(displayScale());
     renderer.setSize(W, H, false);
     composer.setSize(W, H);
     camera.aspect = W / H;
@@ -3669,7 +3736,7 @@ import { createPowers } from "./powers.js";
     clearTimeout(rsT);
     rsT = setTimeout(() => {
       if (Math.abs(W - bW) > 2 || Math.abs(H - bH) / bH > 0.15) {
-        if (fluid) fluid.size(W / H, stepI > 1 ? 0.72 : 1);
+        if (fluid && !lite) fluid.size(W / H, fluidScale);
         bW = W;
         bH = H;
         buildAll();
@@ -3679,10 +3746,7 @@ import { createPowers } from "./powers.js";
     }, 250);
   });
   function setDPR(v) {
-    v = Math.min(dprLimit(), v);
     if (Math.abs(v - dprCur) < .01) return;
-    if (sky) sky.resize(W * v, H * v);
-    if (real) real.resize(W * v, H * v);
     dprCur = v;
     renderer.setPixelRatio(v);
     composer.setPixelRatio(v);
@@ -3694,111 +3758,58 @@ import { createPowers } from "./powers.js";
     if (bokeh) bokeh.material.uniforms.uS.value = 70 * v;
     if (hDots) hDots.material.uniforms.uS.value = 2.6 * k * v;
   }
-  function goLite() {
-    lite = true;
-    if (fluid) fluid.on = water.on = false;
-    if (real) real.st.on = false;
-    bloom.enabled = finish.enabled = false;
-    if (mirror) mirror.visible = false;
-    if (beam) beam.visible = halo.visible = bokeh.visible = false;
-    if (real && !floor.material.defines.LITE) {
-      floor.material.defines.LITE = 1;
-      floor.material.needsUpdate = true;
-    }
-    setDPR(Math.min(1, dprCur));
-  }
-  // Fold a multi-level downgrade into one framebuffer resize. Keep the
-  // lightning, the charge gesture and the particle burst at every tier.
+  // Schedule secondary effects around the main picture. Keep the materials,
+  // lighting and interactions through short bursts of load.
   let stepI = 0;
-  const lastStep = 7;
-  function slower(n = 1) {
-    const previous = stepI;
-    stepI = Math.min(lastStep, previous + n);
-    if (stepI === previous) return;
-    if (stepI >= 6) {
-      if (!lite) goLite();
-      if (stepI === 7 && dprCur > .84) setDPR(.84);
-      return;
-    }
-    if (stepI >= 2 && previous < 2) {
-      real.st.q = .34;
-      real.st.every = 3;
-      fluid.size(W / H, .72);
-    }
-    if (stepI >= 4) real.st.on = false;
-    if (stepI >= 5) fluid.on = false;
-    const dpr = dprCur;
-    setDPR(Math.min(dpr, stepI >= 3 ? 1 : 1.3));
-    if (stepI >= 2 && previous < 2 && real.st.on && dpr === dprCur) real.resize(W * dprCur, H * dprCur);
+  function setLoad(step) {
+    stepI = step;
+    real.st.every = (COARSE ? [3, 4, 5, 6] : [2, 3, 4, 5])[step];
   }
+  const fluidScale = FULL ? 1 : LEVEL < 2 ? .72 : COARSE ? .88 : 1;
   function startQuality() {
-    // No synthetic frames or readPixels fences. Start with the hardware hint
-    // and let adapt() measure actual presentation intervals during the story.
     if (!real || FULL) return;
     if (LIGHT) {
-      goLite();
+      fluid.on = water.on = real.st.on = false;
       stepI = 6;
-      if (MEMO && MEMO.s === 7) slower();
-    } else if (MEMO) {
-      slower(MEMO.s);
-      if (!MEMO.s && MEMO.d) setDPR(MEMO.d);
-    } else if (LEVEL < 3) slower(LEVEL === 2 ? 2 : 4);
-  }
-  /* keep it smooth while it runs: measure, step down fast, hold a steady pace, remember what worked */
-  let perfN = 0,
-    okRuns = 0,
-    dropped = 0,
-    hz = 60,
-    hzMin = [],
-    pace = (MEMO && MEMO.p) || 1,
-    paceN = 0,
-    savedAt = 0;
-  const perfT = [];
-  function keepPace(now) {
-    // screens refresh 60, 90 or 120 times a second; draw at an even share of that
-    const d = now - (keepPace.t || now);
-    keepPace.t = now;
-    if (d > 0.003 && d < 0.1 && hzMin.length < 90) {
-      hzMin.push(d);
-      if (hzMin.length % 30 === 0) {
-        const q = hzMin.slice().sort((a, b) => a - b)[Math.floor(hzMin.length * 0.12)];
-        hz = q < 0.0098 ? 120 : q < 0.0131 ? 90 : 60;
-      }
+      return;
     }
-    const n = Math.max(pace, hz > 100 && (stepI > 0 || COARSE) ? 2 : 1); // a phone with a 120 Hz screen: an even 60, so the finger always has room
-    paceN = (paceN + 1) % n;
-    return paceN !== 0;
+    if (COARSE || LEVEL < 3) {
+      real.st.q = Math.min(.4, .57 / dprCur);
+      real.resize(W * dprCur, H * dprCur);
+      fluid.size(W / H, fluidScale);
+    }
+    setLoad(3 - LEVEL);
+  }
+
+  // Pace by elapsed time. On a variable-refresh phone a late callback
+  // already consumed the interval; never discard it just because it was odd.
+  let perfN = 0, late = 0, slowRuns = 0, goodRuns = 0, relaxed = false;
+  function keepPace(now) {
+    // A moving finger takes priority over idle frame pacing.
+    const active = dragging || pinching || Math.abs(Pv) > .015;
+    const period = relaxed && !active ? 1 / 30 : COARSE ? 1 / 60 : 0;
+    return prevT && now - prevT < period - .0015;
   }
   function adapt(dt) {
-    if (FULL) return;
-    perfT[perfN++] = dt;
-    if (perfN < 24) return;
-    perfN = 0;
-    const l = perfT.slice().sort((a, b) => a - b),
-      avg = l.reduce((a, b) => a + b, 0) / l.length,
-      mid = l[12],
-      n = Math.max(pace, hz > 100 && (stepI > 0 || COARSE) ? 2 : 1),
-      goal = n / hz;
-    const even = l[2] > 0.0315 && l[21] < 0.0352;
-    if (even && LEVEL >= 2 && /Apple/i.test(GPU)) return; // a phone in battery saver draws 30 pictures a second on purpose
-    if (avg > Math.max(goal * 1.22, 1 / 52)) {
-      okRuns = 0;
-      dropped++;
-      if (real && stepI < lastStep) slower(mid > 0.045 ? 3 : mid > 0.028 ? 2 : 1);
-      else if (n / hz < 1 / 32 && dropped > 2) {
-        pace = n + 1;
-        dropped = 0;
+    if (FULL || !real) return;
+    if (dt > (relaxed ? .039 : .023)) late++;
+    if (++perfN < 40) return;
+    if (late >= 12) {
+      goodRuns = 0;
+      if (++slowRuns >= 2) {
+        if (!lite && stepI < 3) setLoad(stepI + 1);
+        else relaxed = true;
+        slowRuns = 0;
       }
-    } else if (++okRuns >= 4) {
-      if (stepI === 0 && !dropped && Math.abs(Pv) < 0.002 && dprCur < Math.min(dprLimit(), 1.75) - 0.01 && avg < goal * 1.06)
-        setDPR(Math.min(dprLimit(), 1.75, dprCur + 0.125));
-      okRuns = 0;
-      const now = performance.now();
-      if (now - savedAt > 4000) {
-        savedAt = now;
-        memo({ v: 11, g: GPU, s: stepI, d: dprCur, lite, p: pace });
+    } else {
+      slowRuns = 0;
+      if (late < 4 && ++goodRuns >= 4) {
+        if (relaxed) relaxed = false;
+        else if (!lite && stepI > 3 - LEVEL) setLoad(stepI - 1);
+        goodRuns = 0;
       }
     }
+    perfN = late = 0;
   }
 
   if (real) {
@@ -3967,7 +3978,7 @@ import { createPowers } from "./powers.js";
   let go = !real,
     wait0 = performance.now();
   document.addEventListener("visibilitychange", () => {
-    prevT = keepPace.t = 0;
+    prevT = late = slowRuns = goodRuns = 0;
     perfN = 0;
   });
   // A static scene only needs to redraw on navigation, resize or asset load.
@@ -3977,11 +3988,20 @@ import { createPowers } from "./powers.js";
     for (const im of logoImgs) im.addEventListener("load", () => assets++);
     window.addEventListener("load", () => assets++);
   }
+  let stageStart, stageHeight;
+  function measureStage() {
+    const rect = stage.getBoundingClientRect();
+    stageStart = rect.top + scrollY;
+    stageHeight = rect.height;
+  }
+  measureStage();
+  if (window.ResizeObserver) new ResizeObserver(measureStage).observe(stage);
+  addEventListener("resize", measureStage);
   let storyVisible = true;
   if ("IntersectionObserver" in window) {
     new IntersectionObserver(entries => {
       storyVisible = entries[entries.length - 1].isIntersecting;
-      prevT = keepPace.t = 0;
+      prevT = late = slowRuns = goodRuns = 0;
       perfN = 0;
       stillKey = "";
     }, { rootMargin: "48px" }).observe(stage);
@@ -4009,36 +4029,36 @@ import { createPowers } from "./powers.js";
     const dt = still ? 0 : Math.min(0.05, t - (prevT || t));
     prevT = t;
     if (t0 < 0) t0 = t;
-    const sr = stage.getBoundingClientRect(),
-      vh = H,
-      inView = sr.bottom > 0;
-    vrTop = Math.min(0, sr.bottom - H);
+    const stageTop = stageStart - scrollY;
+    const stageBottom = stageTop + stageHeight;
+    const vh = H, inView = stageBottom > 0;
+    vrTop = Math.min(0, stageBottom - H);
     if (still) {
-      const key = [W, H, sr.top, assets].join(":");
+      const key = [W, H, stageTop, assets].join(":");
       if (key === stillKey) return;
       stillKey = key;
       t = 1;
     }
     drawSparks();
     bear.frame(dt);
-    const navOn = sr.bottom > innerHeight * 0.5;
+    const navOn = stageBottom > innerHeight * 0.5;
     if (navOn !== navShown) {
       navShown = navOn;
       chapNav.style.opacity = navOn ? 1 : 0;
       chapNav.style.pointerEvents = navOn ? "auto" : "none";
     }
-    if (sr.bottom < innerHeight) marquee(dt);
+    if (stageBottom < innerHeight) marquee(dt);
     if (!inView) {
       bear.set("idle", "");
       return;
     }
-    if (started && !still && dt > 0 && t - t0 > 1.2) adapt(dt);
+    if (started && !still && dt > 0 && t - t0 > 2.5) adapt(dt);
     started = true;
 
-    const Praw = clamp(-sr.top / Math.max(1, sr.height - innerHeight), 0, 1);
+    const Praw = clamp(-stageTop / Math.max(1, stageHeight - innerHeight), 0, 1);
     if (still) Ps = Praw;
     else {
-      const w0 = COARSE ? 18 : 14,
+      const w0 = COARSE ? 25 : 14,
         ex = Math.exp(-w0 * dt),
         dx = Ps - Praw,
         tmp = (Pv + w0 * dx) * dt;
@@ -4322,7 +4342,7 @@ import { createPowers } from "./powers.js";
         L.shadow.scale.setScalar(1 + Math.max(0, e) * 0.3);
       }
     });
-    MAT.bar.opacity = layerOp * 1;
+    MAT.bar.opacity = layerOp;
     const pz = seg(p, 0.57, 0.61);
     pulseM.material.opacity = pz > 0 && pz < 1 ? (1 - pz) * 0.5 : 0;
     pulseM.scale.setScalar((1 + pz * 0.35) * sc);
@@ -4429,6 +4449,13 @@ import { createPowers } from "./powers.js";
     camera.lookAt(0, -hw * 20 + bro * 8, 0);
     camera.updateMatrixWorld();
     scene.updateMatrixWorld();
+    // Transparent meshes still shade every covered pixel even at opacity zero.
+    for (const m of [scr.B, scr.mini, scr.price, scr.island, scr.glow, pulseM, ring, ringGlow, hGlow])
+      if (m) m.visible = m.material.opacity > .001;
+    for (const layer of layers) {
+      layer.grp.visible = layerOp > .001;
+      if (layer.shadow) layer.shadow.visible = layer.shadow.material.opacity > .001;
+    }
     if (mirror && real) mirror.visible = !lite && !real.st.on && !still;
     if (mirror && mirror.visible) {
       mirror.matrix.multiplyMatrices(RM, shell.matrixWorld);
@@ -4491,6 +4518,7 @@ import { createPowers } from "./powers.js";
     }
     // energy beams holding the layers, with light running up them
     const bo = clamp(open, 0, 1) * layerOp;
+    beamL.visible = bo > .001;
     beamL.material.opacity = bo * 0.85;
     if (bo > 0.01) {
       const arr = beamL.geometry.attributes.position.array;
@@ -4776,9 +4804,7 @@ import { createPowers } from "./powers.js";
         fu = finish.uniforms;
       fu.uSun.value.set(sp[0], sp[1], (0.8 + 0.4 * end + raysKick * 0.18) * (1 - iso * 0.3) * (1 + pow.S.nova * 0.6 || 1));
       fu.uAsp.value = W / H;
-      fu.uL.value = stepI >= 2 || still ? 0 : rev;
-      fu.tB.value = bloom.renderTargetsVertical[2].texture;
-      fu.tH.value = bloom.renderTargetsHorizontal[3].texture;
+      fu.uL.value = still || lite ? 0 : rev;
       scene.environmentRotation.set(0, (still ? 0 : Math.sin(t * 0.22) * 0.7) + P0 * 5 + ptr.x * 1.2, 0);
       const sp2 = pow.S.split;
       halo.material.color.copy(sky.c1).multiplyScalar(0.36 * (1 - sp2 * 0.7));
@@ -4843,7 +4869,7 @@ import { createPowers } from "./powers.js";
     else link(LN[4], 0, 0, 0);
 
     // the bear reacts to each part
-    if (sr.bottom < innerHeight * 0.6) bear.set("idle", "");
+    if (stageBottom < innerHeight * 0.6) bear.set("idle", "");
     else if (pow && pow.S.busy) {
       /* he already said it */
     } else if (pow && pow.S.power >= 1) bear.set("happy", "Hold, then let go!");
@@ -4878,11 +4904,9 @@ import { createPowers } from "./powers.js";
     bgU.uK.value.set(tap[0], tap[1], t - tapT);
     finish.uniforms.uT.value = t;
     if (real) real.reflect([floor, contact, floorGlow, mirror, bokeh, sparksR, beam, pow.wx]);
-    if (!lite && stepI >= 3) {
-      const u = finish.uniforms;
-      finish.enabled = u.uHz.value > 0 || u.uSW.value.some(wave => wave.w > .001);
+    if (sky && (lite || (COARSE && !FULL))) {
+      lightSky(bgU.uFl.value.z > .02 || t - tapT < .65 || (stepI < 2 && Math.abs(Pv) > .04));
     }
-    if (lite && sky) lightSky(bgU.uFl.value.z > 0.02);
     composer.render(dt);
   });
 })();

@@ -111,19 +111,41 @@ const ARC_F =
   "uniform float uO;uniform vec3 uC2;varying vec2 vS;void main(){float e=abs(vS.y);float k=smoothstep(.2,.02,e)*2.6+pow(1.-e,3.)*.55;gl_FragColor=vec4(mix(uC2*1.6,vec3(1.),smoothstep(.35,.0,e))*k*uO,1.);}";
 
 /* ---------- the last pass: light shafts from the sun behind the phone, wide lens streaks, vignette, fine grain ---------- */
-export const FINISH_F = `uniform sampler2D tDiffuse;uniform sampler2D tB;uniform sampler2D tH;uniform sampler2D tF;uniform float uT;uniform vec3 uSun;uniform float uL;uniform float uAsp;uniform vec4 uSW[3];uniform float uHz;varying vec2 vUv;
+// Integrate the diffuse beams at bloom resolution. The phone geometry and
+// glass are sampled only by the final, full-resolution pass below.
+export const SHAFTS_F = `uniform sampler2D tB, tH;
+  uniform float uAsp;
+  uniform vec3 uSun;
+  varying vec2 vUv;
+  void main(){
+    vec2 uv=vUv, as=vec2(uAsp,1.);
+    float n=fract(dot(gl_FragCoord.xy,vec2(.75487766,.56984029)));
+    vec2 st=(uSun.xy-uv)*.075,p=uv+st*n;float w=1.;vec3 s=vec3(0.);for(int i=0;i<11;i++){s+=min(texture2D(tB,p).rgb,1.6)*w;p+=st;w*=.9;}
+      vec2 dd=(uSun.xy-uv)*as;s*=exp(-dot(dd,dd)*3.2)*uSun.z*.036;
+      vec3 h=vec3(0.);for(int i=-3;i<=3;i++){float x=float(i)*.055;h+=min(texture2D(tH,uv+vec2(x,0.)).rgb,1.2)*exp(-x*x*50.);}h=max(h-.16,0.)*vec3(.55,.8,1.15)*.05;
+    gl_FragColor=vec4(clamp(s+h,0.,1.),1.);
+  }`;
+
+export const FINISH_F = `uniform sampler2D tDiffuse;uniform sampler2D tRays;uniform sampler2D tF;uniform float uT;uniform float uL;uniform float uAsp;uniform vec4 uSW[3];uniform float uHz;varying vec2 vUv;
   float h2(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}
   float vn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h2(i),h2(i+vec2(1,0)),f.x),mix(h2(i+vec2(0,1)),h2(i+1.),f.x),f.y);}
   void main(){vec2 uv=vUv,as=vec2(uAsp,1.),sp=vec2(0.);
     for(int i=0;i<3;i++){vec4 s=uSW[i];if(s.w>.001){vec2 q=(vUv-s.xy)*as;float r=length(q),x=(r-s.z)/(.035+s.z*.07),e=exp(-x*x)*s.w;vec2 o=q/max(r,1e-3)/as*e*x*.055;uv-=o;sp+=o*.35;}}                     // shock waves bend the picture
     if(uHz>0.){float ht=texture2D(tF,vUv).a+texture2D(tF,vUv-vec2(0.,.05)).a*.7;if(ht>.02){vec2 w=vec2(vn(vUv*as*26.+vec2(0.,-uT*3.2)),vn(vUv*as*26.+vec2(9.,-uT*3.2)))-.5;uv+=w*min(ht,1.)*uHz*.02;}}   // hot air shimmers
     uv=clamp(uv,.001,.999);vec3 c;if(dot(sp,sp)>1e-8)c=vec3(texture2D(tDiffuse,clamp(uv+sp,.001,.999)).r,texture2D(tDiffuse,uv).g,texture2D(tDiffuse,clamp(uv-sp,.001,.999)).b);else c=texture2D(tDiffuse,uv).rgb;
-    float n=fract(sin(dot(vUv*vec2(1931.1,1723.7)+fract(uT*.37),vec2(12.9898,78.233)))*43758.5453);
-    if(uL>0.){vec2 st=(uSun.xy-uv)*.075,p=uv+st*n;float w=1.;vec3 s=vec3(0.);for(int i=0;i<11;i++){s+=min(texture2D(tB,p).rgb,1.6)*w;p+=st;w*=.9;}
-      vec2 dd=(uSun.xy-uv)*as;s*=exp(-dot(dd,dd)*3.2)*uSun.z*.036;
-      vec3 h=vec3(0.);for(int i=-3;i<=3;i++){float x=float(i)*.055;h+=min(texture2D(tH,uv+vec2(x,0.)).rgb,1.2)*exp(-x*x*50.);}h=max(h-.16,0.)*vec3(.55,.8,1.15)*.05;
-      vec3 a=(s+h)*uL;a=a/(1.+a*2.4);c=1.-(1.-c)*(1.-clamp(a,0.,.34));}
-    vec2 d=vUv-.5;c*=1.-dot(d,d)*.5;c+=(n-.5)*.014;gl_FragColor=vec4(c,1.);}`;
+    gl_FragColor=vec4(c,1.);
+    #include <tonemapping_fragment>
+    #include <colorspace_fragment>
+    c=gl_FragColor.rgb;
+    if(uL>0.){
+      vec3 a=texture2D(tRays,vUv).rgb*uL;
+      c=1.-(1.-c)*(1.-min(a/(1.+a*2.4),.34));
+    }
+    vec2 d=vUv-.5;
+    // Stable sub-byte dither. No per-frame noise crawling over the screen.
+    float n=fract(dot(gl_FragCoord.xy,vec2(.75487766,.56984029)));
+    gl_FragColor=vec4(c*(1.-dot(d,d)*.38)+(n-.5)/255.,1.);
+  }`;
 
 const ORB_F = `uniform float uT;uniform float uO;uniform vec3 uC1;uniform vec3 uC2;varying vec2 vUv;
   float h2(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}

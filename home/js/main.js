@@ -3069,11 +3069,12 @@ import { createPowers } from "./powers.js";
     buzz(10);
   }
   // Keep native pan-y compositor-driven for ordinary swipes. Only a
-  // deliberate hold or two-finger gesture needs to cancel touch movement.
+  // two-finger pinch captures motion. A vertical swipe always wins, even
+  // after a hold or if a slow device delayed the first movement event.
   function guardTouch(e) {
-    if ((holdMode || pinching) && e.cancelable) e.preventDefault();
+    if (pinching && e.touches.length > 1 && e.cancelable) e.preventDefault();
   }
-  function captureGesture() {
+  function capturePinch() {
     glCanvas.addEventListener("touchmove", guardTouch, { passive: false });
   }
   {
@@ -3100,7 +3101,7 @@ import { createPowers } from "./powers.js";
       finger.y = e.clientY - vrTop;
       if (ptrs.size === 2 && !still) {
         pinching = true;
-        captureGesture();
+        capturePinch();
         pinch0 = pinchD();
         pinchB = pinchT;
         holdT = -1;
@@ -4170,7 +4171,6 @@ import { createPowers } from "./powers.js";
       followFinger(dt);
       if (holdT > 0 && !holdMode && performance.now() - holdT > 230) {
         holdMode = true;
-        if (ptrs.size && COARSE) captureGesture();
         chargeSnd = false;
       }
       charge = holdMode ? Math.min(1, charge + dt / 1.55) : 0;

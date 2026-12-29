@@ -1,7 +1,7 @@
 /* The moving parts of the advert under the story: the running words with the walking bear, guessing against a plan, the cards, the bear who pushes the button,
    and embers and far lightning behind it all. Every part only works while it is on the screen, so the page stays light. */
 import BOLTS from "./bolts-data.js";
-import { bars, NOW, hits, entry, targets } from "./story.js";
+import { bars, NOW, hits, entry, stop, targets } from "./story.js";
 import { MOVE, actor, at, drawBear, fit, load, stride } from "./bearkit.js";
 import { createMoney } from "./money.js";
 import { pic } from "./pic.js";
@@ -47,6 +47,36 @@ const cmp = $("cmp"); if (cmp) {
   hd.addEventListener("pointerdown", (e) => { held = true; if (hd.setPointerCapture) hd.setPointerCapture(e.pointerId); grab(e); }); hd.addEventListener("pointermove", (e) => held && grab(e)); ["pointerup", "pointercancel"].forEach((n) => hd.addEventListener(n, () => (held = false)));
   cmp.addEventListener("click", (e) => { if (e.target.closest("#hd")) return; grab(e); }); hd.addEventListener("keydown", (e) => { if (e.key === "ArrowLeft") { to = clamp(to - 0.1, 0.03, 0.97); idle = 5; } if (e.key === "ArrowRight") { to = clamp(to + 0.1, 0.03, 0.97); idle = 5; } });
   run(cmp, (dt, t) => { if (!held) idle -= dt; if (idle < 0) to = 0.5 - 0.36 * Math.sin(t * 0.9 + 0.4); x += (to - x) * (still ? 1 : 1 - Math.exp(-dt * (held ? 26 : 5))); put(); }); put();
+}
+
+/* A one-question lesson using the same replay levels as the chart.
+   No sign-in or saved score. Feedback replaces the prompt in place. */
+const check = $("quick-check");
+if (check) {
+  const price = value => "$" + value.toFixed(2);
+  const levels = { entry, stop, target: targets[0] };
+  const hints = {
+    entry: "That’s the entry. For this buy, look for a price below it.",
+    target: "That’s the first target. Look below the entry for the stop.",
+    stop: "Exactly. A stop below the entry helps limit a loss if gold falls.",
+  };
+  const answers = [...check.querySelectorAll("[data-level]")];
+  const feedback = $("check-result");
+  $("check-entry").textContent = price(entry);
+  for (const button of answers) {
+    const level = button.dataset.level;
+    button.textContent = price(levels[level]);
+    button.setAttribute("aria-pressed", "false");
+    button.addEventListener("click", () => {
+      for (const answer of answers) answer.setAttribute("aria-pressed", String(button === answer));
+      feedback.textContent = hints[level];
+      check.classList.toggle("correct", level === "stop");
+      if (!still && window.gsap) {
+        gsap.fromTo(feedback, { y: 4, opacity: .5 }, { y: 0, opacity: 1, duration: .25, overwrite: true });
+      }
+    });
+  }
+  check.hidden = false;
 }
 
 /* ---------- card 1: signals land one after the other (times and pips are the real ones of the example) ---------- */

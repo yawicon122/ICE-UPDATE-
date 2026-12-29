@@ -38,7 +38,7 @@
   function show(on, story) { cue.classList.toggle("on", on); root.classList.toggle("cue", on && story); }
   function idle() {
     if (!cue) return;
-    var y = scrollY, story = y < endOfStory - innerHeight, atEnd = y + innerHeight > endOfPage + innerHeight * 0.35, t = y < 40 ? "Scroll to see more" : story ? "Keep scrolling" : "Keep scrolling, there's more";
+    var y = scrollY, story = y < endOfStory - innerHeight, atEnd = y + innerHeight > endOfPage + innerHeight * 0.35, t = y < 40 ? "Scroll to see more" : story ? (stage.dataset.next || "Keep scrolling") : "Keep scrolling";
     if (t !== said) { said = t; words.textContent = t; }
     var on = y >= 60 && !atEnd && !down && !document.querySelector(".pa.open"); show(on, story);          // on the first screen "Scroll down" is already there
     if (on && story) turn = setTimeout(function () { show(false, true); turn = setTimeout(idle, 3500); }, 4500);

@@ -167,9 +167,9 @@ import { createPowers } from "./powers.js";
     ["Ambitious Fincorp", "ambitious-fincorp", "https://trade.ambitiousfincorp.com/register?refcode=R3142067"],
   ];
   const NOTES = [
-    ["#d9971a", "diamond", "New free signal: Gold", "Entry, stop loss and targets inside", "now"],
-    ["#6a4cff", "play", "New lesson is live", "Support and resistance, in 60 seconds", "20m"],
-    ["#2a2550", "snow", "News alert", "Big US news in 30 minutes. Watch gold.", "1h"],
+    ["#d9971a", "diamond", "Ice Update · Gold signal", "Entry, stop loss and targets", "Sample"],
+    ["#6a4cff", "play", "Your free lesson", "How to read support and resistance", "Sample"],
+    ["#2a2550", "snow", "News in 30 minutes", "US news could move gold prices", "Sample"],
   ];
   const img = (s) => `${LOGOS}${s}.jpg`;
   if ($("bgrid") && !$("bgrid").children.length)
@@ -183,15 +183,19 @@ import { createPowers } from "./powers.js";
     OLD = 0.615;
   const oldOf = (x) => (x < H0 ? (x * OLD) / H0 : x < H1 ? OLD : OLD + ((x - H1) * (1 - OLD)) / (1 - H1));
   const newOf = (o) => (o <= OLD ? (o * H0) / OLD : H1 + ((o - OLD) * (1 - H1)) / (1 - OLD));
+  // Begin each transition at the original time. A chapter tap lands
+  // after the movement so its copy and demonstration are both visible.
   const CH = [
-    ["Start", 0],
-    ["Spin", newOf(0.045)],
-    ["Alerts", newOf(0.17)],
-    ["Inside", newOf(0.33)],
-    ["3D", H0 + 0.015],
-    ["Brokers", newOf(0.665)],
-    ["Join", newOf(0.935)],
+    ["Start", 0, 0],
+    ["Why Ice", newOf(.045), newOf(.095)],
+    ["Alerts", newOf(.17), newOf(.252)],
+    ["Lessons", newOf(.33), newOf(.495)],
+    ["Gold replay", H0 + .015, (H0 + H1) / 2],
+    ["Practice", newOf(.665), newOf(.755)],
+    ["Join", newOf(.935), 1],
   ];
+
+  const nextCue = ["Why Ice Update?", "See the alerts", "Open the phone", "Read a candle", "Try a demo", "Join Ice Update", "Try the lesson"];
 
   /* ---------- real gold data ---------- */
   const days = P.goldDays();
@@ -2054,7 +2058,8 @@ import { createPowers } from "./powers.js";
       hDots.renderOrder = 17;
       phoneRoot.add(hDots);
       $("hiv").textContent = "$" + hi.toFixed(2);
-      $("h-h-p").textContent = `Every candle is 5 minutes of real gold, ${P.dateOf(HDAY.t)}.`;
+      $("hi").querySelector("span").textContent = `High · ${P.dateOf(HDAY.t)}`;
+      if (still) $("h-h-p").textContent = "The tips mark the high and low for each five-minute candle.";
     }
     // notifications
     NW = Math.min(330, W * 0.86);
@@ -2586,11 +2591,13 @@ import { createPowers } from "./powers.js";
   );
 
   /* ---------- Ask Ice types its question, then Ice is typing... ---------- */
-  const Q = "Why did gold rise?";
+  const questions = ["Why did gold rise?", "What’s a stop?", "Where’s the entry?", "What’s a target?"];
+  let question = 0;
   let askI = 0,
     askNext = 0,
     askPhase = 0;
   function askTick(t) {
+    const Q = questions[question];
     if (still) {
       if (askText !== Q) {
         askText = Q;
@@ -2624,6 +2631,7 @@ import { createPowers } from "./powers.js";
     } else {
       askTyping = false;
       askI = 0;
+      question = (question + 1) % questions.length;
       askPhase = 0;
       askText = "";
       drawAsk(t);
@@ -2920,6 +2928,14 @@ import { createPowers } from "./powers.js";
     }
     buzz(20);
   }
+  const alertCopy = $("alert-copy");
+  const alertIntro = still ? "Entry is where you start. A stop limits risk. A target marks a possible exit." : alertCopy.textContent;
+  const alertTips = [
+    "The entry is the planned starting price. The stop and target are two ways out.",
+    "Support is a price area where buyers have stepped in before. It can break.",
+    "Big news can move gold in seconds. Use the warning to decide whether to wait.",
+  ];
+  alertCopy.textContent = alertIntro;
   function tapAt(X, Y) {
     ndc.set((X / W) * 2 - 1, -((Y - vrTop) / H) * 2 + 1);
     ray.setFromCamera(ndc, camera);
@@ -2994,6 +3010,8 @@ import { createPowers } from "./powers.js";
       gsap.fromTo(n, { z: 0 }, { z: 70, duration: 0.28, yoyo: true, repeat: 1, ease: "power2.out" });
       burst(hN.point, 40, { speed: 320, life: [0.4, 1], size: [1.8, 4.4], pal: ["cyan", "violet", "white"], grav: 60 });
       islandShow(NOTES[n.i][2]);
+      alertCopy.textContent = alertTips[n.i];
+      gsap.fromTo(alertCopy, { opacity: .35, y: 5 }, { opacity: 1, y: 0, duration: .25, overwrite: true });
       play("ding");
       pow.bend(u, v, 0.4, 0.7, 0.5);
       buzz(12);
@@ -3063,7 +3081,7 @@ import { createPowers } from "./powers.js";
     _w.set(0, 0, h.top);
     h.grp.localToWorld(_w);
     burst(_w, 30, { speed: 260, life: [0.4, 0.9], size: [1.8, 4], pal: [h.up ? "cyan" : "pink", "white"], grav: 60 });
-    bear.poke("Real gold price!");
+    bear.poke(c === o ? "Closed at its open" : h.up ? "Closed above its open" : "Closed below its open");
     pow.onThing(_w, 0.3);
     play("ding");
     buzz(10);
@@ -3365,7 +3383,7 @@ import { createPowers } from "./powers.js";
     }
   }
 
-  /* ---------- headline letters, the changing word, decoding labels, magnetic buttons, label lines ---------- */
+  /* ---------- headline letters, labels, magnetic buttons and label lines ---------- */
   const heads = ["h-a", "h-b", "h-n", "h-h", "h-d", "h-c"].map((id) => {
     const el = $(id).querySelector("h1,h2");
     let chars = [];
@@ -3381,30 +3399,8 @@ import { createPowers } from "./powers.js";
     gsap.fromTo(
       h.chars,
       { yPercent: 60, opacity: 0 },
-      { yPercent: 0, opacity: 1, duration: 0.8, stagger: 0.02, ease: "power3.out", overwrite: true },
+      { yPercent: 0, opacity: 1, duration: .48, stagger: .012, ease: "power3.out", overwrite: true },
     );
-  const ROT = ["signals.", "gold.", "lessons.", "answers."];
-  let ri = 0;
-  if (!still)
-    setInterval(() => {
-      const el = $("rot");
-      if (document.hidden || !el || (shownV["h-a"] ?? 1) < 0.5) return;
-      ri = (ri + 1) % ROT.length;
-      gsap.to(el.children, {
-        yPercent: -60,
-        opacity: 0,
-        duration: 0.3,
-        stagger: 0.015,
-        ease: "power2.in",
-        onComplete: () => {
-          el.innerHTML = ROT[ri]
-            .split("")
-            .map((ch) => `<span>${ch}</span>`)
-            .join("");
-          gsap.from(el.children, { yPercent: 60, opacity: 0, duration: 0.55, stagger: 0.03, ease: "power3.out" });
-        },
-      });
-    }, 3000);
   const GL = "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789";
   function scramble(el, text, dur = 0.6) {
     if (still) {
@@ -3425,11 +3421,11 @@ import { createPowers } from "./powers.js";
   }
   const calls = ["c1", "c2", "c3"].map((id) => {
     const b = $(id).querySelector("b");
-    return { id, b, text: b.textContent, on: false };
+    return { id, b, on: false };
   });
   const mags = [...document.querySelectorAll(".mag,.cta a,.endcta a")];
   mags.forEach((m) => m.classList.add("mag"));
-  if (!still)
+  if (!still && !COARSE)
     addEventListener(
       "pointermove",
       (e) =>
@@ -3645,12 +3641,11 @@ import { createPowers } from "./powers.js";
   chapNav.addEventListener("click", (e) => {
     const b = e.target.closest("button");
     if (!b) return;
-    const y = stage.offsetTop + (CH[+b.dataset.i][1] + 0.004) * (stage.offsetHeight - innerHeight);
+    const y = stageStart + CH[+b.dataset.i][2] * (stageHeight - innerHeight);
     if (LEN) LEN.scrollTo(y, { duration: 2 });
     else scrollTo({ top: y, behavior: still ? "auto" : "smooth" });
   });
-  let chapHideT = 0,
-    navShown = null;
+  let navShown = null;
 
   /* ---------- build, warm up so nothing stutters later, and resolution that adapts to the phone ---------- */
   if (snd) {
@@ -3821,7 +3816,7 @@ import { createPowers } from "./powers.js";
         h.chars.forEach((c) => {
           if (c.isConnected) o.push(c);
         });
-        el.querySelectorAll("#rot,p,.endcta a,.follow a").forEach((q) => o.push(q));
+        el.querySelectorAll("p,.endcta a,.follow a").forEach((q) => o.push(q));
       });
       ["c1", "c2", "c3", "bk", "hi"].forEach((id) => {
         if ((shownV[id] ?? 0) > 0.3) o.push($(id));
@@ -4046,6 +4041,7 @@ import { createPowers } from "./powers.js";
       navShown = navOn;
       chapNav.style.opacity = navOn ? 1 : 0;
       chapNav.style.pointerEvents = navOn ? "auto" : "none";
+      chapNav.inert = !navOn;
     }
     if (stageBottom < innerHeight) marquee(dt);
     if (!inView) {
@@ -4132,8 +4128,8 @@ import { createPowers } from "./powers.js";
       lerp(1, 0.77, iso) *
       lerp(1, 0.8, tilt) *
       lerp(1, 0.6, bro) *
-      lerp(1, lerp(0.82, 0.73, sm), nf) *
-      lerp(1, lerp(0.79, 0.51, sm), end) *
+      lerp(1, lerp(0.66, 0.51, sm), nf) *
+      lerp(1, lerp(0.67, 0.46, sm), end) *
       (1 - 0.07 * w0s) *
       (1 + .082 * win(p, .042, .147, .04)) *
       Math.max(0.001, reveal) *
@@ -4143,11 +4139,11 @@ import { createPowers } from "./powers.js";
       iso * (66 * k) +
       tilt * 60 * k -
       bro * vh * 0.05 +
-      nf * vh * lerp(0.1, 0.076, sm) +
+      nf * vh * lerp(0.035, 0.047, sm) +
       w0s * lerp(17, -10, w1s) * (1 - opening) -
       opening * H * .013 -
       win(p, .035, .15, .043) * H * .073 -
-      end * vh * lerp(.148, .195, sm) +
+      end * vh * lerp(.196, .222, sm) +
       (1 - rev) * 20;
     if (hw > 0) {
       const turn = ease(seg(hp, 0.25, 0.82));
@@ -4264,10 +4260,17 @@ import { createPowers } from "./powers.js";
       }
       [...chapNav.children].forEach((b, i) => {
         b.classList.toggle("on", i === chap);
-        b.classList.toggle("show", i === chap);
+        if (i === chap) b.setAttribute("aria-current", "step");
+        else b.removeAttribute("aria-current");
       });
-      clearTimeout(chapHideT);
-      chapHideT = setTimeout(() => chapNav.querySelectorAll(".show").forEach((b) => b.classList.remove("show")), 1600);
+      // Reuse the animation clock. No layout reads or per-frame text writes.
+      const step = $$("lesson-step");
+      step.hidden = chap === 0;
+      stage.dataset.next = "Scroll · " + nextCue[chap];
+      $$("step-number").textContent = String(chap + 1).padStart(2, "0");
+      $$("step-topic").textContent = CH[chap][0];
+      $$("step-fill").style.transform = `scaleX(${(chap + 1) / CH.length})`;
+      if (chap !== 2 && alertCopy.textContent !== alertIntro) alertCopy.textContent = alertIntro;
       lastChap = chap;
     }
 
@@ -4818,17 +4821,18 @@ import { createPowers } from "./powers.js";
 
     // texts
     sh("h-a", 1 - ease(seg(p, 0.02, 0.06)), -30);
-    sh("h-b", win(p, 0.05, 0.15));
-    sh("h-n", win(p, 0.19, 0.3));
-    sh("c1", win(p, 0.4, 0.54));
-    sh("c2", win(p, 0.42, 0.54));
-    sh("c3", win(p, 0.44, 0.55));
+    sh("h-b", win(p, .046, .172, .028));
+    sh("h-n", win(p, .17, .319, .028));
+    sh("c1", win(p, .35, .565));
+    sh("c2", win(p, .38, .565));
+    sh("c3", win(p, .41, .57));
     sh("h-h", win(hp, 0.06, 0.92), -16);
     sh("h-d", win(p, 0.64, 0.88), -16);
-    sh("h-c", ease(seg(p, 0.93, 0.97)));
+    sh("h-c", ease(seg(p, .908, .958)));
     const ctaOn = p > 0.95;
     if ($$("h-c")._cta !== ctaOn) {
       $$("h-c")._cta = ctaOn;
+      $$("h-c").inert = !ctaOn;
       $("h-c")
         .querySelectorAll(".endcta,.follow")
         .forEach((el) => (el.style.pointerEvents = ctaOn ? "auto" : "none"));
@@ -4844,7 +4848,7 @@ import { createPowers } from "./powers.js";
       const o = shownV[c.id] ?? 0;
       if (o > 0.05 && !c.on) {
         c.on = true;
-        scramble(c.b, c.text, 0.7);
+        if (!still) gsap.fromTo(c.b, { y: 6, opacity: .2 }, { y: 0, opacity: 1, duration: .32, overwrite: true });
       } else if (o < 0.01) c.on = false;
     });
 
@@ -4873,27 +4877,26 @@ import { createPowers } from "./powers.js";
     else if (pow && pow.S.busy) {
       /* he already said it */
     } else if (pow && pow.S.power >= 1) bear.set("happy", "Hold, then let go!");
-    else if (hw > 0.3) bear.set("happy", "Real gold candles, in 3D!");
+    else if (hw > 0.3) bear.set("happy", "One candle, five minutes");
     else if (p < 0.04)
       bear.set(
         "idle",
         still || !pow
           ? still || age > 3.3
-            ? "Hi, I'm Ice! Scroll down"
+            ? "Let’s read a chart!"
             : ""
           : age < 3.3
             ? ""
             : age < 7
-              ? "Hi, I'm Ice! Scroll down"
+              ? "Let’s read a chart!"
               : (GV.on ? HINTS.concat(["Shake your phone!", "Tilt your phone!"]) : HINTS)[Math.floor((age - 7) / 4.5) % (GV.on ? 8 : 6)],
       );
-    else if (nf > 0.3) bear.set("happy", "Free signals, on your phone!");
-    else if (iso > 0.3) bear.set("idle", "Real prices, real lessons");
+    else if (nf > 0.3) bear.set("happy", "Check the stop first!");
+    else if (iso > 0.3) bear.set("idle", "Ask me about any price");
     else if (bro > 0.3) bear.set("happy", "Practise on demo first!");
-    else if (p > 0.92) bear.set("hello", "");
+    else if (p > 0.92) bear.set("hello", "Tap Follow on WhatsApp");
     else bear.set("idle", "");
 
-    setOp("hint", p < 0.02 && age > 1.6 ? 1 : 0);
     const pw = P0.toFixed(4);
     if ($$("prog")._w !== pw) {
       $$("prog")._w = pw;
